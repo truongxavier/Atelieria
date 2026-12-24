@@ -192,18 +192,30 @@ mkdir -p /opt/agentes
 chmod 755 /opt/agentes
 touch /opt/agentes/.env
 chmod 600 /opt/agentes/.env
-impose() { sed -i "/^$1=/d" /opt/agentes/.env; echo "$1=$2" >> /opt/agentes/.env; }
-impose AGENTES_IMAGE "$IMAGE"
-impose AGENT_MAX_HOPS 4
-impose TELEMETRY off
 t=$(mktemp -d)
 trap 'rm -rf "$t"; rm -f /run/maison-installation' EXIT
-curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
-echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
-: > /run/maison-installation # l'installateur démarre le service pour le préparer
-sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
-if ! grep -q "Agents' computer: this machine\$" "$t/sortie"; then echo "Rien ne confirme un compte par IA ; elles partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
-grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
+regle() { grep -qxF "$1" /opt/agentes/.env; }
+if regle "AGENTES_IMAGE=$IMAGE" && regle AGENT_MAX_HOPS=4 && regle TELEMETRY=off \
+  && [ -e /etc/systemd/system/agentes-runner.service ] \
+  && [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/ || true)" = 200 ]; then
+  # Mise à jour : le salon et son accès (Tailscale compris) ne sont pas touchés.
+  echo "Salon déjà installé et bien réglé : laissé tel quel."
+elif grep -q '^PUBLIC_URL=https://' /opt/agentes/.env; then
+  # Le réinstaller remettrait un accès local et couperait l'accès distant.
+  echo "Le salon a un accès distant, mais ses réglages ont changé ou il ne répond pas. Rien n'y est touché : arrêt."
+  /usr/local/sbin/maison fermer; exit 1
+else
+  impose() { sed -i "/^$1=/d" /opt/agentes/.env; echo "$1=$2" >> /opt/agentes/.env; }
+  impose AGENTES_IMAGE "$IMAGE"
+  impose AGENT_MAX_HOPS 4
+  impose TELEMETRY off
+  curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
+  echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
+  : > /run/maison-installation # l'installateur démarre le service pour le préparer
+  sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
+  if ! grep -q "Agents' computer: this machine\$" "$t/sortie"; then echo "Rien ne confirme un compte par IA ; elles partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
+  grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
+fi
 
 # L'installateur active les IA au démarrage : on l'annule.
 systemctl disable agentes-runner.service 2>/dev/null || true

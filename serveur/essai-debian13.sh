@@ -34,6 +34,17 @@ sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/; s/^TELEMETRY=.*/TELEMETRY=on/;
 sh /root/g/demarrer.sh > /root/g/deux.log 2>&1; verifie "seconde installation" "$?" 0
 verifie "image figée rétablie" "$(grep -c '^AGENTES_IMAGE=.*@sha256:' /opt/agentes/.env)" 1
 verifie "salon répond" "$(salon)" 200
+echo "== Mise à jour d'un salon qui a un accès distant"
+etat_salon() { sha256sum /opt/agentes/.env /opt/agentes/docker-compose.yml; docker inspect -f '{{.Id}} {{.State.StartedAt}}' agentes-agentes-1 agentes-postgres-1; }
+cp /opt/agentes/.env /root/g/env; sed -i 's|^PUBLIC_URL=.*|PUBLIC_URL=https://agentes.essai.ts.net|' /opt/agentes/.env
+etat_salon > /root/g/salon.avant; echo "vieux" > /usr/local/sbin/maison
+sh /root/g/demarrer.sh > /root/g/trois.log 2>&1; verifie "mise à jour" "$?" 0
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "salon et accès distant intacts" "$?" 0
+verifie "commande maison mise à jour" "$(grep -c '^PERMIS=' /usr/local/sbin/maison)" 1
+sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/' /opt/agentes/.env; etat_salon > /root/g/salon.avant
+sh /root/g/demarrer.sh > /root/g/quatre.log 2>&1; verifie "réglage changé avec accès distant : arrêt" "$?" 1
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "et rien n'est touché" "$?" 0
+verifie "salon répond toujours" "$(salon)" 200; cp /root/g/env /opt/agentes/.env
 verifie "IA fermées par défaut" "$(actif)" inactive
 verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4
 verifie "statistiques coupées" "$(grep -c '^TELEMETRY=off' /opt/agentes/.env)" 1
