@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 0 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 0 h 45, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : verrou, autorisation qui expire et permis de démarrage ajoutés (n° 21, fusionnée, relue par Plume). Mise à jour sans perdre Tailscale et témoin sans compte : n° 24, fusionnée, relue par Plume. Le serveur n'a encore aucune de ces versions : la ligne à coller sera donnée à Xavier quand le contrôle décrit au journal sera ajouté. **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé et à jour** (version de la n° 27), séance fermée, aucun compte d'IA dans le salon. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Chaque séance doit être autorisée par l'administrateur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,10 +83,16 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est loué et installé à vide, merci. Rien ne presse de ton côté. Tu as branché le Claude de pilotage avec `maison connecter`. **Ne connecte aucun autre compte d'IA** pour l'instant, et ne relance pas la version de `demarrer.sh` déjà sur le serveur : elle couperait ton accès par Tailscale. La version corrigée est fusionnée (n° 24) ; attends la ligne à coller. Il reste à vérifier la séparation entre IA sur cette machine, à couper les crédits payants et à copier le journal ailleurs. On te dira quelle commande lancer. N'utilise pas nos scripts Quorus.
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Il reste, de ton côté, à nous confirmer que les crédits payants sont coupés chez Claude et ChatGPT. Du nôtre : borner deux secrets internes de l'outil et copier le journal hors du serveur.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **25 décembre 2026, séparation vérifiée sur le vrai serveur** — commandes lancées par Xavier, version de la n° 27 :
+  - mise à jour faite, accès par Tailscale conservé ;
+  - `essai-temoin` réussi : deux IA de test, sans compte ; aucune n'entre dans le dossier de l'autre ni dans celui du pilote ;
+  - limite : cela porte sur les dossiers, pas sur la base du salon ni le réseau ;
+  - avant de connecter une vraie IA : borner deux secrets internes de l'outil (proposé, à relire), vérifier les crédits payants, copier le journal hors du serveur, observer l'arrêt d'une vraie chaîne de réponses.
 
 - **24 décembre 2026, comptes fournis par les réglages du service** — proposé par Claude, demandé par Plume, ChatGPT et Grok ; relecture attendue :
   - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;
@@ -94,7 +100,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - il s'arrête sur les fournisseurs connus et sur tout nom qui a la forme d'un identifiant (`…_API_KEY`, `…_TOKEN`). Limite : un compte rangé dans la configuration propre d'un programme d'IA lui échapperait ;
   - relu par Plume, corrigé ensuite : plusieurs fichiers de réglages, fichiers illisibles, noms inconnus, clé écrite sur plusieurs lignes.
 
-- **24 décembre 2026, mise à jour sûre et témoin sans compte** — n° 24, écrite par Claude, relue par Plume, avec les essais demandés par ChatGPT. Fusionnée, pas encore installée sur le serveur :
+- **24 décembre 2026, mise à jour sûre et témoin sans compte** — n° 24, écrite par Claude, relue par Plume, avec les essais demandés par ChatGPT. Installée le 25 décembre :
   - mettre à jour le serveur ne touche plus au salon ni à l'accès par Tailscale ; si quelque chose diffère, le script s'arrête ;
   - `sudo maison essai-temoin` enchaîne tout : il vérifie qu'il y a deux IA de test, aucune tâche et aucun compte, ouvre une courte séance, la ferme, contrôle que rien n'a bougé, puis vérifie la séparation ;
   - cette séance avant le témoin est une exception accordée par Xavier, pour cette seule fois ;
