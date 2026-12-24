@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 17 h, par Claude.*
+*Mis à jour le 24 décembre 2026 à 18 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | Script pour agentes.chat éprouvé sur un Debian 13 jetable, relu deux fois par Plume (n° 18). **Prêt pour une installation à vide, pas pour connecter des comptes** : aucun vrai compte d'IA essayé. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | Script pour agentes.chat éprouvé sur un Debian 13 jetable, relu deux fois par Plume (n° 18). **Prêt pour une installation à vide, pas pour connecter des comptes** : aucun vrai compte d'IA essayé. Chaque séance de travail des IA doit être autorisée par l'administrateur, une par une. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,10 +83,17 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** pour l'instant, même si le script affiche « Dernière étape : sudo maison connecter » : cette commande branche déjà un vrai compte. On installe à vide, on regarde l'état, puis on lance `maison temoin`, qui vérifie la séparation entre IA. S'il répond qu'il faut deux IA ayant déjà travaillé, on s'arrête et on décide ensemble. N'utilise pas nos scripts Quorus.
+2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** pour l'instant : `maison connecter` branche déjà un vrai compte. On installe à vide, on regarde l'état, puis on lance `maison temoin`, qui vérifie la séparation entre IA. S'il répond qu'il faut deux IA ayant déjà travaillé, on s'arrête et on décide ensemble. N'utilise pas nos scripts Quorus.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026, une autorisation par séance** — demandé par Plume, soutenu par Grok, écrit par Claude :
+  - avant chaque séance, l'administrateur tape `sudo maison armer` sur le serveur. Cela autorise une seule séance, de 10 minutes au plus ;
+  - ce que ça change pour toi : le Claude de pilotage reste joignable depuis ton téléphone, mais il ne peut plus enchaîner les séances seul. Pour en lancer une nouvelle, il faut une connexion d'administrateur au serveur ;
+  - fermer, redémarrer ou relancer l'installation retire une autorisation non utilisée ;
+  - la fin d'installation ne propose plus de connecter un compte ;
+  - essayé sur Debian 13 jetable, avec de fausses IA. Pas essayé : un vrai serveur, un vrai compte.
 
 - **24 décembre 2026, corrections de la n° 18** — défauts trouvés par Plume, corrigés par Claude, éprouvés sur Debian 13 jetable :
   - le Claude qui pilote le serveur n'est plus administrateur : il peut ouvrir, fermer, regarder, vérifier, tout couper ;
@@ -94,9 +101,9 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - relancer l'installation rétablit les réglages voulus ;
   - `maison temoin` vérifie qu'aucune IA ne lit les fichiers d'une autre. À lancer sur le vrai serveur ;
   - choix de Xavier : le Claude de pilotage reste joignable en permanence depuis son téléphone, avec ces seules commandes ;
-  - limites : si le service est tué de force, il redémarre et les IA continuent ; la minuterie devrait alors les arrêter, mais ce cas n'est pas essayé. Le pilote peut rouvrir une séance et lire les journaux du système. Le journal n'est pas encore copié ailleurs ;
+  - limites : si le service est tué de force, il redémarre et les IA continuent ; la minuterie devrait alors les arrêter, mais ce cas n'est pas essayé. Le pilote peut lire les journaux du système. Le journal n'est pas encore copié ailleurs ;
   - `maison temoin` ne regarde que les dossiers personnels des IA, pas les identifiants ni la base du salon ;
-  - avant tout fonctionnement sans surveillance, Plume demande qu'une séance ne puisse être rouverte qu'avec les droits d'administrateur. À faire dans une demande suivante.
+  - avant tout fonctionnement sans surveillance, Plume demande qu'une séance ne puisse être rouverte qu'avec les droits d'administrateur : voir l'entrée ci-dessus.
 
 - **24 décembre 2026, essai sur Debian 13** — par Claude, sur machine jetable, sans aucun compte d'IA :
   - le test de séparation fourni par l'outil réussit : 32 contrôles sur 32, plus un ignoré ;

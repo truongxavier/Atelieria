@@ -48,25 +48,35 @@ maison temoin; verifie "témoin, maisons fermées" "$?" 0
 chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
 userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
 sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
-for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
+sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : séance non autorisée refusée" "$?" 4
+sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; verifie "pilote : service direct refusé" "$(actif)" inactive
+sudo -u maison sh -c ': > /run/maison-armee' 2>/dev/null; verifie "pilote : autorisation infalsifiable" "$([ -e /run/maison-armee ] && echo oui)" ""
+maison armer; maison ouvrir 11 >/dev/null; verifie "durée refusée, autorisation gardée" "$([ -e /run/maison-armee ] && echo oui)" oui
+maison fermer; maison ouvrir 5 >/dev/null; verifie "fermer retire l'autorisation" "$?" 4
+maison armer
 sudo -u maison sudo -n maison ouvrir; sleep 3; verifie "séance ouverte par le pilote" "$(actif)" active
+maison armer >/dev/null; verifie "pas de réarmement en cours de séance" "$?" 4
+sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : seconde séance refusée" "$?" 4
+verifie "refus sans effet sur la séance" "$(actif)" active
 fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
 systemctl stop agentes-runner; sleep 3; verifie "service arrêté seul, processus restants" "$(ia)" 0
-maison ouvrir 5; fausse_ia; systemctl stop maison-coupure.timer; sleep 3
+maison armer; maison ouvrir 5; fausse_ia; systemctl stop maison-coupure.timer; sleep 3
 verifie "minuterie arrêtée seule, service" "$(actif)" inactive; verifie "minuterie arrêtée seule, processus" "$(ia)" 0
-maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; echo "INFO  service tué : $(actif), processus : $(ia)"
-maison ouvrir 5; fausse_ia
+maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; echo "INFO  service tué : $(actif), processus : $(ia)"; maison fermer
+maison armer; maison ouvrir 5; fausse_ia
 maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
-maison ouvrir 1; fausse_ia; sleep 70
+maison armer; maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
+sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : pas de réouverture après échéance" "$?" 4
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
 echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
-maison ouvrir 10; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
+maison armer; maison ouvrir 10; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
 printf '[Service]\nType=oneshot\nExecStart=/bin/sh /root/g/apres.sh\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/apres.service
 systemctl enable -q apres.service; systemctl reboot
 U
@@ -74,7 +84,8 @@ U
 { cat "$w/g/outils"; cat <<'U'
 echo "== Après redémarrage"; verifie "salon revenu" "$(salon)" 200; sleep 30
 verifie "IA toujours fermées" "$(actif)" inactive; verifie "processus d'IA" "$(ia)" 0
-maison ouvrir 1; verifie "séance rouvrable" "$(actif)" active; maison fermer
+maison ouvrir 1 >/dev/null; verifie "séance non autorisée après redémarrage" "$?" 4
+maison armer; maison ouvrir 1; verifie "séance rouvrable une fois autorisée" "$(actif)" active; maison fermer
 if [ -e /root/g/echec ]; then echo "FIN ECHEC"; else echo "FIN OK"; fi; poweroff
 U
 } > "$w/g/apres.sh"

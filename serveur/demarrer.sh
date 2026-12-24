@@ -3,7 +3,8 @@
 # On peut le relancer sans risque. Il ne demande et ne contient aucun secret.
 #
 # Après lui : le salon agentes.chat tourne, fermé à Internet ; aucune IA ne peut
-# travailler tant qu'une séance n'est pas ouverte par « maison ouvrir ».
+# travailler tant qu'une séance n'est pas autorisée par « maison armer » (administrateur)
+# puis ouverte par « maison ouvrir ».
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 umask 022
@@ -29,16 +30,28 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
+# maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
+# Autorisation pour une seule séance. Dans /run : un redémarrage l'efface.
+ARMEE=/run/maison-armee
 [ $# -gt 0 ] || set -- etat
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 case "$1" in
+  armer)
+    # Réservé à l'administrateur : absent des droits du compte de pilotage.
+    case "$(systemctl is-active agentes-runner.service || true)" in
+      inactive|failed) ;;
+      *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
+    esac
+    : > "$ARMEE"
+    echo "Une séance autorisée, une seule." ;;
   ouvrir)
     m=${2:-10}
     case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
     [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
+    # L'autorisation est consommée avant tout démarrage. Sans elle, rien ne change.
+    rm "$ARMEE" 2>/dev/null || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
     /usr/local/sbin/maison fermer >/dev/null
     mkdir -p /run/systemd/system/maison-coupure.timer.d
     printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
@@ -46,6 +59,7 @@ case "$1" in
     systemctl start agentes-runner.service
     echo "Séance ouverte pour $m minutes." ;;
   fermer)
+    rm -f "$ARMEE"
     systemctl stop agentes-runner.service 2>/dev/null || true
     # Les IA vivent hors du service : arrêter le service seul les laisserait travailler.
     systemctl stop agents.slice 2>/dev/null || true
@@ -97,7 +111,7 @@ case "$1" in
     /usr/local/sbin/maison fermer
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
-  *) echo "maison ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison
@@ -144,7 +158,7 @@ systemctl disable agentes-runner.service 2>/dev/null || true
 /usr/local/sbin/maison fermer
 
 # 3. Le compte de pilotage, distinct des comptes des IA. Il n'est pas administrateur :
-# il ouvre, ferme, regarde et vérifie, rien d'autre. Le journal appartient à root.
+# il ouvre une séance déjà autorisée, ferme, regarde et vérifie, rien d'autre. Le journal appartient à root.
 id maison >/dev/null 2>&1 || useradd -m -s /bin/bash -G adm maison
 chmod 700 /home/maison
 install -d -o maison -g maison -m 750 /srv/maison
@@ -172,4 +186,4 @@ systemctl daemon-reload
 
 echo
 /usr/local/sbin/maison etat
-echo "Prêt. Dernière étape : sudo maison connecter"
+echo "Prêt, à vide. Ne connecte aucun compte d'IA avant la décision du groupe."
