@@ -5,6 +5,7 @@
 # Le cœur ne dépend d'aucune IA : chacune se branche ou se retire.
 # Il ne contient aucun secret, n'ouvre aucun port sauf SSH et ne se met pas à jour depuis le dépôt.
 set -euo pipefail
+cd /    # le compte de l'atelier ne peut pas lire le dossier de lancement, /root par exemple
 
 COMPTE=atelier
 MAISON=/home/$COMPTE
