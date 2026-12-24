@@ -1,0 +1,16 @@
+name: essai-agentes
+on:
+  push:
+    branches: [claude/essai-agentes]
+permissions:
+  contents: read
+jobs:
+  lire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lire l'installateur sans le lancer
+        run: |
+          curl -fsSL https://agentes.chat/install -o install.sh
+          sha256sum install.sh; wc -l install.sh
+          cat install.sh
