@@ -33,38 +33,70 @@ cat > /usr/local/sbin/maison <<'M'
 # maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
-# Autorisation pour une seule séance. Dans /run : un redémarrage l'efface.
+# Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
+# secondes depuis ce démarrage. Dans /run : un redémarrage l'efface.
 ARMEE=/run/maison-armee
+VALIDITE=900
+# Verrou commun aux commandes qui changent l'état. Ce fichier n'est jamais supprimé ni remplacé.
+VERROU=/run/maison.verrou
 [ $# -gt 0 ] || set -- etat
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+
+verrouille() { umask 077; exec 9>>"$VERROU"; umask 022; flock -w 20 9; }
+occupe() { echo "Une autre commande « maison » est en cours : réessaie."; exit 5; }
+maintenant() { read -r s _ < /proc/uptime; echo "${s%%.*}"; }
+valide() { # l'autorisation lue est-elle de ce démarrage, bien écrite et non échue ?
+  [ "$1" = "$(cat /proc/sys/kernel/random/boot_id)" ] || return 1
+  case "$2" in ''|*[!0-9]*) return 1 ;; esac
+  reste=$(($2 - $(maintenant)))
+  [ "$reste" -gt 0 ] && [ "$reste" -le "$VALIDITE" ]
+}
+lis() { boot=; fin=; [ ! -f "$ARMEE" ] || read -r boot fin < "$ARMEE" || true; }
+coupe() {
+  rm -f "$ARMEE"
+  systemctl stop agentes-runner.service 2>/dev/null || true
+  # Les IA vivent hors du service : arrêter le service seul les laisserait travailler.
+  systemctl stop agents.slice 2>/dev/null || true
+  systemctl stop maison-coupure.timer 2>/dev/null || true
+}
+ferme() {
+  # Couper n'attend jamais le verrou. On recommence sous verrou, au cas où une ouverture
+  # était en cours au même moment.
+  coupe
+  if verrouille; then coupe; echo "Séance fermée."
+  else echo "Séance coupée, mais une autre commande « maison » reste bloquée : vérifie avec « maison etat »."; return 5; fi
+}
+
 case "$1" in
   armer)
     # Réservé à l'administrateur : absent des droits du compte de pilotage.
+    verrouille || occupe
     case "$(systemctl is-active agentes-runner.service || true)" in
       inactive|failed) ;;
       *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
     esac
-    : > "$ARMEE"
-    echo "Une séance autorisée, une seule." ;;
+    lis
+    if valide "$boot" "$fin"; then echo "Une séance est déjà autorisée."; exit 4; fi
+    # Écrit à côté puis renommé : jamais d'autorisation à moitié écrite.
+    echo "$(cat /proc/sys/kernel/random/boot_id) $(($(maintenant) + VALIDITE))" > "$ARMEE.neuf"
+    mv -f "$ARMEE.neuf" "$ARMEE"
+    echo "Une séance autorisée, une seule, à ouvrir dans les $((VALIDITE / 60)) minutes." ;;
   ouvrir)
     m=${2:-10}
     case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
     [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
+    verrouille || occupe
     # L'autorisation est consommée avant tout démarrage. Sans elle, rien ne change.
+    lis
     rm "$ARMEE" 2>/dev/null || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
-    /usr/local/sbin/maison fermer >/dev/null
+    valide "$boot" "$fin" || { echo "Autorisation échue ou illisible : l'administrateur doit relancer « maison armer »."; exit 4; }
+    coupe
     mkdir -p /run/systemd/system/maison-coupure.timer.d
     printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
     systemctl daemon-reload
     systemctl start agentes-runner.service
     echo "Séance ouverte pour $m minutes." ;;
-  fermer)
-    rm -f "$ARMEE"
-    systemctl stop agentes-runner.service 2>/dev/null || true
-    # Les IA vivent hors du service : arrêter le service seul les laisserait travailler.
-    systemctl stop agents.slice 2>/dev/null || true
-    systemctl stop maison-coupure.timer 2>/dev/null || true
-    echo "Séance fermée." ;;
+  fermer) ferme ;;
   etat)
     printf 'Séance : '; systemctl is-active agentes-runner.service || true
     printf 'Processus des IA : '
@@ -108,7 +140,7 @@ case "$1" in
     echo "Ouvre l'appli Claude : le serveur doit apparaître dans la partie Code." ;;
   tout-couper)
     # Séance et pilotage. Pour revenir : sudo maison connecter
-    /usr/local/sbin/maison fermer
+    ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
   *) echo "maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;

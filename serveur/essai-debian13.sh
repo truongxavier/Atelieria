@@ -57,6 +57,34 @@ sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; ver
 sudo -u maison sh -c ': > /run/maison-armee' 2>/dev/null; verifie "pilote : autorisation infalsifiable" "$([ -e /run/maison-armee ] && echo oui)" ""
 maison armer; maison ouvrir 11 >/dev/null; verifie "durée refusée, autorisation gardée" "$([ -e /run/maison-armee ] && echo oui)" oui
 maison fermer; maison ouvrir 5 >/dev/null; verifie "fermer retire l'autorisation" "$?" 4
+echo "== Verrou et échéance"
+b=$(cat /proc/sys/kernel/random/boot_id); up() { cut -d. -f1 /proc/uptime; }
+combien() { # douze fois la même commande en même temps ; combien réussissent ?
+  rm -f /root/g/reussi; for _ in $(seq 12); do { maison "$@" >/dev/null 2>&1 && echo x >> /root/g/reussi; } & done; wait
+  wc -l < /root/g/reussi; }
+verifie "douze autorisations simultanées, une seule" "$(combien armer)" 1
+read -r _ fin < /run/maison-armee; d=$((fin - $(up))); [ "$d" -le 900 ] && [ "$d" -ge 840 ]; verifie "échéance à 900 s" "$?" 0
+verifie "douze ouvertures simultanées, une seule" "$(combien ouvrir 5)" 1
+verifie "une séance en cours" "$(actif)" active; verifie "aucune autorisation restante" "$([ -e /run/maison-armee ] && echo oui)" ""
+maison fermer; sleep 10
+echo "$b $(up)" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation échue refusée" "$?" 4
+verifie "autorisation échue retirée" "$([ -e /run/maison-armee ] && echo oui)" ""
+echo "autre-demarrage $(($(up) + 500))" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autre démarrage refusé" "$?" 4
+echo "$b" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation illisible refusée" "$?" 4
+verifie "refus sans démarrage" "$(actif)" inactive
+echo "$b $(($(up) + 5))" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation presque échue acceptée" "$?" 0; maison fermer; sleep 10
+mkdir -p /run/systemd/system/agentes-runner.service.d
+printf '[Service]\nExecStartPre=/bin/sleep 6\n' > /run/systemd/system/agentes-runner.service.d/lent.conf # démarrage ralenti exprès
+maison armer; maison ouvrir 5 & sleep 3
+verifie "démarrage en cours" "$(actif)" activating
+maison armer >/dev/null; verifie "pas d'autorisation pendant un démarrage" "$?" 4; wait
+maison fermer; sleep 10; maison armer; maison ouvrir 5 & sleep 3
+maison fermer; wait; sleep 2; verifie "fermer l'emporte sur une ouverture en cours" "$(actif)" inactive
+rm /run/systemd/system/agentes-runner.service.d/lent.conf; systemctl daemon-reload; sleep 10
+maison armer; maison ouvrir 1; fausse_ia; flock /run/maison.verrou sleep 130 & sleep 1
+maison armer >/dev/null; verifie "verrou pris : autorisation refusée" "$?" 5
+sleep 50; verifie "minuterie malgré un verrou bloqué, séance" "$(actif)" inactive; verifie "minuterie malgré un verrou bloqué, processus" "$(ia)" 0
+maison fermer >/dev/null; verifie "fermer signale le verrou bloqué" "$?" 5; wait
 maison armer
 sudo -u maison sudo -n maison ouvrir; sleep 3; verifie "séance ouverte par le pilote" "$(actif)" active
 maison armer >/dev/null; verifie "pas de réarmement en cours de séance" "$?" 4
