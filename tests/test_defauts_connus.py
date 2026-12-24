@@ -46,12 +46,6 @@ class DefautsConnus(Cas):
             self.fail(f"{type(e).__name__} non prévue")
 
     @unittest.expectedFailure
-    def test_duree_de_chargement_du_modele_enregistree(self):
-        self.remplacer(atelier, "appeler", lambda *a: {"message": {"content": "x"}, "load_duration": 7})
-        r = atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
-        self.assertIn(7, r.values())
-
-    @unittest.expectedFailure
     def test_deux_fils_separes_par_une_virgule(self):
         self.assertEqual(salon.decoder("a-claude.md", "> Fil : PROJET-01, PROJET-02\n")[1], "PROJET-01")
 

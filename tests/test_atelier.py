@@ -98,6 +98,13 @@ class Programmes(Cas):
 
 
 class Lancement(Cas):
+    def test_duree_de_chargement_du_modele_enregistree(self):
+        for recu, attendu in (({"load_duration": 7}, 7), ({"load_duration": 0}, 0), ({}, None)):
+            with self.subTest(recu=recu), \
+                    mock.patch.object(atelier, "appeler", return_value={"message": {"content": "x"}} | recu):
+                r = atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
+                self.assertEqual(r["chargement_ns"], attendu)
+
     def deposer(self, fiche, nom="f.json"):
         (atelier.dossiers()["fiches"] / nom).write_bytes(octets(fiche))
         with mock.patch("builtins.input", return_value="oui"):
