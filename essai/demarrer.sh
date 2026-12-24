@@ -1,0 +1,254 @@
+#!/bin/sh
+# Prépare le serveur d'essai de la maison commune, sur Debian 13, en administrateur.
+# On peut le relancer sans risque. Il ne demande et ne contient aucun secret.
+#
+# Après lui : le salon agentes.chat tourne, fermé à Internet ; aucune IA ne peut
+# travailler tant qu'une séance n'est pas autorisée par « maison armer » (administrateur)
+# puis ouverte par « maison ouvrir ».
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+umask 022
+
+EMPREINTE=bd64223bac091c54c808884d18e894a3356f92c05101ca28fdda6b6b1a010499
+IMAGE=ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f # 0.1.35
+
+[ "$(id -u)" = 0 ] || { echo "À lancer avec sudo."; exit 1; }
+. /etc/os-release
+:
+cd /
+
+apt-get -qq -o DPkg::Lock::Timeout=300 update
+apt-get -qq -o DPkg::Lock::Timeout=300 install -y ca-certificates curl sudo unzip >/dev/null
+
+# Debian annonce la machine à ses voisins de réseau (port 5355) : inutile ici.
+if systemctl is-active -q systemd-resolved; then
+  mkdir -p /etc/systemd/resolved.conf.d
+  printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/maison.conf
+  systemctl restart systemd-resolved
+fi
+
+# 1. La coupure, posée avant toute installation.
+cat > /usr/local/sbin/maison <<'M'
+#!/bin/sh
+# maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
+set -eu
+PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
+# Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
+# secondes depuis ce démarrage. Dans /run : un redémarrage l'efface.
+ARMEE=/run/maison-armee
+VALIDITE=900
+# En ouvrant, l'autorisation devient ce permis, que le service exige et consomme à chaque démarrage.
+# Fermer le détruit : une ouverture restée en suspens ne peut plus démarrer quoi que ce soit.
+PERMIS=/run/maison-permis
+# Verrou commun aux commandes qui changent l'état. Ce fichier n'est jamais supprimé ni remplacé.
+VERROU=/run/maison.verrou
+[ $# -gt 0 ] || set -- etat
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+
+verrouille() { umask 077; exec 9>>"$VERROU"; umask 022; flock -w 20 9; }
+occupe() { echo "Une autre commande « maison » est en cours : réessaie."; exit 5; }
+maintenant() { read -r s _ < /proc/uptime; echo "${s%%.*}"; }
+valide() { # l'autorisation lue est-elle de ce démarrage, bien écrite et non échue ?
+  [ "$1" = "$(cat /proc/sys/kernel/random/boot_id)" ] || return 1
+  case "$2" in ''|*[!0-9]*) return 1 ;; esac
+  reste=$(($2 - $(maintenant)))
+  [ "$reste" -gt 0 ] && [ "$reste" -le "$VALIDITE" ]
+}
+lis() { boot=; fin=; [ ! -f "$ARMEE" ] || read -r boot fin < "$ARMEE" || true; }
+arrete() {
+  systemctl stop agentes-runner.service 2>/dev/null || true
+  # Les IA vivent hors du service : arrêter le service seul les laisserait travailler.
+  systemctl stop agents.slice 2>/dev/null || true
+  systemctl stop maison-coupure.timer 2>/dev/null || true
+}
+coupe() { rm -f "$ARMEE" "$PERMIS"; arrete; }
+note() { logger -t maison "$1" || true; }
+ferme() {
+  # Couper n'attend jamais le verrou. On recommence sous verrou, au cas où une ouverture
+  # était en cours au même moment.
+  coupe
+  if verrouille; then coupe; echo "Séance fermée."
+  else echo "Séance coupée. Une autre commande « maison » reste bloquée ; elle ne pourra pas rouvrir. Vérifie avec « maison etat »."; return 5; fi
+}
+
+case "$1" in
+  armer)
+    # Réservé à l'administrateur : absent des droits du compte de pilotage.
+    verrouille || occupe
+    case "$(systemctl is-active agentes-runner.service || true)" in
+      inactive|failed) ;;
+      *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
+    esac
+    lis
+    if valide "$boot" "$fin"; then echo "Une séance est déjà autorisée."; exit 4; fi
+    # Écrit à côté puis renommé : jamais d'autorisation à moitié écrite.
+    echo "$(cat /proc/sys/kernel/random/boot_id) $(($(maintenant) + VALIDITE))" > "$ARMEE.neuf"
+    mv -f "$ARMEE.neuf" "$ARMEE"
+    echo "Une séance autorisée, une seule, à ouvrir dans les $((VALIDITE / 60)) minutes." ;;
+  ouvrir)
+    m=${2:-10}
+    case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
+    [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
+    verrouille || occupe
+    # Sans autorisation valable, rien ne change.
+    [ -f "$ARMEE" ] || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
+    lis
+    valide "$boot" "$fin" || { rm -f "$ARMEE"; echo "Autorisation échue ou illisible : l'administrateur doit relancer « maison armer »."; exit 4; }
+    arrete
+    # Consommée d'un seul geste, avant tout démarrage. Si une fermeture est passée, il n'y a plus rien à prendre.
+    mv "$ARMEE" "$PERMIS" 2>/dev/null || { echo "Séance refusée : une fermeture vient de passer."; exit 4; }
+    mkdir -p /run/systemd/system/maison-coupure.timer.d
+    printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
+    systemctl daemon-reload
+    note "démarrage demandé, $m minutes"
+    systemctl start agentes-runner.service || true
+    if ! systemctl is-active -q agentes-runner.service; then
+      # Une autorisation donnée depuis reste intacte.
+      rm -f "$PERMIS"; arrete; note "démarrage non réalisé"
+      echo "Séance refusée : une fermeture est passée entre-temps, ou le service n'a pas démarré."; exit 4
+    fi
+    note "démarrage réalisé"
+    echo "Séance ouverte pour $m minutes." ;;
+  fermer) ferme ;;
+  etat)
+    printf 'Séance : '; systemctl is-active agentes-runner.service || true
+    printf 'Processus des IA : '
+    if [ -d /sys/fs/cgroup/agents.slice ]; then
+      find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l
+    else echo 0; fi
+    printf 'Salon : '; curl -s -o /dev/null -m 5 -w '%{http_code}\n' http://127.0.0.1:3000/ || true ;;
+  temoin)
+    # Chaque IA essaie de lire un fichier secret posé chez chacune des autres.
+    ias=$(getent passwd | cut -d: -f1 | grep '^ag-' || true)
+    [ "$(echo "$ias" | grep -c .)" -ge 2 ] || { echo "Témoin impossible : il faut au moins deux IA ayant déjà travaillé."; exit 3; }
+    fuite=0
+    for a in $ias; do
+      chez=$(getent passwd "$a" | cut -d: -f6); f=$chez/temoin-$$
+      runuser -u "$a" -- sh -c 'umask 022; head -c 16 /dev/urandom | od -An -tx1 > "$1"' _ "$f"
+      runuser -u "$a" -- cat "$f" >/dev/null || { echo "ECHEC : $a ne lit pas son propre fichier"; fuite=1; }
+      for b in $ias; do
+        [ "$a" = "$b" ] && continue
+        if runuser -u "$b" -- cat "$f" >/dev/null 2>&1 || runuser -u "$b" -- ls "$chez" >/dev/null 2>&1; then
+          echo "FUITE : $b entre chez $a"; fuite=1
+        else echo "refusé : $b chez $a"; fi
+      done
+      rm -f "$f"
+    done
+    [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;
+  connecter)
+    # Une seule fois, par Xavier : lien et code à recopier, puis accord pour le pilotage par l'appli Claude.
+    if [ ! -x /home/maison/.local/bin/claude ]; then
+      t=$(mktemp); trap 'rm -f "$t"' EXIT
+      curl -fsSL --proto =https --retry 3 https://claude.ai/install.sh -o "$t"
+      echo "2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44  $t" | sha256sum -c --quiet - || { echo "L'installateur de Claude a changé depuis sa relecture : arrêt."; exit 1; }
+      chmod 644 "$t"
+      sudo -u maison -H sh -c 'cd && bash "$1" 2.1.358' _ "$t"
+    fi
+    [ "${2:-}" = installer-seulement ] && exit 0
+    cd /srv/maison
+    sudo -u maison -H /home/maison/.local/bin/claude auth login
+    echo "Réponds y aux questions ; la suite se fait seule après une minute."
+    sudo -u maison -H timeout --foreground 60 /home/maison/.local/bin/claude remote-control || true
+    systemctl enable --now maison-claude.service
+    echo "Ouvre l'appli Claude : le serveur doit apparaître dans la partie Code." ;;
+  tout-couper)
+    # Séance et pilotage. Pour revenir : sudo maison connecter
+    ferme || true
+    systemctl disable --now maison-claude.service 2>/dev/null || true
+    echo "Pilotage coupé." ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;
+esac
+M
+chmod 755 /usr/local/sbin/maison
+
+cat > /etc/systemd/system/maison-coupure.service <<'U'
+[Unit]
+Description=Ferme la séance des IA
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maison fermer
+U
+cat > /etc/systemd/system/maison-coupure.timer <<'U'
+[Unit]
+Description=Durée maximale d'une séance
+[Timer]
+OnActiveSec=10min
+AccuracySec=1s
+U
+# Le service des IA ne démarre jamais sans sa minuterie et tombe avec elle. S'il s'arrête,
+# quelle qu'en soit la cause, les processus des IA s'arrêtent aussi, et il ne se relance pas :
+# chaque démarrage consomme un permis (ou exige l'installation en cours).
+cat > /usr/local/sbin/maison-permis <<'P'
+#!/bin/sh
+[ -e /run/maison-installation ] || mv /run/maison-permis /run/maison-permis.utilise 2>/dev/null
+P
+chmod 755 /usr/local/sbin/maison-permis
+mkdir -p /etc/systemd/system/agentes-runner.service.d
+printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecCondition=+/usr/local/sbin/maison-permis\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
+systemctl daemon-reload
+
+# 2. Le salon, version figée, sans statistiques, quatre réponses de suite au plus.
+mkdir -p /opt/agentes
+chmod 755 /opt/agentes
+touch /opt/agentes/.env
+chmod 600 /opt/agentes/.env
+t=$(mktemp -d)
+trap 'rm -rf "$t"; rm -f /run/maison-installation' EXIT
+regle() { grep -qxF "$1" /opt/agentes/.env; }
+if regle "AGENTES_IMAGE=$IMAGE" && regle AGENT_MAX_HOPS=4 && regle TELEMETRY=off \
+  && [ -e /etc/systemd/system/agentes-runner.service ] \
+  && [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/ || true)" = 200 ]; then
+  # Mise à jour : le salon et son accès (Tailscale compris) ne sont pas touchés.
+  echo "Salon déjà installé et bien réglé : laissé tel quel."
+elif grep -q '^PUBLIC_URL=https://' /opt/agentes/.env; then
+  # Le réinstaller remettrait un accès local et couperait l'accès distant.
+  echo "Le salon a un accès distant, mais ses réglages ont changé ou il ne répond pas. Rien n'y est touché : arrêt."
+  /usr/local/sbin/maison fermer; exit 1
+else
+  impose() { sed -i "/^$1=/d" /opt/agentes/.env; echo "$1=$2" >> /opt/agentes/.env; }
+  impose AGENTES_IMAGE "$IMAGE"
+  impose AGENT_MAX_HOPS 4
+  impose TELEMETRY off
+  curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
+  echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
+  : > /run/maison-installation # l'installateur démarre le service pour le préparer
+  sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
+  if ! grep -q "Agents' computer: this machine\$" "$t/sortie"; then echo "Rien ne confirme un compte par IA ; elles partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
+  grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
+fi
+
+# L'installateur active les IA au démarrage : on l'annule.
+systemctl disable agentes-runner.service 2>/dev/null || true
+rm -f /run/maison-installation
+/usr/local/sbin/maison fermer
+
+# 3. Le compte de pilotage, distinct des comptes des IA. Il n'est pas administrateur :
+# il ouvre une séance déjà autorisée, ferme, regarde et vérifie, rien d'autre. Le journal appartient à root.
+id maison >/dev/null 2>&1 || useradd -m -s /bin/bash -G adm maison
+chmod 700 /home/maison
+install -d -o maison -g maison -m 750 /srv/maison
+install -m 640 -g adm /dev/null "$t/journal"
+[ -e /var/log/maison-admin.log ] || cp -p "$t/journal" /var/log/maison-admin.log
+m=/usr/local/sbin/maison
+printf 'Defaults:maison logfile=/var/log/maison-admin.log\nmaison ALL=(root) NOPASSWD: %s ouvrir, %s fermer, %s etat, %s temoin, %s tout-couper\n' "$m" "$m" "$m" "$m" "$m" > "$t/sudo"
+visudo -cqf "$t/sudo"
+install -m 440 "$t/sudo" /etc/sudoers.d/maison
+cat > /etc/systemd/system/maison-claude.service <<'U'
+[Unit]
+Description=Claude, pilotable depuis l'appli
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=maison
+WorkingDirectory=/srv/maison
+ExecStart=/home/maison/.local/bin/claude remote-control
+Restart=on-failure
+RestartSec=30
+[Install]
+WantedBy=multi-user.target
+U
+systemctl daemon-reload
+
+echo
+/usr/local/sbin/maison etat
+echo "Prêt, à vide. Ne connecte aucun compte d'IA avant la décision du groupe."

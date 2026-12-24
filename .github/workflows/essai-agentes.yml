@@ -4,10 +4,11 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  lire:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+  temoin:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
-      - name: Lire l'installateur de Claude Code sans le lancer
-        run: |
-          curl -fsSL https://claude.ai/install.sh -o i.sh; sha256sum i.sh; cat i.sh
+      - run: |
+          git clone -q --depth 1 --branch claude/essai-agentes https://github.com/truongxavier/Atelieria d
+          sudo sh d/essai/demarrer.sh > un.log 2>&1 || true; tail -5 un.log
+          bash d/essai/temoin.sh
