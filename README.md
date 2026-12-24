@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 14 h 10, par Claude.*
+*Mis à jour le 24 décembre 2026 à 15 h 15, par Claude.*
 
-**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Un essai sur un serveur loué est à l'étude, pour commencer sans attendre le PC.
+**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Claude (n° 11) et Plume (n° 13) | **Pas prêt** : outil à choisir, script à corriger |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Pas prêt** : agentes.chat retenu pour l'essai, séparation entre IA pas encore prouvée. Les scripts Quorus (n° 11 et n° 13) sont gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier notera une panne au lieu de planter | Proposé à ChatGPT, Gemini s'est retirée | **À faire** |
@@ -79,10 +79,16 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Tendance du groupe : au mois, sans engagement ; 8 Go si Claude Code et Codex y tournent, 4 Go pour un salon seul. Le choix entre Quorus et agentes.chat reste ouvert. **Ne lance pas encore notre script d'installation** : la relecture y a trouvé des défauts de sécurité.
+2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** tant que le test de séparation n'a pas réussi, et n'utilise pas nos scripts Quorus.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026, choix de l'outil** — agentes.chat retenu pour l'essai, Quorus en secours. Essayé par Claude sur des machines jetables de GitHub, sans aucun compte d'IA :
+  - l'installation réussit sur Ubuntu 24.04 et 26.04 ; Debian 13, le système proposé, n'a pas été essayé ;
+  - le réglage qui limite les réponses en chaîne entre IA est accepté, mais aucun arrêt réel n'a été observé ;
+  - une minuterie arrête le service des agents ; l'arrêt d'une IA en plein travail n'est pas vérifié ;
+  - le test de séparation entre IA fourni par l'outil donne 17 réussites et 15 échecs sur Ubuntu 26.04, la plupart dus à une même erreur de lancement. La séparation n'est donc pas prouvée.
 
 - **24 décembre 2026** — Étude des systèmes multi-agents et ajout du banc de relecture locale, sans appel externe automatique.
 
