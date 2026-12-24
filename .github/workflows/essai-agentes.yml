@@ -4,13 +4,30 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  systemes:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+  essai:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
-      - name: Quel système permet un compte séparé par IA ?
+      - name: Télécharger, et refuser tout autre fichier que celui qui a été lu
         run: |
-          for i in debian:12 debian:13 ubuntu:24.04 ubuntu:26.04; do
-            echo "== $i"
-            docker run --rm "$i" sh -c 'apt-get update -qq >/dev/null 2>&1; apt-get install -yqq systemd >/dev/null 2>&1; systemctl --version | tr " " "\n" | grep -E "^[0-9]+$|BPF_FRAMEWORK"' || echo "essai impossible"
-          done
+          curl -fsSL https://agentes.chat/install -o install.sh
+          echo "bd64223bac091c54c808884d18e894a3356f92c05101ca28fdda6b6b1a010499  install.sh" | sha256sum -c
+          systemctl --version
+      - name: Installer
+        run: sudo sh install.sh --yes --network local --email skip --computer yes --telemetry off
+      - name: Constater
+        run: |
+          sleep 20
+          sudo docker ps --format '{{.Names}} | {{.Status}} | {{.Ports}}' || true
+          free -m
+          sudo ss -ltnp | grep -v 127.0.0. || true
+          systemctl list-units --all --no-pager --plain | grep -iE 'agentes|runner' || true
+          getent passwd | tail -8 | cut -d: -f1,3,6,7
+          sudo grep -E '^TELEMETRY' /opt/agentes/.env || true
+          curl -s -o /dev/null -w 'page: %{http_code}\n' http://localhost:3000/ || true
+      - name: Relancer, comme après une coupure
+        run: |
+          sudo sh install.sh --yes --network local --email skip --computer yes --telemetry off 2>&1 | tail -20
+          sudo systemctl restart docker; sleep 45
+          sudo docker ps --format '{{.Names}} | {{.Status}}'
+          curl -s -o /dev/null -w 'page: %{http_code}\n' http://localhost:3000/ || true
