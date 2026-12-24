@@ -226,7 +226,13 @@ def appeler(chemin, donnees=None, delai=10):
     req = urllib.request.Request(URL + chemin, corps, {"Content-Type": "application/json"})
     # Sans proxy : un refus doit venir du serveur local lui-même, pas d'un
     # intermédiaire qui aurait pu transmettre la demande avant de refuser.
-    ouvre = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+    # Sans redirection non plus : suivre un 302 après un POST réussi, puis
+    # essuyer un refus, ferait relancer une demande déjà partie (clause 3).
+    class SansRedirection(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    ouvre = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), SansRedirection).open
     try:
         with ouvre(req, timeout=max(1, delai)) as r:
             return json.load(r)
