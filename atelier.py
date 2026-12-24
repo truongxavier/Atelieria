@@ -297,9 +297,42 @@ REGLE_CODE = ("\n\nÉcris un programme Python complet dans un bloc ```python. Il
               "les échecs. Tu peux t'arrêter quand tu veux en écrivant ARRÊT seul sur une ligne.")
 
 
+def analyser_blocs(texte):
+    """Renvoie le programme et le motif du choix, sans interpréter les sorties."""
+    fermeture = None
+    blocs = []
+    for ligne in texte.splitlines(keepends=True):
+        contenu = ligne.rstrip("\r\n")
+        if fermeture is not None:
+            if fermeture.fullmatch(contenu):
+                if est_python:
+                    blocs.append("".join(corps))
+                fermeture = None
+            elif est_python:
+                corps.append(ligne)
+            continue
+
+        ouverture = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", contenu)
+        if ouverture:
+            marque, info = ouverture.groups()
+            # Même caractère, au moins autant de répétitions qu'à l'ouverture.
+            fermeture = re.compile(r" {0,3}" + marque + marque[0] + r"*[ \t]*")
+            est_python = info.strip().lower() in {"python", "py", "python3"}
+            corps = []
+
+    if fermeture is not None:
+        return None, "inachevé"
+    if not blocs:
+        return None, "absent"
+    if len(blocs) > 1:
+        return None, "multiple"
+    if not blocs[0].strip():
+        return None, "vide"
+    return blocs[0], "ok"
+
+
 def extraire(texte):
-    blocs = re.findall(r"```(?:python|py)?[ \t]*\r?\n(.*?)```", texte, re.S | re.I)
-    return blocs[-1] if blocs else None
+    return analyser_blocs(texte)[0]
 
 
 def retour_tests(res, tests):
@@ -319,8 +352,8 @@ def un_essai(f, recit, graine, journal, fin, **qui):
     for tour in range(1, f["tours"] + 1):
         journal.noter("envoi", tour=tour, **qui)
         r = demander(f["modele"], messages, graine + tour, f.get("reflexion", False), fin)
-        journal.noter("reponse", tour=tour, **qui, **r)
-        code = extraire(r["texte"])
+        code, motif = analyser_blocs(r["texte"])
+        journal.noter("reponse", tour=tour, extraction=motif, **qui, **r)
         if code:
             res = evaluer(code, f["tests"])
             journal.noter("tests", tour=tour, **qui, resultats=res)

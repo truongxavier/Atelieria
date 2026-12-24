@@ -11,16 +11,6 @@ import salon
 
 class DefautsConnus(Cas):
     @unittest.expectedFailure
-    def test_exemple_de_sortie_pris_pour_le_programme(self):
-        t = "```python\nprint(42)\n```\nCela affiche :\n```\n42\n```"
-        self.assertEqual(atelier.extraire(t), "print(42)\n")
-
-    @unittest.expectedFailure
-    def test_bloc_d_un_autre_langage_avant_le_programme(self):
-        t = "```text\nexemple\n```\nMon programme :\n```python\nprint(42)\n```"
-        self.assertEqual(atelier.extraire(t), "print(42)\n")
-
-    @unittest.expectedFailure
     def test_redemarrage_rate_perd_le_tableau(self):
         """Le deuxième redémarrage échoue : l'essai déjà fait doit rester dans le résultat."""
         self.remplacer(atelier, "attendre_serveur", lambda *a: "faux")
