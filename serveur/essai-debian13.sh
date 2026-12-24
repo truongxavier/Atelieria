@@ -34,6 +34,20 @@ sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/; s/^TELEMETRY=.*/TELEMETRY=on/;
 sh /root/g/demarrer.sh > /root/g/deux.log 2>&1; verifie "seconde installation" "$?" 0
 verifie "image figée rétablie" "$(grep -c '^AGENTES_IMAGE=.*@sha256:' /opt/agentes/.env)" 1
 verifie "salon répond" "$(salon)" 200
+echo "== Mise à jour d'un salon qui a un accès distant"
+etat_salon() { sha256sum /opt/agentes/.env /opt/agentes/docker-compose.yml; docker inspect -f '{{.Id}} {{.State.StartedAt}}' agentes-agentes-1 agentes-postgres-1; }
+cp /opt/agentes/.env /root/g/env; sed -i 's|^PUBLIC_URL=.*|PUBLIC_URL=https://agentes.essai.ts.net|' /opt/agentes/.env
+etat_salon > /root/g/salon.avant; echo "vieux" > /usr/local/sbin/maison
+sh /root/g/demarrer.sh > /root/g/trois.log 2>&1; verifie "mise à jour" "$?" 0
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "salon et accès distant intacts" "$?" 0
+verifie "commande maison mise à jour" "$(grep -c '^PERMIS=' /usr/local/sbin/maison)" 1
+sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/' /opt/agentes/.env; etat_salon > /root/g/salon.avant
+sh /root/g/demarrer.sh > /root/g/quatre.log 2>&1; verifie "réglage changé avec accès distant : arrêt" "$?" 1
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "et rien n'est touché" "$?" 0
+sed -i 's|^PUBLIC_URL=.*|PUBLIC_URL=http://100.64.0.1:3000|' /opt/agentes/.env; etat_salon > /root/g/salon.avant
+sh /root/g/demarrer.sh > /root/g/cinq.log 2>&1; verifie "même chose avec une adresse http distante : arrêt" "$?" 1
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "et rien n'est touché non plus" "$?" 0
+verifie "salon répond toujours" "$(salon)" 200; cp /root/g/env /opt/agentes/.env
 verifie "IA fermées par défaut" "$(actif)" inactive
 verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4
 verifie "statistiques coupées" "$(grep -c '^TELEMETRY=off' /opt/agentes/.env)" 1
@@ -48,7 +62,7 @@ maison temoin; verifie "témoin, maisons fermées" "$?" 0
 chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
 userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
 sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
-for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison essai-temoin" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
@@ -90,6 +104,9 @@ suspendue() { maison armer; /root/g/maison-pause ouvrir 5 & p=$!; sleep 3; verif
 suspendue; kill -CONT $p; wait $p; verifie "sans fermeture, elle aboutit" "$?" 0; maison fermer; sleep 10
 suspendue; maison fermer; kill -CONT $p; wait $p; verifie "après une fermeture, elle est refusée" "$?" 4
 sleep 5; verifie "aucune séance" "$(actif)" inactive; verifie "aucun démarrage en attente" "$(systemctl list-jobs --no-legend | grep -c agentes-runner)" 0
+maison armer; echo "$b $(($(up) + 8))" > /run/maison-armee # il reste 8 s
+/root/g/maison-pause ouvrir 5 & p=$!; sleep 12; kill -CONT $p; wait $p; verifie "permis échu pendant la suspension : refusé" "$?" 4
+verifie "permis échu : aucune séance" "$(actif)" inactive; verifie "permis échu : aucun processus" "$(ia)" 0
 suspendue; maison fermer; maison armer >/dev/null; verifie "autorisation refusée pendant la suspension" "$?" 5
 echo "$b $(($(up) + 500))" > /run/maison-armee # nouvelle autorisation posée de force
 kill -CONT $p; wait $p; verifie "l'ancienne reste refusée" "$?" 4
@@ -117,6 +134,40 @@ maison armer; maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : pas de réouverture après échéance" "$?" 4
+echo "== Témoin avec de vraies IA du salon, sans compte"
+U=http://localhost:3000
+api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: application/json' "$@"; }
+id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
+verifie "compte factice du salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Essai\",\"email\":\"a@essai.invalid\",\"password\":\"$(openssl rand -hex 16)\"}" $U/api/auth/sign-up/email)" 200
+O=$(api -d '{"name":"Essai"}' $U/api/app/organizations | id_de)
+cree() { api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $1\",\"handle\":\"temoin-$1\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents"; }
+sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
+refuse() { maison essai-temoin > /root/g/refus.log 2>&1; verifie "$1" "$? $(grep -c "$2" /root/g/refus.log)" "1 1"; verifie "et aucune séance" "$(actif) $([ -e /run/maison-armee ] && echo armée)" "inactive "; }
+verifie "IA a créée dans le salon" "$(cree a)" 201; refuse "une seule IA : arrêt" "exactement deux"
+verifie "IA b créée dans le salon" "$(cree b)" 201
+maison preparer-temoin; verifie "préparation sans IA connue : échec signalé" "$?" 1
+A=$(sql "select id from agents where handle = 'temoin-a'")
+D=$(api -d "{\"agentId\":\"$A\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
+echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$D/messages")"; sleep 8
+echo "INFO  tâches créées par le salon : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
+[ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
+if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
+  sql "update agent_runs set status = 'queued', error = null, finished_at = null" >/dev/null
+  refuse "une tâche en attente : arrêt" "tâche attend"
+  echo "INFO  file avant une séance avec tâche en attente : $(sql "select status || ' ' || turns from agent_runs" | tr '\n' ';')"
+  maison armer; maison ouvrir 2
+  sql "insert into outbox (id, org_id, kind, payload) select gen_random_uuid(), org_id, 'agent_run.execute', jsonb_build_object('runId', id) from agent_runs" >/dev/null # et le travail qui la réveille
+  sleep 20; maison fermer
+  echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
+  sql "update agent_runs set status = 'canceled'" >/dev/null
+else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
+touch /home/maison/.faux; mkdir -p /var/lib/agentes-runner/faux; touch /var/lib/agentes-runner/faux/auth.json; refuse "un identifiant présent : arrêt" "identifiant d'IA"; rm -r /var/lib/agentes-runner/faux
+sleep 10; maison essai-temoin; verifie "essai complet" "$?" 0
+verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2
+verifie "rien ne tourne après" "$(actif) $(ia)" "inactive 0"
+chmod 755 /home/maison; maison temoin > /dev/null; verifie "maison du pilote ouverte : détectée" "$?" 1; chmod 700 /home/maison
+v=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f6); chmod 755 "$v"; maison temoin >/dev/null; verifie "témoin, vraie maison ouverte détectée" "$?" 1; chmod 700 "$v"
+verifie "aucun identifiant d'IA sur la machine" "$(find /home /var/lib/agentes-runner -name .credentials.json -o -name auth.json | wc -l)" 0
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
 echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
