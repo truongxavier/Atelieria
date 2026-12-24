@@ -30,7 +30,7 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison armer | ouvrir [minutes] | fermer | etat | essai-temoin | preparer-temoin | temoin | connecter | tout-couper
+# maison armer | ouvrir [minutes] | fermer | etat | comptes | essai-temoin | preparer-temoin | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
@@ -66,6 +66,28 @@ ias_du_systeme() { getent passwd | cut -d: -f1 | grep '^ag-' || true; }
 sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
 # Tâches de toutes sortes, puis exécutions demandées par un programme d'IA : toute reprise ou tout ajout se voit.
 file_salon() { sql "select (select coalesce(string_agg(id::text || status || turns || coalesce(heartbeat_at::text, ''), ',' order by id), '') from agent_runs) || '/' || (select count(*) from machine_tasks)"; }
+# Variables par lesquelles un compte d'IA peut être fourni sans passer par le salon.
+COMPTES='^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|GEMINI|GOOGLE|VERTEX|AWS|AZURE|BEDROCK|MISTRAL|XAI|GROK|OPENROUTER|DEEPSEEK|PERPLEXITY|PPLX|ZAI|GLM|GROQ)(_|$)'
+# On n'affiche que des noms de cette liste et leur provenance : jamais une valeur, même en cas d'erreur.
+repere() { grep -E "$COMPTES" | sort -u | while read -r v; do echo "$v ($1)"; done || true; }
+noms_texte() { tr ' "' '\n\n' | sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.+/\1/p'; }
+noms_fichier() { grep -vE "=[\"' ]*\$" "$1" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=.*/\2/p'; }
+sources_du_service() {
+  s=agentes-runner.service
+  [ "$(systemctl show -p LoadState --value "$s")" = loaded ] || echo "non vérifié : service absent"
+  if x=$(systemctl show -p Environment --value "$s"); then echo "$x" | noms_texte | repere "réglages du service"; else echo "non vérifié : réglages du service"; fi
+  if x=$(systemctl show-environment); then echo "$x" | noms_texte | repere "réglages de systemd"; else echo "non vérifié : réglages de systemd"; fi
+  if x=$(systemctl show -p EnvironmentFiles --value "$s"); then
+    echo "$x" | while read -r f option; do
+      [ -n "$f" ] || continue
+      if [ -r "$f" ]; then noms_fichier "$f" | repere "$f"
+      elif [ -e "$f" ] || [ "$option" != "(ignore_errors=yes)" ]; then echo "non vérifié : un fichier de réglages du service"; fi
+    done
+  else echo "non vérifié : fichiers de réglages du service"; fi
+  for f in /etc/environment /opt/agentes/.env; do
+    [ ! -e "$f" ] || noms_fichier "$f" | repere "$f"
+  done
+}
 note() { logger -t maison "$1" || true; }
 ferme() {
   # Couper n'attend jamais le verrou. On recommence sous verrou, au cas où une ouverture
@@ -121,6 +143,11 @@ case "$1" in
       find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l
     else echo 0; fi
     printf 'Salon : '; curl -s -o /dev/null -m 5 -w '%{http_code}\n' http://127.0.0.1:3000/ || true ;;
+  comptes)
+    # Réservé à l'administrateur, lecture seule, séance fermée ou non.
+    trouve=$(sources_du_service)
+    [ -z "$trouve" ] || { echo "$trouve"; echo "Un compte d'IA est peut-être fourni au service."; exit 1; }
+    echo "Aucune variable de compte d'IA dans les réglages du service." ;;
   preparer-temoin)
     # Réservé à l'administrateur. Fait créer par l'outil lui-même l'utilisateur de chaque IA du salon,
     # avec son propre diagnostic : aucune IA n'est lancée, aucun compte n'est nécessaire.
@@ -154,11 +181,16 @@ case "$1" in
     [ "$(sql "select count(*) from agent_runs where status not in ('done', 'failed', 'canceled')")" = 0 ] || stop "une tâche attend dans le salon."
     [ "$(sql "select (select count(*) from provider_credentials where revoked_at is null) + (select count(*) from machine_accounts) + (select count(*) from right_hand_brains)")" = 0 ] || stop "un compte d'IA est relié au salon."
     [ -z "$(find /home/ag-* /var/lib/agentes-runner \( -name .credentials.json -o -name auth.json \) 2>/dev/null)" ] || stop "un identifiant d'IA est sur le serveur."
+    "$0" comptes || stop "réglages du service à vérifier."
     avant=$(file_salon); [ -n "$avant" ] || stop "file du salon illisible."; uavant=$(ias_du_systeme)
     echo "Conditions réunies : deux IA, aucune tâche, aucun compte."
     "$0" armer && "$0" ouvrir 2 || stop "séance non ouverte."
     i=0; until [ "$(cat /var/lib/agentes-runner/orgs/*/machine-agents.json 2>/dev/null | grep -oE '"handle":' | wc -l)" -ge 2 ] || [ "$i" -ge 60 ]; do sleep 1; i=$((i + 1)); done
+    # Ce que le service a vraiment reçu, tant qu'il tourne : noms seuls.
+    recu=$(sed -zn 's/^\([A-Za-z_][A-Za-z0-9_]*\)=..*/\1/p' "/proc/$(systemctl show -p MainPID --value agentes-runner.service)/environ" 2>/dev/null | tr '\0' '\n')
     "$0" fermer || stop "fermeture à vérifier."
+    [ -n "$recu" ] || stop "réglages reçus par le service illisibles."
+    recu=$(echo "$recu" | repere "reçu par le service"); [ -z "$recu" ] || { echo "$recu"; stop "un compte d'IA est fourni au service."; }
     [ "$(find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l)" = 0 ] || stop "un processus d'IA reste actif."
     [ "$(file_salon)" = "$avant" ] || stop "la file du salon a bougé pendant la séance."
     [ "$(ias_du_systeme)" = "$uavant" ] || stop "une IA a travaillé pendant la séance."
@@ -206,7 +238,7 @@ case "$1" in
     ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
-  *) echo "maison armer | ouvrir [minutes] | fermer | etat | essai-temoin | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | comptes | essai-temoin | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison

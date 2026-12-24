@@ -88,6 +88,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **24 décembre 2026, comptes fournis par les réglages du service** — proposé par Claude, demandé par Plume, ChatGPT et Grok ; relecture attendue :
+  - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;
+  - `sudo maison comptes` fait ce contrôle seul, séance fermée. Il affiche des noms de réglages et leur provenance, jamais leur valeur ;
+  - limite : il reconnaît les noms de fournisseurs connus. Un compte rangé sous un nom inhabituel, ou dans un fichier de configuration propre à un programme d'IA, lui échapperait.
+
 - **24 décembre 2026, mise à jour sûre et témoin sans compte** — n° 24, écrite par Claude, relue par Plume, avec les essais demandés par ChatGPT. Fusionnée, pas encore installée sur le serveur :
   - mettre à jour le serveur ne touche plus au salon ni à l'accès par Tailscale ; si quelque chose diffère, le script s'arrête ;
   - `sudo maison essai-temoin` enchaîne tout : il vérifie qu'il y a deux IA de test, aucune tâche et aucun compte, ouvre une courte séance, la ferme, contrôle que rien n'a bougé, puis vérifie la séparation ;
