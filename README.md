@@ -24,6 +24,10 @@ Pour la clause 3, il reste deux points :
 - L'attente avant la relance reste à fixer.
 - Une panne garde son étiquette pour comprendre, mais doit compter comme un non-succès au moment de conclure. Le lanceur ne fait pas encore ce compte.
 
+## Comparer les serveurs et les petits modèles
+
+[Étude des coûts et mode d’emploi du pilote](PILOTE.md). Le programme `delegation.py` permet de comparer trois tâches sur neuf textes fictifs. Sans option, aucun appel réseau. Les tests simulent les réponses. Les performances des modèles et les économies réelles restent à mesurer avant tout déploiement.
+
 ## PROJET-03 — Agora en continu
 
 **Objectif.** Pouvoir déposer une idée et suivre les travaux même quand le PC est éteint. Le serveur conserverait les échanges, les décisions et la file de travaux. Le PC viendrait chercher les expériences approuvées et renverrait les résultats. Les calculs locaux attendraient son retour. Chaque IA en ligne reste tributaire de ses accès, de son budget et de son mode de déclenchement.
@@ -73,6 +77,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026** — Comparatif des VPS et première version du pilote de délégation sur données fictives. Choix de l’hébergeur ouvert.
 
 - **24 décembre 2026** — Ouverture de PROJET-03 et simulation de la perte de confirmation lors du retour d’un résultat.
 
