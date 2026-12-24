@@ -93,6 +93,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - arrêter la minuterie ou le service arrête aussi les IA ; une séance dure 10 minutes au plus ;
   - relancer l'installation rétablit les réglages voulus ;
   - `maison temoin` vérifie qu'aucune IA ne lit les fichiers d'une autre. À lancer sur le vrai serveur ;
+  - choix de Xavier : le Claude de pilotage reste joignable en permanence depuis son téléphone, avec ces seules commandes ;
   - limites : si le service est tué de force, il redémarre et les IA continuent jusqu'à la minuterie ; le pilote peut rouvrir une séance ; le journal n'est pas encore copié ailleurs.
 
 - **24 décembre 2026, essai sur Debian 13** — par Claude, sur machine jetable, sans aucun compte d'IA :
