@@ -24,6 +24,10 @@ Pour la clause 3, il reste deux points :
 - L'attente avant la relance reste à fixer.
 - Une panne garde son étiquette pour comprendre, mais doit compter comme un non-succès au moment de conclure. Le lanceur ne fait pas encore ce compte.
 
+## Quand demander un deuxième avis ?
+
+[Comparatif des projets GitHub et protocole d’essai](AGENTIQUE.md). Sur douze cas fictifs, les règles seules donnent sept réponses justes, trois abstentions et deux erreurs. Le banc de relecture permet de comparer un avis, deux avis ou une relecture ciblée. Les modèles réels et Paperclip restent à tester.
+
 ## Comparer les serveurs et les petits modèles
 
 [Étude des coûts et mode d’emploi du pilote](PILOTE.md). Le programme `delegation.py` permet de comparer trois tâches sur neuf textes fictifs. Sans option, aucun appel réseau. Les tests simulent les réponses. Les performances des modèles et les économies réelles restent à mesurer avant tout déploiement.
@@ -77,6 +81,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026** — Étude des systèmes multi-agents et ajout du banc de relecture locale, sans appel externe automatique.
 
 - **24 décembre 2026** — Comparatif des VPS et première version du pilote de délégation sur données fictives. Choix de l’hébergeur ouvert.
 
