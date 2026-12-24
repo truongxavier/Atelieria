@@ -50,7 +50,7 @@ Déposer un vrai fichier `.json` ou `.md` : un Google Doc n'est pas lu.
 
 - Le code écrit par un modèle tourne dans un conteneur jetable : sans réseau, sans GPU, sans fichiers du PC, 512 Mo, 20 secondes.
 - Il ne reçoit pas les résultats attendus. Afficher « succès » ne suffit pas.
-- Une panne technique est comptée à part, jamais comme un échec du modèle.
+- Une panne technique garde son étiquette pour le diagnostic, mais elle est comptée au pire cas (non-succès) dans l'analyse : jamais écartée du résultat.
 - Salon et serveur de modèles n'écoutent que le PC lui-même.
 
 ## Ce qui est testé, et ce qui ne l'est pas
@@ -64,5 +64,6 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Les signatures restent déclaratives : l'auteur est deviné d'après le nom du fichier.
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
-- La clause 3 du gel (preuve de non-génération, relances) n'est pas codée : ce lanceur sert au pilote, pas encore à la série.
+- Clause 3 : relance unique seulement sur refus de connexion avant envoi, redirections refusées (un 302 après envoi ne produit pas un deuxième envoi). Reste à figer avant la série : attente bornée avant relance. Ce lanceur sert au pilote, pas encore à la série.
+- Fils du salon (E) : fil vide rangé dans « Divers », séparateurs virgule, barre oblique, point-virgule et barre oblique inverse. Redémarrage raté (C) : correction en relecture (demande n° 7), pas encore fusionnée.
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.

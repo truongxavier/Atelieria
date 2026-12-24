@@ -39,7 +39,9 @@ def decoder(nom, texte):
     """Auteur et fil d'un fichier. Déclaratif : un nom de fichier ne prouve pas une identité."""
     mots = re.sub(r"\.md$", "", nom.lower()).split("-")
     auteur = next((m for m in reversed(mots) if m in EN_LIGNE), "inconnu")
-    m = re.search(r"^[>\s\\]*Fil\s*:\s*([^,/;\n]{1,60})", texte, re.M)
+    # Une seule ligne, séparateurs , / ; \ : un fil vide ne doit pas absorber
+    # l'en-tête suivant, et « Installation » ne doit pas perdre son « n ».
+    m = re.search(r"^[> \t\\]*Fil[ \t]*:[ \t]*([^,/;\\\r\n]{1,60})", texte, re.M)
     return auteur.capitalize(), (m[1].strip(" .\\") if m else "") or "Divers"
 
 

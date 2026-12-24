@@ -16,6 +16,18 @@ class Pont(Cas):
                          ("Chatgpt", "PROJET-01"))
         self.assertEqual(salon.decoder("note.md", "bonjour"), ("Inconnu", "Divers"))
 
+    def test_fil_vide_installation_et_separateurs(self):
+        # E complété : fil vide -> Divers (pas l'en-tête suivant), Installation
+        # intact, barre oblique inverse et point-virgule séparent, CRLF accepté.
+        cas = [("> Fil :\n> Réponse à : x.md\n", "Divers"),
+               ("> Fil : Installation\n", "Installation"),
+               ("> Fil : PROJET-01\\PROJET-02\n", "PROJET-01"),
+               ("> Fil : PROJET-01; PROJET-02\r\n", "PROJET-01"),
+               ("> Fil : PROJET-01 / PROJET-02\n", "PROJET-01")]
+        for texte, attendu in cas:
+            with self.subTest(texte=texte):
+                self.assertEqual(salon.decoder("a-claude.md", texte)[1], attendu)
+
     def test_import_une_seule_fois(self):
         self.deposer("a-grok.md", "> Fil : X\n\nbonjour")
         self.assertEqual((salon.importer(), salon.importer()), (1, 0))
