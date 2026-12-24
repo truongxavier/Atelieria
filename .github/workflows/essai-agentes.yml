@@ -4,14 +4,15 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  isolation:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
+  isolation-debian13:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
-      - name: Test d'isolation du projet, version installée
+      - name: Test d'isolation du projet, 0.1.35, Debian 13
         run: |
           git clone -q --depth 1 --branch v0.1.35 https://github.com/agentes-chat/agentes-chat ag 2>/dev/null; cd ag
           npm i -g bun@1.4.4 >/dev/null 2>&1; bun install --frozen-lockfile 2>&1 | tail -1
-          sudo apt-get install -yqq cron at nftables >/dev/null 2>&1 || true
-          bun build apps/server/runner/main.ts --target=bun --outfile /tmp/runner.js | tail -2
-          sudo env PATH="$PATH" AGENTES_ROOT_TESTS=1 AGENTES_TEST_RUNNER=/tmp/runner.js bun test apps/server/test/runner/isolation.root.test.ts 2>&1 | grep -E '^\((pass|fail|skip)|^error|^ *[0-9]+ (pass|fail|skip)' || true
+          sudo apt-get -qq update; sudo apt-get install -yqq --no-install-recommends qemu-system-x86 qemu-utils genisoimage >/dev/null 2>&1
+          bun build apps/server/runner/main.ts --target=node --banner '#!/usr/bin/env node' --outfile /tmp/r.mjs | tail -1
+          bun build apps/server/test/runner/isolation.root.test.ts --target=bun --outfile /tmp/isolation.root.test.js | tail -1
+          bash scripts/isolation-vm.sh /tmp/isolation.root.test.js /tmp/r.mjs ~/img debian13
