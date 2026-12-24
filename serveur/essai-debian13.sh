@@ -79,7 +79,9 @@ maison armer; maison ouvrir 5 & sleep 3
 verifie "démarrage en cours" "$(actif)" activating
 maison armer >/dev/null; verifie "pas d'autorisation pendant un démarrage" "$?" 4; wait
 maison fermer; sleep 10; maison armer; maison ouvrir 5 & sleep 3
-maison fermer; wait; sleep 2; verifie "fermer l'emporte sur une ouverture en cours" "$(actif)" inactive
+maison fermer; wait; sleep 12 # systemd note « failed » un démarrage interrompu : arrêté aussi
+case "$(actif)" in inactive|failed) r=arrêté ;; *) r=$(actif) ;; esac
+verifie "fermer l'emporte sur une ouverture en cours" "$r" arrêté; verifie "et rien ne repart" "$(ia)" 0
 rm /run/systemd/system/agentes-runner.service.d/lent.conf; systemctl daemon-reload; sleep 10
 maison armer; maison ouvrir 1; fausse_ia; flock /run/maison.verrou sleep 130 & sleep 1
 maison armer >/dev/null; verifie "verrou pris : autorisation refusée" "$?" 5
