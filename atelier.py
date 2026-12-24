@@ -251,7 +251,8 @@ def demander(modele, messages, graine, reflexion, fin):
         raise
     return {"texte": r["message"].get("content", ""), "reflexion": r["message"].get("thinking", ""),
             "fin": r.get("done_reason"), "jetons_lus": r.get("prompt_eval_count", 0),
-            "jetons_ecrits": r.get("eval_count", 0)}
+            "jetons_ecrits": r.get("eval_count", 0),
+            "chargement_ns": r.get("load_duration")}
 
 
 class Journal:
