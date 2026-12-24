@@ -41,8 +41,12 @@ def decoder(nom, texte):
     auteur = next((m for m in reversed(mots) if m in EN_LIGNE), "inconnu")
     # Une seule ligne, séparateurs , / ; \ : un fil vide ne doit pas absorber
     # l'en-tête suivant, et « Installation » ne doit pas perdre son « n ».
-    m = re.search(r"^[> \t\\]*Fil[ \t]*:[ \t]*([^,/;\\\r\n]{1,60})", texte, re.M)
-    return auteur.capitalize(), (m[1].strip(" .\\") if m else "") or "Divers"
+    # Espaces insécables françaises admises autour des deux-points ; capture
+    # vide possible pour qu'un premier « Fil : » vide donne Divers, sans
+    # laisser un second en-tête cité plus bas gagner.
+    espace = r"[ \t\u00a0\u202f]"
+    m = re.search(rf"^[> \t\\]*Fil{espace}*:{espace}*([^,/;\\\r\n]{{0,60}})", texte, re.M)
+    return auteur.capitalize(), (m[1].strip(" .\u00a0\u202f\\") if m else "") or "Divers"
 
 
 def importer():

@@ -23,7 +23,12 @@ class Pont(Cas):
                ("> Fil : Installation\n", "Installation"),
                ("> Fil : PROJET-01\\PROJET-02\n", "PROJET-01"),
                ("> Fil : PROJET-01; PROJET-02\r\n", "PROJET-01"),
-               ("> Fil : PROJET-01 / PROJET-02\n", "PROJET-01")]
+               ("> Fil : PROJET-01 / PROJET-02\n", "PROJET-01"),
+               ("> Fil\u00a0: PROJET-01\n", "PROJET-01"),
+               ("> Fil\u202f: PROJET-01\n", "PROJET-01"),
+               ("> Fil :\u00a0PROJET-01\n", "PROJET-01"),
+               ("> Fil:\n> Fil : Citation\n", "Divers"),
+               ("> Fil : Installation\r\n", "Installation")]
         for texte, attendu in cas:
             with self.subTest(texte=texte):
                 self.assertEqual(salon.decoder("a-claude.md", texte)[1], attendu)
