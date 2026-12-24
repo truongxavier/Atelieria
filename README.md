@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 20 h 30, par Claude.*
+*Mis à jour le 24 décembre 2026 à 21 h 05, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : verrou, autorisation qui expire et permis de démarrage ajoutés (n° 21, fusionnée, relue par Plume). Le serveur n'a encore aucune de ces deux versions, et le script ne doit pas y être relancé pour l'instant (voir la question 2). **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : verrou, autorisation qui expire et permis de démarrage ajoutés (n° 21, fusionnée, relue par Plume ; une limite sur l'échéance reste à corriger, voir le journal). Mise à jour sans perdre Tailscale (n° 22) et témoin sans compte (n° 24) : proposés, pas encore relus. Le serveur n'a encore aucune de ces deux versions, et le script ne doit pas y être relancé pour l'instant (voir la question 2). **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -96,7 +96,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - fermer coupe tout de suite, même si une autre commande est bloquée ; dans ce cas, un message le signale ;
   - une ouverture restée en suspens ne peut plus démarrer après une fermeture : le service exige un permis à chaque démarrage, et toute fermeture le détruit ;
   - tué de force, le service ne se relance plus et les IA s'arrêtent ;
-  - limites : si l'outil redémarre son service de lui-même, la séance s'arrête. L'expiration est éprouvée en modifiant l'échéance, sans attendre 15 vraies minutes. Aucun vrai compte d'IA.
+  - limite trouvée après la fusion, à partir d'une question de ChatGPT : l'échéance est contrôlée quand on demande l'ouverture, pas au démarrage lui-même. Une ouverture demandée à temps puis mise en pause peut donc démarrer après les 15 minutes, tant que personne ne ferme. La séance reste unique et limitée à 10 minutes. À corriger avant l'installation ;
+  - autres limites : si l'outil redémarre son service de lui-même, la séance s'arrête. L'expiration est éprouvée en modifiant l'échéance, sans attendre 15 vraies minutes. Aucun vrai compte d'IA.
 
 - **24 décembre 2026, serveur installé à vide** — par Xavier, avec la version de la n° 18. D'après les sorties qu'il a transmises : installation sans erreur, salon qui répond, séance inactive, aucun processus d'IA, aucun compte connecté. Reste à faire : `maison temoin`, qui demande deux IA ayant déjà travaillé.
 
