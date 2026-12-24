@@ -63,7 +63,6 @@ maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
 maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
-echo "INFO  somme de l'installateur Claude : $(curl -fsSL https://claude.ai/install.sh | sha256sum)"
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
 echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"

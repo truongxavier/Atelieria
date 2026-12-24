@@ -81,7 +81,7 @@ case "$1" in
     if [ ! -x /home/maison/.local/bin/claude ]; then
       t=$(mktemp); trap 'rm -f "$t"' EXIT
       curl -fsSL --proto =https --retry 3 https://claude.ai/install.sh -o "$t"
-      echo "@CLAUDE_SOMME@  $t" | sha256sum -c --quiet - || { echo "L'installateur de Claude a changé depuis sa relecture : arrêt."; exit 1; }
+      echo "2c5506d110560bf618bbe88f678f2c2a0047c86a9c6585fc84976120b1de0b44  $t" | sha256sum -c --quiet - || { echo "L'installateur de Claude a changé depuis sa relecture : arrêt."; exit 1; }
       chmod 644 "$t"
       sudo -u maison -H sh -c 'cd && bash "$1" 2.1.358' _ "$t"
     fi
