@@ -23,7 +23,6 @@ class DefautsConnus(Cas):
             corps = ""
         self.assertIn("réussi", corps)
 
-    @unittest.expectedFailure
     def test_reponse_coupee_est_une_panne(self):
         """Le serveur meurt au milieu de sa réponse : ce doit être une Panne, pas un plantage."""
         s = socket.create_server(("127.0.0.1", 0))
