@@ -14,7 +14,7 @@ QUORUS=quorus-ai==0.7.20          # version figée : on la change par une demand
 DEPOT=https://github.com/truongxavier/Atelieria.git
 
 dire() { printf '\n== %s\n' "$*"; }
-en_atelier() { runuser -u "$COMPTE" -- env HOME="$MAISON" PATH="$CHEMIN" PIPX_HOME="$MAISON/.local/share/pipx" PIPX_BIN_DIR="$MAISON/.local/bin" "$@"; }
+en_atelier() { runuser -u "$COMPTE" -- env -i LANG=C.UTF-8 USER="$COMPTE" HOME="$MAISON" PATH="$CHEMIN" PIPX_HOME="$MAISON/.local/share/pipx" PIPX_BIN_DIR="$MAISON/.local/bin" "$@"; }
 
 [ "$(id -u)" = 0 ] || { echo "Lancez : sudo bash installer.sh"; exit 1; }
 for ia in "$@"; do
