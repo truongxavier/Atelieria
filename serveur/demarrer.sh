@@ -200,7 +200,13 @@ U
 # chaque démarrage consomme un permis (ou exige l'installation en cours).
 cat > /usr/local/sbin/maison-permis <<'P'
 #!/bin/sh
-[ -e /run/maison-installation ] || mv /run/maison-permis /run/maison-permis.utilise 2>/dev/null
+[ ! -e /run/maison-installation ] || exit 0
+# Pris d'un seul geste, puis relu : le permis garde le démarrage et l'échéance de l'autorisation.
+mv /run/maison-permis /run/maison-permis.utilise 2>/dev/null || exit 1
+read -r boot fin < /run/maison-permis.utilise || exit 1
+case "$fin" in ''|*[!0-9]*) exit 1 ;; esac
+read -r s _ < /proc/uptime
+[ "$boot" = "$(cat /proc/sys/kernel/random/boot_id)" ] && [ "${s%%.*}" -lt "$fin" ]
 P
 chmod 755 /usr/local/sbin/maison-permis
 mkdir -p /etc/systemd/system/agentes-runner.service.d

@@ -101,6 +101,9 @@ suspendue() { maison armer; /root/g/maison-pause ouvrir 5 & p=$!; sleep 3; verif
 suspendue; kill -CONT $p; wait $p; verifie "sans fermeture, elle aboutit" "$?" 0; maison fermer; sleep 10
 suspendue; maison fermer; kill -CONT $p; wait $p; verifie "après une fermeture, elle est refusée" "$?" 4
 sleep 5; verifie "aucune séance" "$(actif)" inactive; verifie "aucun démarrage en attente" "$(systemctl list-jobs --no-legend | grep -c agentes-runner)" 0
+maison armer; echo "$b $(($(up) + 8))" > /run/maison-armee # il reste 8 s
+/root/g/maison-pause ouvrir 5 & p=$!; sleep 12; kill -CONT $p; wait $p; verifie "permis échu pendant la suspension : refusé" "$?" 4
+verifie "permis échu : aucune séance" "$(actif)" inactive; verifie "permis échu : aucun processus" "$(ia)" 0
 suspendue; maison fermer; maison armer >/dev/null; verifie "autorisation refusée pendant la suspension" "$?" 5
 echo "$b $(($(up) + 500))" > /run/maison-armee # nouvelle autorisation posée de force
 kill -CONT $p; wait $p; verifie "l'ancienne reste refusée" "$?" 4
