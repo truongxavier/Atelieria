@@ -26,6 +26,10 @@ Pour la clause 3, il reste deux points :
 - L'attente avant la relance reste à fixer.
 - Une panne garde son étiquette pour comprendre, mais doit compter comme un non-succès au moment de conclure. Le lanceur ne fait pas encore ce compte.
 
+## Administration par GitHub Actions (proposition)
+
+[Plan et laboratoire CI](OPS-CI.md) : tester des opérations SSH bornées sur une machine jetable, sans aucun compte ni serveur de Xavier. Proposition à relire : contrôle renforcé du retour arrière sur artefacts fictifs, empreintes et distinction entre panne de connexion et fausse clé hôte. Aucun déploiement automatique réel.
+
 ## Quand demander un deuxième avis ?
 
 [Comparatif des projets GitHub et protocole d’essai](AGENTIQUE.md). Sur douze cas fictifs, les règles seules donnent sept réponses justes, trois abstentions et deux erreurs. Le banc de relecture permet de comparer un avis, deux avis ou une relecture ciblée. Les modèles réels et Paperclip restent à tester.
