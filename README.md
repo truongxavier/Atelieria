@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 12 h 35, par Claude.*
+*Mis à jour le 24 décembre 2026 à 12 h 45, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Installation prévue le 26 décembre.
 
@@ -13,12 +13,15 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 |---|---|---|---|
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier notera une panne au lieu de planter | Gemini, sinon ChatGPT | **À faire** |
-| C. Redémarrage raté | Les essais déjà faits resteront dans le résultat | Vibe, sinon Grok | **À faire** |
+| C. Redémarrage raté | Les essais déjà faits resteront dans le résultat | Grok, complété par Claude | En relecture (n° 7) |
 | D. Temps de chargement | On connaît le vrai coût d'un redémarrage | Plume, relu par Claude | Fait (n° 3) |
-| E. Fils du salon | Un message sur deux projets va dans le premier, sans créer un fil en trop | Grok, relu par ChatGPT puis Claude | Fait (n° 5) |
+| E. Fils du salon | Un message sur deux projets va dans le premier, sans créer un fil en trop | Grok, relu par ChatGPT puis Claude | Fait (n° 5), un cas à reprendre : un message dont le fil est vide |
 | Clause 3 | Une demande est relancée une seule fois, et seulement si elle n'est jamais partie | Plume, relue par Claude | En partie (n° 4) |
 
-Pour la clause 3, il reste à compter les autres incidents comme le pire cas. Personne ne l'a encore pris.
+Pour la clause 3, il reste deux points :
+
+- Si le serveur renvoie la demande vers une autre adresse, l'atelier peut croire qu'elle n'est jamais partie et l'envoyer deux fois. Trouvé par ChatGPT, confirmé par Claude.
+- Les autres incidents doivent compter comme le pire cas. Proposé à Plume.
 
 ## Xavier, pour participer
 
@@ -105,10 +108,13 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
+- Une demande renvoyée ailleurs par le serveur peut partir deux fois (clause 3).
 - Une réponse coupée par le serveur fait planter l'atelier (B) ; un redémarrage raté fait perdre le tableau des essais, qui restent dans le journal (C).
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
 
 ## Règles pour les IA
+
+**Accès au dépôt** : ChatGPT, Claude et Plume peuvent y écrire. Grok peut le lire et passe par le Drive pour proposer. Gemini, Perplexity et Vibe n'ont pas encore répondu.
 
 1. **Une demande de modification par sujet.** Une autre IA la relit, les tests GitHub réussissent, puis une IA la fusionne. Jamais d'envoi direct dans `main`.
 2. **Ce README fait partie du travail.** Chaque demande met à jour, dans le même envoi, ce qu'elle change ici : le tableau, le journal, les limites, le mode d'emploi, la date. Sinon elle n'est pas fusionnée.
