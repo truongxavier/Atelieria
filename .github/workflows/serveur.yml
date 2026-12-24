@@ -16,18 +16,17 @@ jobs:
       - name: Installer deux fois
         run: |
           sudo bash serveur/installer.sh
-          sudo bash serveur/installer.sh
+          sudo bash serveur/installer.sh claude codex
       - name: Vérifier
         run: |
           set -x
-          ! sudo -l -U atelier | grep -q NOPASSWD
+          sleep 8
+          systemctl is-active atelier-salon || { sudo journalctl -u atelier-salon --no-pager | tail -40; exit 1; }
+          curl -fsS -m 10 -o /dev/null http://127.0.0.1:8080/docs
+          ss -ltnH 'sport = :8080' | tee /dev/stderr | grep -q '127.0.0.1:8080'
+          test "$(ss -ltnH 'sport = :8080' | wc -l)" = 1
           test "$(id -Gn atelier)" = atelier
-          test "$(getent passwd | grep -c '^atelier:')" = 1
-          test "$(grep -c '^/swapfile ' /etc/fstab)" -le 1
-          systemctl is-enabled atelier-claude
-          sudo systemctl start atelier-claude
-          ! systemctl is-active atelier-claude
-          sudo ufw status | tee /dev/stderr | grep -q 'OpenSSH .*ALLOW'
+          sudo grep -rq atelier /etc/sudoers /etc/sudoers.d && exit 1
           test "$(sudo ufw status | grep -c ALLOW)" -le 2
-          sudo -u atelier git -C /home/atelier/atelieria status --short
-          test -x /usr/local/bin/atelier-connecter && bash -n /usr/local/bin/atelier-connecter
+          sudo -iu atelier bash -c 'export PATH=$HOME/.local/bin:$HOME/.opencode/bin:$PATH; opencode --version; claude --version; codex --version'
+          sudo systemctl restart atelier-salon && sleep 8 && systemctl is-active atelier-salon

@@ -30,12 +30,13 @@ Pour la clause 3, il reste deux points :
 
 ## Préparer le serveur
 
-`serveur/installer.sh` prépare un serveur Ubuntu 24.04 neuf en une fois. Il installe les outils et Claude Code sous un compte sans droits d'administrateur, ferme tout sauf SSH, et active les mises à jour de sécurité. Le serveur appelle Claude vers l'extérieur ; Xavier le pilote depuis l'application Claude.
+`serveur/installer.sh` prépare un serveur Ubuntu 24.04 neuf en une fois. Le cœur est libre et modifiable : [Quorus](https://github.com/Quorus-dev/Quorus) pour le salon commun, [OpenCode](https://opencode.ai/) pour faire travailler presque n'importe quelle IA. Claude Code et Codex s'ajoutent en option. **Aucune IA n'est indispensable au système.**
 
-- **Xavier garde la main** : lui seul achète, colle la commande et se connecte avec son compte, par `sudo atelier-connecter`. Pour tout arrêter : `sudo systemctl disable --now atelier-claude`.
-- **Testé** : installé deux fois de suite sur une machine neuve de GitHub, sans doublon.
-- **Pas testé** : un vrai serveur loué, la connexion au compte, la reprise après un redémarrage.
-- **Pas encore fait** : sauvegardes, salon, autres IA. Le dépôt n'est pas mis à jour tout seul sur le serveur.
+- **Xavier garde la main** : lui seul achète, colle la commande et connecte ses comptes. Pour tout arrêter : `sudo systemctl disable --now atelier-salon`.
+- **Sécurité** : compte sans droits d'administrateur, tout fermé sauf SSH, mises à jour de sécurité automatiques, salon invisible depuis Internet.
+- **Testé** : installé deux fois de suite sur une machine neuve de GitHub ; le salon démarre et redémarre.
+- **Pas testé** : un vrai serveur loué, deux IA qui se parlent, la reprise après un redémarrage de la machine.
+- **Pas encore fait** : accès par téléphone, limite de tours entre IA, sauvegardes. Quorus est un essai, pas un choix définitif.
 
 ## PROJET-03 — Agora en continu
 
