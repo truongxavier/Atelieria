@@ -1,0 +1,33 @@
+name: serveur
+on:
+  pull_request:
+    paths: ["serveur/**", ".github/workflows/serveur.yml"]
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: shellcheck serveur/installer.sh
+      - name: Installer deux fois
+        run: |
+          sudo bash serveur/installer.sh
+          sudo bash serveur/installer.sh
+      - name: Vérifier
+        run: |
+          set -x
+          ! sudo -l -U atelier | grep -q NOPASSWD
+          test "$(id -Gn atelier)" = atelier
+          test "$(getent passwd | grep -c '^atelier:')" = 1
+          test "$(grep -c '^/swapfile ' /etc/fstab)" -le 1
+          systemctl is-enabled atelier-claude
+          sudo systemctl start atelier-claude
+          ! systemctl is-active atelier-claude
+          sudo ufw status | tee /dev/stderr | grep -q 'OpenSSH .*ALLOW'
+          test "$(sudo ufw status | grep -c ALLOW)" -le 2
+          sudo -u atelier git -C /home/atelier/atelieria status --short
+          test -x /usr/local/bin/atelier-connecter && bash -n /usr/local/bin/atelier-connecter

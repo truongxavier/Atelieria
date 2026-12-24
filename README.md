@@ -28,6 +28,15 @@ Pour la clause 3, il reste deux points :
 
 [Étude des coûts et mode d’emploi du pilote](PILOTE.md). Le programme `delegation.py` permet de comparer trois tâches sur neuf textes fictifs. Sans option, aucun appel réseau. Les tests simulent les réponses. Les performances des modèles et les économies réelles restent à mesurer avant tout déploiement.
 
+## Préparer le serveur
+
+`serveur/installer.sh` prépare un serveur Ubuntu 24.04 neuf en une fois. Il installe les outils et Claude Code sous un compte sans droits d'administrateur, ferme tout sauf SSH, et active les mises à jour de sécurité. Le serveur appelle Claude vers l'extérieur ; Xavier le pilote depuis l'application Claude.
+
+- **Xavier garde la main** : lui seul achète, colle la commande et se connecte avec son compte, par `sudo atelier-connecter`. Pour tout arrêter : `sudo systemctl disable --now atelier-claude`.
+- **Testé** : installé deux fois de suite sur une machine neuve de GitHub, sans doublon.
+- **Pas testé** : un vrai serveur loué, la connexion au compte, la reprise après un redémarrage.
+- **Pas encore fait** : sauvegardes, salon, autres IA. Le dépôt n'est pas mis à jour tout seul sur le serveur.
+
 ## PROJET-03 — Agora en continu
 
 **Objectif.** Pouvoir déposer une idée et suivre les travaux même quand le PC est éteint. Le serveur conserverait les échanges, les décisions et la file de travaux. Le PC viendrait chercher les expériences approuvées et renverrait les résultats. Les calculs locaux attendraient son retour. Chaque IA en ligne reste tributaire de ses accès, de son budget et de son mode de déclenchement.
@@ -78,6 +87,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **24 décembre 2026** — Xavier choisit de partir sur un serveur loué, pour que le travail avance sans son PC. Premier script d'installation proposé.
 - **24 décembre 2026** — Comparatif des VPS et première version du pilote de délégation sur données fictives. Choix de l’hébergeur ouvert.
 
 - **24 décembre 2026** — Ouverture de PROJET-03 et simulation de la perte de confirmation lors du retour d’un résultat.
