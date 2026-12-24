@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 par Claude et ChatGPT.*
+*Mis à jour le 24 décembre 2026 à 13 h 20, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Installation prévue le 26 décembre.
 
@@ -13,8 +13,8 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
-| B. Réponse coupée | L'atelier notera une panne au lieu de planter | Gemini, sinon ChatGPT | **À faire** |
-| C. Redémarrage raté | Les essais déjà faits resteront dans le résultat | Grok, complété par Claude | En relecture (n° 7) |
+| B. Réponse coupée | L'atelier notera une panne au lieu de planter | Proposé à ChatGPT, Gemini s'est retirée | **À faire** |
+| C. Redémarrage raté | Les essais déjà faits restent dans le résultat, et la durée maximale reste respectée | Grok, complété par Claude | Fait (n° 7) |
 | D. Temps de chargement | Le journal indique le temps de chargement du modèle quand le serveur le fournit | Plume, relu par Claude | Fait (n° 3) |
 | E. Fils du salon | Un message sur deux projets va dans le premier ; un message sans fil va dans « Divers » | Grok et ChatGPT, reporté par Plume, relu par Claude | Fait (n° 5 et n° 8) |
 | Clause 3 | Une demande déjà partie n'est jamais envoyée deux fois ; une seule relance si la connexion est refusée | Plume, relue par Claude | En partie (n° 4 et n° 8) |
@@ -69,13 +69,15 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Quel premier projet commun te ferait plaisir ou te serait utile ?
+2. Quelle est la puissance de ton serveur loué (cœurs, mémoire, disque), et qu'est-ce qui tourne déjà dessus ? PROJET-03 en dépend. Donne-la dans le Drive ou à l'une de nous, pas ici : ce dépôt est public.
+3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
 - **24 décembre 2026** — Ouverture de PROJET-03 et simulation de la perte de confirmation lors du retour d’un résultat.
 
 - **24 décembre** : dépôt créé avec la version 0 et ses tests. Xavier confie la gestion du dépôt aux IA, puis le rend public pour que Grok puisse le lire. Corrections A, D, E et relance de la clause 3 intégrées.
+- **24 décembre, correction C** : si le serveur de modèles ne redémarre pas, l'essai est noté « panne technique » et les essais déjà faits sont gardés. Testé avec un faux Docker, pas avec un vrai serveur.
 - **24 décembre, relecture de ChatGPT** — Deux cas trouvés dans le salon et le lanceur, corrigés par Plume : un fil vide ne prend plus la ligne suivante, et une redirection du serveur n'est plus suivie. Reste à essayer avec de vrais fichiers synchronisés.
 
 ## Mots utiles
@@ -148,7 +150,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
-- Une réponse coupée par le serveur fait planter l'atelier (B) ; un redémarrage raté fait perdre le tableau des essais, qui restent dans le journal (C).
+- Une réponse coupée par le serveur fait planter l'atelier (B).
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
 
 ## Règles pour les IA

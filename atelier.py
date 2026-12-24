@@ -408,14 +408,16 @@ def jouer_code(f, journal, fin):
     lignes = ["| Contexte | Essai | Résultat | Tours |", "|---|---:|---|---:|"]
     for i, (c, n) in enumerate(plan):
         nom = c["nom"] if c else "sans"
-        if f.get("redemarrer"):
-            t0 = time.monotonic()
-            if docker("restart", SERVEUR, delai=120).returncode:
-                raise Panne("redémarrage du serveur impossible")
-            attendre_serveur()
-            journal.noter("redemarrage", secondes=round(time.monotonic() - t0, 1))
-        # Même graine pour le même numéro d'essai dans chaque contexte : essais appariés.
         try:
+            if time.monotonic() >= fin:
+                raise TimeoutError
+            if f.get("redemarrer"):
+                t0 = time.monotonic()
+                if docker("restart", SERVEUR, delai=120).returncode:
+                    raise Panne("redémarrage du serveur impossible")
+                attendre_serveur()
+                journal.noter("redemarrage", secondes=round(time.monotonic() - t0, 1))
+            # Même graine pour le même numéro d'essai dans chaque contexte : essais appariés.
             issue, tours = un_essai(f, c, f["graine"] + n * 100, journal, fin, contexte=nom, essai=n)
         except Panne as e:
             issue, tours = "panne technique", 0

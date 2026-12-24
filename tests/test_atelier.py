@@ -219,6 +219,15 @@ class Lancement(Cas):
             with self.subTest(nom=nom), self.assertRaises(SystemExit):
                 atelier.cmd_approuver(nom)
 
+    def test_redemarrages_rates_respectent_la_duree_maximale(self):
+        """Chaque redémarrage raté peut durer deux minutes : la fiche doit quand même s'arrêter."""
+        faux = mock.Mock(return_value=mock.Mock(returncode=1))
+        self.remplacer(atelier, "docker", faux)
+        f = exemple("fiche-02-code.json") | {"redemarrer": True, "essais": 5}
+        corps = atelier.jouer_code(f, mock.Mock(), time.monotonic() - 1)
+        self.assertIn("5 essai(s) non terminé(s)", corps)
+        faux.assert_not_called()
+
     def test_ordre_melange_mais_reproductible(self):
         self.remplacer(atelier, "un_essai", lambda *a, **k: ("réussi", 1))
         f = exemple("fiche-02-code.json") | {"contextes": [{"nom": n, "texte": n} for n in "AB"]}

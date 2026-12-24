@@ -10,7 +10,6 @@ import salon
 
 
 class DefautsConnus(Cas):
-    @unittest.expectedFailure
     def test_redemarrage_rate_perd_le_tableau(self):
         """Le deuxième redémarrage échoue : l'essai déjà fait doit rester dans le résultat."""
         self.remplacer(atelier, "attendre_serveur", lambda *a: "faux")
