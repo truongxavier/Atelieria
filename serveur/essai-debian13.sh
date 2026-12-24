@@ -1,0 +1,67 @@
+#!/bin/bash
+# Éprouve serveur/demarrer.sh sur un vrai Debian 13 jetable (QEMU), redémarrage compris. Aucun compte réel.
+set -euo pipefail
+url=https://cloud.debian.org/images/cloud/trixie/20261026-2643/debian-13-generic-amd64-20261026-2643.qcow2
+somme=5bd891c6e62d01639f52a5587b72a4607421e445732214be787dba6043cf9797a6ff90bed982aada6a6c7e619f1f956d961c4fad76757171abd607920aac098a
+w=$(mktemp -d); mkdir "$w/g"
+curl -fsSL --retry 3 -o "$w/base" "$url"; echo "$somme  $w/base" | sha512sum -c --quiet -
+qemu-img create -q -f qcow2 -F qcow2 -b "$w/base" "$w/disque" 40G
+cp "$(dirname "$0")/demarrer.sh" "$w/g/"
+printf 'instance-id: essai\nlocal-hostname: essai\n' > "$w/g/meta-data"
+cat > "$w/g/user-data" <<'U'
+#cloud-config
+runcmd:
+  - mkdir -p /mnt/g /root/g
+  - mount -o ro LABEL=cidata /mnt/g
+  - cp /mnt/g/demarrer.sh /mnt/g/avant.sh /mnt/g/apres.sh /root/g/
+  - sh /root/g/avant.sh
+U
+cat > "$w/g/outils" <<'U'
+exec > /dev/ttyS1 2>&1
+verifie() { if [ "$2" = "$3" ]; then echo "OK    $1"; else echo "ECHEC $1 : attendu $3, obtenu $2"; echo ECHEC > /root/g/echec; fi; }
+ia() { find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l; }
+actif() { systemctl is-active agentes-runner.service || true; }
+fausse_ia() { # une tâche longue et son enfant détaché, là où l'outil range les siennes
+  id temoin >/dev/null 2>&1 || useradd -m temoin
+  systemd-run -q --slice=agents-60001.slice --uid=temoin sh -c 'setsid sleep 3000 & sleep 3000'; sleep 2; }
+salon() { for _ in $(seq 60); do c=$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:3000/ || true); [ "$c" = 200 ] && break; sleep 3; done; echo "$c"; }
+U
+{ cat "$w/g/outils"; cat <<'U'
+cp /mnt/g/outils /root/g/
+echo "== Première installation"; sh /root/g/demarrer.sh | tail -25; verifie "installation" "$?" 0
+sh /root/g/demarrer.sh > /root/g/deux.log 2>&1; verifie "seconde installation" "$?" 0
+verifie "salon répond" "$(salon)" 200
+verifie "IA fermées par défaut" "$(actif)" inactive
+verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4
+verifie "statistiques coupées" "$(grep -c '^TELEMETRY=off' /opt/agentes/.env)" 1
+verifie "rien d'ouvert hors SSH" "$(ss -Hltn | grep -vE '127\.0\.0\.|\[::1\]|:22 ' | wc -l)" 0
+verifie "service déclaré avec un compte par IA" "$(grep -c -- '--system' /etc/systemd/system/agentes-runner.service)" 1
+maison ouvrir 1; sleep 3; verifie "séance ouverte" "$(actif)" active
+fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
+systemctl stop agentes-runner; sleep 3; echo "INFO  après le seul arrêt du service, processus restants : $(ia)"
+maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
+maison ouvrir 1; fausse_ia; sleep 70
+verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
+sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
+echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
+echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
+maison ouvrir 60; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
+printf '[Service]\nType=oneshot\nExecStart=/bin/sh /root/g/apres.sh\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/apres.service
+systemctl enable -q apres.service; systemctl reboot
+U
+} > "$w/g/avant.sh"
+{ cat "$w/g/outils"; cat <<'U'
+echo "== Après redémarrage"; verifie "salon revenu" "$(salon)" 200; sleep 30
+verifie "IA toujours fermées" "$(actif)" inactive; verifie "processus d'IA" "$(ia)" 0
+maison ouvrir 1; verifie "séance rouvrable" "$(actif)" active; maison fermer
+if [ -e /root/g/echec ]; then echo "FIN ECHEC"; else echo "FIN OK"; fi; poweroff
+U
+} > "$w/g/apres.sh"
+genisoimage -quiet -output "$w/g.iso" -volid cidata -rational-rock "$w/g"
+a=tcg c=max; [ -e /dev/kvm ] && { sudo chmod 666 /dev/kvm; a=kvm c=host; }
+echo "QEMU : $a"
+timeout 35m qemu-system-x86_64 -machine "q35,accel=$a" -cpu "$c" -smp 4 -m 8192 \
+  -drive "file=$w/disque,if=virtio" -drive "file=$w/g.iso,media=cdrom,readonly=on" \
+  -netdev user,id=n -device virtio-net-pci,netdev=n -display none \
+  -serial "file:$w/console" -serial stdio < /dev/null | tee "$w/sortie" || true
+tr -d '\r' < "$w/sortie" | grep -q '^FIN OK$' || { tail -60 "$w/console"; exit 1; }
