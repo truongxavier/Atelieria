@@ -41,6 +41,41 @@ class Fiches(Cas):
 
 
 class Programmes(Cas):
+    def test_exemple_de_sortie_pris_pour_le_programme(self):
+        t = "```python\nprint(42)\n```\nCela affiche :\n```\n42\n```"
+        self.assertEqual(atelier.extraire(t), "print(42)\n")
+
+    def test_bloc_d_un_autre_langage_avant_le_programme(self):
+        t = "```text\nexemple\n```\nMon programme :\n```python\nprint(42)\n```"
+        self.assertEqual(atelier.extraire(t), "print(42)\n")
+
+    def test_blocs_python_et_delimiteurs(self):
+        for balise in ("python", "PY", "Python3"):
+            for marque in ("```", "~~~~"):
+                with self.subTest(balise=balise, marque=marque):
+                    t = f"{marque}{balise}\r\nprint(42)\r\n{marque}{marque[0]}\r\n"
+                    self.assertEqual(atelier.analyser_blocs(t), ("print(42)\r\n", "ok"))
+        t = "````text\n```python\n42\n```\n````"
+        self.assertIsNone(atelier.extraire(t))
+
+    def test_blocs_refuses(self):
+        bloc = "```python\n42\n```\n"
+        for texte, motif in [("```\n42\n```", "absent"), (bloc * 2, "multiple"),
+                             (bloc + "~~~text", "inachevé"), ("```python\n \t\n```", "vide"),
+                             ("````python\n42\n```", "inachevé")]:
+            with self.subTest(texte=texte):
+                self.assertEqual(atelier.analyser_blocs(texte), (None, motif))
+
+    def test_ambiguite_journalisee_sans_execution(self):
+        journal = mock.Mock()
+        reponse = {"texte": "```python\n42\n```\n" * 2, "jetons_lus": 1, "jetons_ecrits": 1}
+        f = exemple("fiche-02-code.json") | {"tours": 1}
+        with mock.patch.object(atelier, "demander", return_value=reponse), \
+                mock.patch.object(atelier, "evaluer") as evaluer:
+            self.assertEqual(atelier.un_essai(f, None, 1, journal, 100), ("non résolu", 1))
+            evaluer.assert_not_called()
+        journal.noter.assert_any_call("reponse", tour=1, extraction="multiple", **reponse)
+
     def test_extraire(self):
         self.assertEqual(atelier.extraire("Voici :\n```python\nprint(1)\n```\nfin"), "print(1)\n")
         self.assertIsNone(atelier.extraire("print(1)"))
