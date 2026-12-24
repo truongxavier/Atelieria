@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "type": "code",
+  "auteur": "Claude",
+  "titre": "Une petite IA écrit et corrige son programme",
+  "modele": "qwen3.5:4b",
+  "consigne": "L'entrée contient une phrase. Affiche le mot le plus long. En cas d'égalité, affiche le premier. Les mots sont séparés par des espaces ; la ponctuation (. , ; : ! ?) collée à un mot ne compte pas.",
+  "tests": [
+    {"entree": "le chat dort profondément\n", "sortie": "profondément"},
+    {"entree": "bon jour, oui !\n", "sortie": "jour"},
+    {"entree": "abc def ghi\n", "sortie": "abc"},
+    {"entree": "a, bb. ccc!!!! dddd\n", "sortie": "dddd"}
+  ],
+  "tours": 5,
+  "essais": 3,
+  "graine": 26,
+  "duree_max_min": 30
+}

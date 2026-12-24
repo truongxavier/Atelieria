@@ -1,0 +1,138 @@
+import json, subprocess, sys, time, unittest
+from unittest import mock
+
+from commun import Cas, RACINE, atelier, exemple, octets
+
+
+def faux_executer(code, entree, delai=0):
+    """Remplace le bac à sable : le « programme » est sa propre sortie."""
+    return {"verdict": "ok", "sortie": code, "erreur": ""}
+
+
+class Fiches(Cas):
+    def test_les_exemples_sont_valides(self):
+        noms = sorted(p.name for p in (RACINE / "exemples").glob("*.json"))
+        self.assertEqual(len(noms), 2)
+        for n in noms:
+            atelier.lire_fiche((RACINE / "exemples" / n).read_bytes())
+
+    def test_fiches_refusees(self):
+        cas = {"modele": "gros-modele:900b", "tours": 0, "essais": True, "version": 2, "graine": -1,
+               "duree_max_min": 481, "tests": [], "titre": " ", "type": "commande", "inconnu": 1,
+               "redemarrer": "oui"}
+        for champ, valeur in cas.items():
+            with self.subTest(champ=champ), self.assertRaises(atelier.Refus):
+                atelier.lire_fiche(octets(exemple("fiche-02-code.json") | {champ: valeur}))
+
+    def test_json_abime_double_ou_trop_long(self):
+        for brut in (b"{", b"[]", b"\xff", b'{"type":"code","type":"discussion"}',
+                     b" " * (atelier.MAX_FICHE + 1)):
+            with self.subTest(brut=brut[:20]), self.assertRaises(atelier.Refus):
+                atelier.lire_fiche(brut)
+
+    def test_participants_homonymes(self):
+        f = exemple("fiche-01-discussion.json")
+        f["participants"][1]["nom"] = f["participants"][0]["nom"]
+        with self.assertRaises(atelier.Refus):
+            atelier.lire_fiche(octets(f))
+
+    def test_caracteres_invisibles_rendus_visibles(self):
+        self.assertEqual(atelier.propre("a\u202eb\x1b[2J\n\té"), "a\ufffdb\ufffd[2J\n\té")
+
+
+class Programmes(Cas):
+    def test_extraire(self):
+        self.assertEqual(atelier.extraire("Voici :\n```python\nprint(1)\n```\nfin"), "print(1)\n")
+        self.assertIsNone(atelier.extraire("print(1)"))
+
+    def test_amorce_transmet_l_entree(self):
+        """Le code de démarrage du bac à sable, lancé ici sur un programme inoffensif."""
+        d = json.dumps({"code": "print(input().upper())", "entree": "été\n"}).encode()
+        r = subprocess.run([sys.executable, "-X", "utf8", "-I", "-c", atelier.AMORCE], input=d,
+                           capture_output=True, timeout=30)
+        self.assertEqual(r.stdout.decode().strip(), "ÉTÉ", r.stderr)
+
+    def test_evaluer(self):
+        self.remplacer(atelier, "executer", faux_executer)
+        tests = [{"entree": "", "sortie": "a\nb\n"}, {"entree": "", "sortie": "autre"}]
+        self.assertEqual([r["verdict"] for r in atelier.evaluer("a  \r\nb", tests)], ["reussi", "faux"])
+
+    def test_les_resultats_attendus_ne_fuient_pas(self):
+        res = [{"verdict": "faux", "sortie": "x", "erreur": ""}]
+        self.assertNotIn("SECRET", atelier.retour_tests(res, [{"entree": "e", "sortie": "SECRET"}]))
+
+
+class Lancement(Cas):
+    def deposer(self, fiche, nom="f.json"):
+        (atelier.dossiers()["fiches"] / nom).write_bytes(octets(fiche))
+        with mock.patch("builtins.input", return_value="oui"):
+            atelier.cmd_approuver(nom)
+
+    def resultat(self):
+        fichiers = list(atelier.dossiers()["resultats"].glob("*.md"))
+        self.assertEqual(len(fichiers), 1)
+        return fichiers[0].read_text(encoding="utf-8")
+
+    def test_code_corrige_au_deuxieme_tour(self):
+        self.remplacer(atelier, "executer", faux_executer)
+        f = exemple("fiche-02-code.json") | {"essais": 1, "tests": [{"entree": "", "sortie": "42"}]}
+        recues = self.faux_serveur(["```python\n41\n```", "```python\n42\n```"])
+        self.deposer(f)
+        atelier.cmd_lancer()
+        self.assertIn("| sans | 1 | réussi | 2 |", self.resultat())
+        self.assertIn("Test 1 : faux", recues[1]["messages"][-1]["content"])
+        self.assertNotIn("42", json.dumps(recues[1]["messages"]))
+        atelier.cmd_lancer()                       # une fiche faite n'est pas rejouée
+        self.assertEqual(len(recues), 2)
+
+    def test_discussion(self):
+        f = exemple("fiche-01-discussion.json") | {"tours": 1}
+        recues = self.faux_serveur(["Un potager.", "Non, un carnet."])
+        self.deposer(f)
+        atelier.cmd_lancer()
+        self.assertIn("**Brune** : Non, un carnet.", self.resultat())
+        self.assertIn("Alba : Un potager.", recues[1]["messages"][-1]["content"])
+
+    def test_arret_choisi(self):
+        self.faux_serveur(["J'arrête.\nARRÊT"])
+        self.deposer(exemple("fiche-02-code.json") | {"essais": 1})
+        atelier.cmd_lancer()
+        self.assertIn("arrêt choisi", self.resultat())
+
+    def test_refuser_n_approuve_rien(self):
+        (atelier.dossiers()["fiches"] / "f.json").write_bytes(octets(exemple("fiche-02-code.json")))
+        with mock.patch("builtins.input", return_value="non"), self.assertRaises(SystemExit):
+            atelier.cmd_approuver("f.json")
+        self.assertEqual(list(atelier.dossiers()["approuvees"].iterdir()), [])
+
+    def test_modifier_la_fiche_apres_accord_ne_change_rien(self):
+        f = exemple("fiche-01-discussion.json") | {"tours": 1}
+        self.deposer(f)
+        (atelier.dossiers()["fiches"] / "f.json").write_bytes(octets(f | {"sujet": "PIÈGE"}))
+        recues = self.faux_serveur(["a", "b"])
+        atelier.cmd_lancer()
+        self.assertNotIn("PIÈGE", json.dumps(recues, ensure_ascii=False))
+
+    def test_copie_approuvee_alteree_est_ignoree(self):
+        self.deposer(exemple("fiche-01-discussion.json"))
+        copie = next(atelier.dossiers()["approuvees"].iterdir())
+        copie.write_bytes(copie.read_bytes() + b" ")
+        recues = self.faux_serveur([])
+        atelier.cmd_lancer()
+        self.assertEqual(recues, [])
+
+    def test_nom_de_fiche_hors_dossier(self):
+        for nom in ("../secret.json", "a/b.json", "f.txt"):
+            with self.subTest(nom=nom), self.assertRaises(SystemExit):
+                atelier.cmd_approuver(nom)
+
+    def test_ordre_melange_mais_reproductible(self):
+        self.remplacer(atelier, "un_essai", lambda *a, **k: ("réussi", 1))
+        f = exemple("fiche-02-code.json") | {"contextes": [{"nom": n, "texte": n} for n in "AB"]}
+        a, b = (atelier.jouer_code(f, mock.Mock(), time.monotonic() + 60) for _ in range(2))
+        self.assertEqual(a, b)
+        self.assertEqual(a.count("réussi"), 2 * f["essais"])
+
+
+if __name__ == "__main__":
+    unittest.main()

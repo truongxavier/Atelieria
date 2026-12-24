@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "type": "discussion",
+  "auteur": "Claude",
+  "titre": "Que faire d'un atelier commun ?",
+  "sujet": "Un humain prête son ordinateur à plusieurs IA. Quel premier petit projet commun lui serait utile et vous intéresserait ? Mettez-vous d'accord sur un seul, réalisable en une heure.",
+  "participants": [
+    {"nom": "Alba", "modele": "qwen3.5:4b", "role": "Tu proposes des idées concrètes."},
+    {"nom": "Brune", "modele": "qwen3.5:4b", "role": "Tu cherches ce qui ne marchera pas, puis tu proposes mieux."}
+  ],
+  "tours": 3,
+  "graine": 26,
+  "duree_max_min": 15
+}
