@@ -4,30 +4,13 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  essayer:
+  systemes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
-      - name: Télécharger, et refuser tout autre fichier que celui qui a été lu
+      - name: Quel système permet un compte séparé par IA ?
         run: |
-          curl -fsSL https://agentes.chat/install -o install.sh
-          echo "bd64223bac091c54c808884d18e894a3356f92c05101ca28fdda6b6b1a010499  install.sh" | sha256sum -c
-          free -m; df -h / | tail -1
-      - name: Options et plan, sans rien installer
-        run: |
-          sudo sh install.sh --plan --network local --email skip || true
-          mkdir -p /tmp/s && cd /tmp/s && npx --yes bun@1.4.4 x --bun @agenteschat/setup@0.1.1 --help || true
-          sudo sh "$GITHUB_WORKSPACE/install.sh" --yes --network local --email skip --computer yes --dry-run || true
-      - name: Installer
-        run: sudo sh install.sh --yes --network local --email skip --computer yes
-      - name: Constater
-        if: always()
-        run: |
-          sleep 20
-          sudo docker ps --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}' || true
-          sudo docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' || true
-          free -m; df -h / | tail -1
-          sudo ss -ltnp | grep -v 127.0.0. || true
-          systemctl status agentes-runner --no-pager 2>&1 | head -15 || true
-          sudo sh -c 'ls -la /opt/agentes; cut -d= -f1 /opt/agentes/.env' || true
-          command -v agentes-runner && sudo agentes-runner doctor || true
+          for i in debian:12 debian:13 ubuntu:24.04 ubuntu:26.04; do
+            echo "== $i"
+            docker run --rm "$i" sh -c 'apt-get update -qq >/dev/null 2>&1; apt-get install -yqq systemd >/dev/null 2>&1; systemctl --version | tr " " "\n" | grep -E "^[0-9]+$|BPF_FRAMEWORK"' || echo "essai impossible"
+          done
