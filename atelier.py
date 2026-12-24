@@ -403,6 +403,8 @@ def jouer_code(f, journal, fin):
     for i, (c, n) in enumerate(plan):
         nom = c["nom"] if c else "sans"
         try:
+            if time.monotonic() >= fin:
+                raise TimeoutError
             if f.get("redemarrer"):
                 t0 = time.monotonic()
                 if docker("restart", SERVEUR, delai=120).returncode:
