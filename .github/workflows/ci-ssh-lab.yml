@@ -1,0 +1,19 @@
+name: CI - pilote administration (sans VPS)
+on:
+  push:
+    branches: [chatgpt/ci-pilot]
+    paths: ['ops/ci-ssh-lab.sh', '.github/workflows/ci-ssh-lab.yml']
+  pull_request:
+    paths: ['ops/ci-ssh-lab.sh', '.github/workflows/ci-ssh-lab.yml']
+permissions:
+  contents: read
+jobs:
+  ssh-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: SSH local, compte restreint, retour arrière
+        run: bash ops/ci-ssh-lab.sh
