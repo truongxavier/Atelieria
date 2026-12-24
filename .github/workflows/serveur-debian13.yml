@@ -1,7 +1,5 @@
 name: serveur-debian13
 on:
-  push:
-    branches: [claude/serveur-agentes]
   pull_request:
     paths: ["serveur/**", ".github/workflows/serveur-debian13.yml"]
   workflow_dispatch:

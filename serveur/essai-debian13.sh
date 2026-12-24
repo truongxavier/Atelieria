@@ -30,7 +30,9 @@ U
 cp /mnt/g/outils /root/g/
 echo "== Première installation"; sh /root/g/demarrer.sh > /root/g/un.log 2>&1; verifie "installation" "$?" 0; tail -12 /root/g/un.log
 verifie "mode simple refusé" "$(grep -c 'simple mode' /root/g/un.log)" 0
+sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/; s/^TELEMETRY=.*/TELEMETRY=on/; s/^AGENTES_IMAGE=.*/AGENTES_IMAGE=ghcr.io\/agentes-chat\/agentes:latest/' /opt/agentes/.env # réglages déréglés exprès
 sh /root/g/demarrer.sh > /root/g/deux.log 2>&1; verifie "seconde installation" "$?" 0
+verifie "image figée rétablie" "$(grep -c '^AGENTES_IMAGE=.*@sha256:' /opt/agentes/.env)" 1
 verifie "salon répond" "$(salon)" 200
 verifie "IA fermées par défaut" "$(actif)" inactive
 verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4
@@ -39,16 +41,33 @@ verifie "rien d'ouvert hors SSH" "$(ss -Hltn | grep -vE '127\.0\.0\.|\[::1\]|:22
 ss -Hltnp | grep -vE '127\.0\.0\.|\[::1\]|:22 ' || true
 echo "INFO  options du service : $(grep -oE -- ' --[a-z-]+' /etc/systemd/system/agentes-runner.service | tr '\n' ' ')"
 echo "INFO  utilisateur du service : $(systemctl show -p User --value agentes-runner.service)"
-maison ouvrir 1; sleep 3; verifie "séance ouverte" "$(actif)" active
+maison ouvrir 11 >/dev/null; verifie "plus de 10 minutes refusées" "$?" 2
+maison temoin >/dev/null; verifie "témoin sans IA : pas un succès" "$?" 3
+for a in ag-aaaaaaaa ag-bbbbbbbb; do useradd -m "$a"; chmod 700 "/home/$a"; done
+maison temoin; verifie "témoin, maisons fermées" "$?" 0
+chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
+userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
+sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+  sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
+sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
+verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
+sudo -u maison sudo -n maison ouvrir; sleep 3; verifie "séance ouverte par le pilote" "$(actif)" active
 fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
-systemctl stop agentes-runner; sleep 3; echo "INFO  après le seul arrêt du service, processus restants : $(ia)"
+systemctl stop agentes-runner; sleep 3; verifie "service arrêté seul, processus restants" "$(ia)" 0
+maison ouvrir 5; fausse_ia; systemctl stop maison-coupure.timer; sleep 3
+verifie "minuterie arrêtée seule, service" "$(actif)" inactive; verifie "minuterie arrêtée seule, processus" "$(ia)" 0
+maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; echo "INFO  service tué : $(actif), processus : $(ia)"
+maison ouvrir 5; fausse_ia
 maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
 maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
+echo "INFO  somme de l'installateur Claude : $(curl -fsSL https://claude.ai/install.sh | sha256sum)"
+maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
 echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
-maison ouvrir 60; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
+maison ouvrir 10; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
 printf '[Service]\nType=oneshot\nExecStart=/bin/sh /root/g/apres.sh\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/apres.service
 systemctl enable -q apres.service; systemctl reboot
 U

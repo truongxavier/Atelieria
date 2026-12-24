@@ -29,14 +29,16 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison ouvrir [minutes] | fermer | etat | connecter
+# maison ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
 set -eu
+PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
+[ $# -gt 0 ] || set -- etat
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-case "${1:-etat}" in
+case "$1" in
   ouvrir)
     m=${2:-10}
     case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
-    [ "$m" -ge 1 ] && [ "$m" -le 480 ] || { echo "Entre 1 et 480 minutes."; exit 2; }
+    [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
     /usr/local/sbin/maison fermer >/dev/null
     mkdir -p /run/systemd/system/maison-coupure.timer.d
     printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
@@ -56,15 +58,46 @@ case "${1:-etat}" in
       find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l
     else echo 0; fi
     printf 'Salon : '; curl -s -o /dev/null -m 5 -w '%{http_code}\n' http://127.0.0.1:3000/ || true ;;
+  temoin)
+    # Chaque IA essaie de lire un fichier secret posé chez chacune des autres.
+    ias=$(getent passwd | cut -d: -f1 | grep '^ag-' || true)
+    [ "$(echo "$ias" | grep -c .)" -ge 2 ] || { echo "Témoin impossible : il faut au moins deux IA ayant déjà travaillé."; exit 3; }
+    fuite=0
+    for a in $ias; do
+      chez=$(getent passwd "$a" | cut -d: -f6); f=$chez/temoin-$$
+      runuser -u "$a" -- sh -c 'umask 022; head -c 16 /dev/urandom | od -An -tx1 > "$1"' _ "$f"
+      runuser -u "$a" -- cat "$f" >/dev/null || { echo "ECHEC : $a ne lit pas son propre fichier"; fuite=1; }
+      for b in $ias; do
+        [ "$a" = "$b" ] && continue
+        if runuser -u "$b" -- cat "$f" >/dev/null 2>&1 || runuser -u "$b" -- ls "$chez" >/dev/null 2>&1; then
+          echo "FUITE : $b entre chez $a"; fuite=1
+        else echo "refusé : $b chez $a"; fi
+      done
+      rm -f "$f"
+    done
+    [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;
   connecter)
-    # Une seule fois : lien et code à recopier, puis accord pour le pilotage par l'appli Claude.
+    # Une seule fois, par Xavier : lien et code à recopier, puis accord pour le pilotage par l'appli Claude.
+    if [ ! -x /home/maison/.local/bin/claude ]; then
+      t=$(mktemp); trap 'rm -f "$t"' EXIT
+      curl -fsSL --proto =https --retry 3 https://claude.ai/install.sh -o "$t"
+      echo "@CLAUDE_SOMME@  $t" | sha256sum -c --quiet - || { echo "L'installateur de Claude a changé depuis sa relecture : arrêt."; exit 1; }
+      chmod 644 "$t"
+      sudo -u maison -H sh -c 'cd && bash "$1" 2.1.358' _ "$t"
+    fi
+    [ "${2:-}" = installer-seulement ] && exit 0
     cd /srv/maison
     sudo -u maison -H /home/maison/.local/bin/claude auth login
     echo "Réponds y aux questions ; la suite se fait seule après une minute."
     sudo -u maison -H timeout --foreground 60 /home/maison/.local/bin/claude remote-control || true
     systemctl enable --now maison-claude.service
     echo "Ouvre l'appli Claude : le serveur doit apparaître dans la partie Code." ;;
-  *) echo "maison ouvrir [minutes] | fermer | etat | connecter"; exit 2 ;;
+  tout-couper)
+    # Séance et pilotage. Pour revenir : sudo maison connecter
+    /usr/local/sbin/maison fermer
+    systemctl disable --now maison-claude.service 2>/dev/null || true
+    echo "Pilotage coupé." ;;
+  *) echo "maison ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison
@@ -83,9 +116,10 @@ Description=Durée maximale d'une séance
 OnActiveSec=10min
 AccuracySec=1s
 U
-# Le service des IA ne démarre jamais sans sa minuterie, et tombe avec elle.
+# Le service des IA ne démarre jamais sans sa minuterie et tombe avec elle. S'il s'arrête,
+# quelle qu'en soit la cause, les processus des IA s'arrêtent aussi.
 mkdir -p /etc/systemd/system/agentes-runner.service.d
-printf '[Unit]\nRequires=maison-coupure.timer\nAfter=maison-coupure.timer\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
+printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
 systemctl daemon-reload
 
 # 2. Le salon, version figée, sans statistiques, quatre réponses de suite au plus.
@@ -93,30 +127,33 @@ mkdir -p /opt/agentes
 chmod 755 /opt/agentes
 touch /opt/agentes/.env
 chmod 600 /opt/agentes/.env
-grep -q '^AGENTES_IMAGE=' /opt/agentes/.env || echo "AGENTES_IMAGE=$IMAGE" >> /opt/agentes/.env
-grep -q '^AGENT_MAX_HOPS=' /opt/agentes/.env || echo 'AGENT_MAX_HOPS=4' >> /opt/agentes/.env
+impose() { sed -i "/^$1=/d" /opt/agentes/.env; echo "$1=$2" >> /opt/agentes/.env; }
+impose AGENTES_IMAGE "$IMAGE"
+impose AGENT_MAX_HOPS 4
+impose TELEMETRY off
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
 echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
 sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
-if grep -q 'simple mode' "$t/sortie"; then echo "Les IA partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
+if ! grep -q "Agents' computer: this machine\$" "$t/sortie"; then echo "Rien ne confirme un compte par IA ; elles partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
 grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
 
 # L'installateur active les IA au démarrage : on l'annule.
 systemctl disable agentes-runner.service 2>/dev/null || true
 /usr/local/sbin/maison fermer
 
-# 3. Le compte d'administration, distinct des comptes des IA.
+# 3. Le compte de pilotage, distinct des comptes des IA. Il n'est pas administrateur :
+# il ouvre, ferme, regarde et vérifie, rien d'autre. Le journal appartient à root.
 id maison >/dev/null 2>&1 || useradd -m -s /bin/bash -G adm maison
 chmod 700 /home/maison
 install -d -o maison -g maison -m 750 /srv/maison
 install -m 640 -g adm /dev/null "$t/journal"
 [ -e /var/log/maison-admin.log ] || cp -p "$t/journal" /var/log/maison-admin.log
-printf 'maison ALL=(ALL) NOPASSWD: ALL\nDefaults:maison logfile=/var/log/maison-admin.log\n' > "$t/sudo"
+m=/usr/local/sbin/maison
+printf 'Defaults:maison logfile=/var/log/maison-admin.log\nmaison ALL=(root) NOPASSWD: %s ouvrir, %s fermer, %s etat, %s temoin, %s tout-couper\n' "$m" "$m" "$m" "$m" "$m" > "$t/sudo"
 visudo -cqf "$t/sudo"
 install -m 440 "$t/sudo" /etc/sudoers.d/maison
-[ -x /home/maison/.local/bin/claude ] || sudo -u maison -H sh -c 'cd && curl -fsSL https://claude.ai/install.sh | bash'
 cat > /etc/systemd/system/maison-claude.service <<'U'
 [Unit]
 Description=Claude, pilotable depuis l'appli
