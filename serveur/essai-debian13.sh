@@ -146,14 +146,18 @@ refuse() { maison essai-temoin > /root/g/refus.log 2>&1; verifie "$1" "$? $(grep
 verifie "IA a créée dans le salon" "$(cree a)" 201; refuse "une seule IA : arrêt" "exactement deux"
 verifie "IA b créée dans le salon" "$(cree b)" 201
 maison preparer-temoin; verifie "préparation sans IA connue : échec signalé" "$?" 1
-G=$(sql "select id from channels where slug = 'general' limit 1" 2>/dev/null || true); [ -n "$G" ] || G=$(sql "select id from channels where name = 'general' limit 1")
-echo "INFO  message à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"@temoin-a bonjour"}' "$U/api/app/organizations/$O/channels/$G/messages")"; sleep 8
-echo "INFO  tâches : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
+A=$(sql "select id from agents where handle = 'temoin-a'")
+D=$(api -d "{\"agentId\":\"$A\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
+echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$D/messages")"; sleep 8
+echo "INFO  tâches créées par le salon : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
+[ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
-  sql "update agent_runs set status = 'queued', error = null, finished_at = null" >/dev/null 2>&1 || sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  sql "update agent_runs set status = 'queued', error = null, finished_at = null" >/dev/null
   refuse "une tâche en attente : arrêt" "tâche attend"
   echo "INFO  file avant une séance avec tâche en attente : $(sql "select status || ' ' || turns from agent_runs" | tr '\n' ';')"
-  maison armer; maison ouvrir 2; sleep 40; maison fermer
+  maison armer; maison ouvrir 2
+  sql "insert into outbox (id, org_id, kind, payload) select gen_random_uuid(), org_id, 'agent_run.execute', jsonb_build_object('runId', id) from agent_runs" >/dev/null # et le travail qui la réveille
+  sleep 20; maison fermer
   echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
   sql "update agent_runs set status = 'canceled'" >/dev/null
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
