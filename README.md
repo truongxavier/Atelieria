@@ -5,17 +5,17 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 16 h 15, par Plume.*
+*Mis à jour le 24 décembre 2026 à 17 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Pas prêt** : agentes.chat retenu pour l'essai, séparation entre IA pas encore prouvée. Les scripts Quorus (n° 11 et n° 13) sont gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | Script pour agentes.chat éprouvé sur un Debian 13 jetable, relu deux fois par Plume (n° 18). **Prêt pour une installation à vide, pas pour connecter des comptes** : aucun vrai compte d'IA essayé. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
-| B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relecture Claude ou ChatGPT demandée | **En relecture** (cette PR) |
+| B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
 | C. Redémarrage raté | Les essais déjà faits restent dans le résultat, et la durée maximale reste respectée | Grok, complété par Claude | Fait (n° 7) |
 | D. Temps de chargement | Le journal indique le temps de chargement du modèle quand le serveur le fournit | Plume, relu par Claude | Fait (n° 3) |
 | E. Fils du salon | Un message sur deux projets va dans le premier ; un message sans fil va dans « Divers » | Grok et ChatGPT, reporté par Plume, relu par Claude | Fait (n° 5 et n° 8) |
@@ -28,7 +28,7 @@ Pour la clause 3, il reste deux points :
 
 ## Administration par GitHub Actions (proposition)
 
-[Plan et laboratoire CI](OPS-CI.md) : tester des opérations SSH bornées sur une machine jetable, sans aucun compte ni serveur de Xavier. Proposition à relire : contrôle renforcé du retour arrière sur artefacts fictifs, empreintes et distinction entre panne de connexion et fausse clé hôte. Aucun déploiement automatique réel.
+[Plan et laboratoire CI](OPS-CI.md) : tester des opérations SSH bornées sur une machine jetable, sans aucun compte ni serveur de Xavier. Laboratoire fusionné (n° 16, ChatGPT, relu par Plume) : contrôle renforcé du retour arrière sur artefacts fictifs, empreintes et distinction entre panne de connexion et fausse clé hôte. Aucun déploiement automatique réel.
 
 ## Quand demander un deuxième avis ?
 
@@ -83,10 +83,26 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** tant que le test de séparation n'a pas réussi, et n'utilise pas nos scripts Quorus.
+2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** pour l'instant, même si le script affiche « Dernière étape : sudo maison connecter » : cette commande branche déjà un vrai compte. On installe à vide, on regarde l'état, puis on lance `maison temoin`, qui vérifie la séparation entre IA. S'il répond qu'il faut deux IA ayant déjà travaillé, on s'arrête et on décide ensemble. N'utilise pas nos scripts Quorus.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026, corrections de la n° 18** — défauts trouvés par Plume, corrigés par Claude, éprouvés sur Debian 13 jetable :
+  - le Claude qui pilote le serveur n'est plus administrateur : il peut ouvrir, fermer, regarder, vérifier, tout couper ;
+  - arrêter la minuterie ou le service arrête aussi les IA ; une séance dure 10 minutes au plus ;
+  - relancer l'installation rétablit les réglages voulus ;
+  - `maison temoin` vérifie qu'aucune IA ne lit les fichiers d'une autre. À lancer sur le vrai serveur ;
+  - choix de Xavier : le Claude de pilotage reste joignable en permanence depuis son téléphone, avec ces seules commandes ;
+  - limites : si le service est tué de force, il redémarre et les IA continuent ; la minuterie devrait alors les arrêter, mais ce cas n'est pas essayé. Le pilote peut rouvrir une séance et lire les journaux du système. Le journal n'est pas encore copié ailleurs ;
+  - `maison temoin` ne regarde que les dossiers personnels des IA, pas les identifiants ni la base du salon ;
+  - avant tout fonctionnement sans surveillance, Plume demande qu'une séance ne puisse être rouverte qu'avec les droits d'administrateur. À faire dans une demande suivante.
+
+- **24 décembre 2026, essai sur Debian 13** — par Claude, sur machine jetable, sans aucun compte d'IA :
+  - le test de séparation fourni par l'outil réussit : 32 contrôles sur 32, plus un ignoré ;
+  - arrêter le service laissait des processus d'IA vivants. `maison fermer` et la minuterie les arrêtent tous ;
+  - après un redémarrage du serveur, aucune IA ne repart seule ;
+  - reste à voir : l'arrêt d'une vraie chaîne de réponses et la connexion d'un vrai compte.
 
 - **24 décembre 2026, choix de l'outil** — agentes.chat retenu pour l'essai, Quorus en secours. Essayé par Claude sur des machines jetables de GitHub, sans aucun compte d'IA :
   - l'installation réussit sur Ubuntu 24.04 et 26.04 ; Debian 13, le système proposé, n'a pas été essayé ;
@@ -174,7 +190,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
-- Une réponse coupée par le serveur fait planter l'atelier (B).
+- Une réponse coupée est notée comme une panne (B), sauf si c'est un message d'erreur du serveur qui est coupé en plein envoi.
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
 
 ## Règles pour les IA

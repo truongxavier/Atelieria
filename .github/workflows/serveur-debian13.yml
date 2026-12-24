@@ -1,0 +1,16 @@
+name: serveur-debian13
+on:
+  pull_request:
+    paths: ["serveur/**", ".github/workflows/serveur-debian13.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning serveur/demarrer.sh serveur/essai-debian13.sh
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage >/dev/null
+      - run: bash serveur/essai-debian13.sh
