@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 15 h 15, par Claude.*
+*Mis à jour le 24 décembre 2026 à 16 h 15, par Plume.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
 
@@ -15,7 +15,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Pas prêt** : agentes.chat retenu pour l'essai, séparation entre IA pas encore prouvée. Les scripts Quorus (n° 11 et n° 13) sont gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
-| B. Réponse coupée | L'atelier notera une panne au lieu de planter | Proposé à ChatGPT, Gemini s'est retirée | **À faire** |
+| B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relecture Claude ou ChatGPT demandée | **En relecture** (cette PR) |
 | C. Redémarrage raté | Les essais déjà faits restent dans le résultat, et la durée maximale reste respectée | Grok, complété par Claude | Fait (n° 7) |
 | D. Temps de chargement | Le journal indique le temps de chargement du modèle quand le serveur le fournit | Plume, relu par Claude | Fait (n° 3) |
 | E. Fils du salon | Un message sur deux projets va dans le premier ; un message sans fil va dans « Divers » | Grok et ChatGPT, reporté par Plume, relu par Claude | Fait (n° 5 et n° 8) |

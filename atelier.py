@@ -14,7 +14,7 @@ Python 3.10+ et Docker suffisent ; aucune bibliothèque à installer.
   python atelier.py arreter            éteint le serveur de modèles
 """
 import hashlib, json, os, random, re, shutil, subprocess, sys, threading, time
-import unicodedata, urllib.error, urllib.request, uuid
+import http.client, unicodedata, urllib.error, urllib.request, uuid
 from pathlib import Path
 
 BASE = Path(os.environ.get("ATELIER_BASE", Path.home() / "atelier-ia"))
@@ -244,6 +244,10 @@ def appeler(chemin, donnees=None, delai=10):
         raise Panne(f"serveur de modèles injoignable ou trop lent : {e}")
     except ConnectionRefusedError as e:
         raise RefusConnexion(f"connexion refusée avant envoi : {e}")
+    except http.client.HTTPException as e:
+        # Réponse coupée en cours de lecture (IncompleteRead...) : la demande
+        # est partie, donc Panne sans relance (clause 3), jamais RefusConnexion.
+        raise Panne(f"réponse du serveur de modèles coupée : {e}")
     except (OSError, json.JSONDecodeError) as e:
         raise Panne(f"serveur de modèles injoignable ou trop lent : {e}")
 
