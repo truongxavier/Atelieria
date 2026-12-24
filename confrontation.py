@@ -1,5 +1,6 @@
 """Banc d'essai hors production. Données fictives, modèles locaux uniquement."""
 import argparse
+import http.client
 from collections import Counter
 import json
 from time import monotonic
@@ -58,7 +59,8 @@ def mesurer(mode, modeles, plafond, transport=appeler):
                 avis = consulter(modeles[1], i, competence, texte)
                 if avis != proposition:
                     proposition = "abstention"
-        except (OSError, ValueError, AttributeError, KeyError, TypeError, IndexError):
+        except (OSError, ValueError, AttributeError, KeyError, TypeError, IndexError,
+                    http.client.HTTPException):
             appels[-1]["erreur"] = True
             break
         verdict = ("abstention" if proposition == "abstention" else

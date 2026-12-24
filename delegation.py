@@ -1,5 +1,6 @@
 """Pilote isolé, sans dépendance. Par défaut, aucun appel réseau."""
 import argparse
+import http.client
 import json
 import os
 import re
@@ -104,7 +105,8 @@ def comparer(modeles, plafond, transport=appeler, filtrer=False):
                 return bilan
             try:
                 bilan.append(agent(modele, i, transport))
-            except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+            except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError,
+                    http.client.HTTPException):
                 bilan.append(dict(cas=i, modele=modele, erreur="interruption"))
                 return bilan
     return bilan
