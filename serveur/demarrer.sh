@@ -30,7 +30,7 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison armer | ouvrir [minutes] | fermer | etat | preparer-temoin | temoin | connecter | tout-couper
+# maison armer | ouvrir [minutes] | fermer | etat | essai-temoin | preparer-temoin | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
@@ -62,6 +62,10 @@ arrete() {
   systemctl stop maison-coupure.timer 2>/dev/null || true
 }
 coupe() { rm -f "$ARMEE" "$PERMIS"; arrete; }
+ias_du_systeme() { getent passwd | cut -d: -f1 | grep '^ag-' || true; }
+sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
+# Tâches de toutes sortes, puis exécutions demandées par un programme d'IA : toute reprise ou tout ajout se voit.
+file_salon() { sql "select (select coalesce(string_agg(id::text || status || turns || coalesce(heartbeat_at::text, ''), ',' order by id), '') from agent_runs) || '/' || (select count(*) from machine_tasks)"; }
 note() { logger -t maison "$1" || true; }
 ferme() {
   # Couper n'attend jamais le verrou. On recommence sous verrou, au cas où une ouverture
@@ -130,13 +134,38 @@ case "$1" in
     for liste in /var/lib/agentes-runner/orgs/*/machine-agents.json; do
       [ -f "$liste" ] || continue
       for ia in $(grep -oE '"handle": ?"[a-z0-9._-]+"' "$liste" | cut -d'"' -f4); do
+        n=$((n + 1)); code=0
         env AGENTES_RUNNER_HOME="${liste%/*}" timeout 180 /opt/agentes-runner/bin/bun \
-          /opt/agentes-runner/agentes-runner.mjs desktop-check --agent "$ia" < /dev/null > /run/maison-diagnostic 2>&1 || true
-        echo "Vue : $ia"; n=$((n + 1))
+          /opt/agentes-runner/agentes-runner.mjs desktop-check --agent "$ia" < /dev/null > /run/maison-diagnostic 2>&1 || code=$?
+        echo "$ia : diagnostic terminé, code $code"
+        # Il échoue aussi quand il n'y a pas d'écran virtuel : on montre tout, et c'est l'utilisateur créé qui compte.
+        [ "$code" = 0 ] || tail -5 /run/maison-diagnostic
       done
     done
     arrete # le diagnostic peut laisser un processus
-    echo "$n IA vues ; $(getent passwd | grep -c '^ag-' || true) utilisateurs d'IA sur le serveur." ;;
+    u=$(ias_du_systeme | grep -c . || true)
+    echo "$n IA vues, $u utilisateurs d'IA sur le serveur."
+    [ "$n" -ge 2 ] && [ "$u" -ge "$n" ] || { echo "Préparation ratée : il faut au moins deux IA vues, et un utilisateur pour chacune."; exit 1; } ;;
+  essai-temoin)
+    # Réservé à l'administrateur. Tout le premier essai, aux conditions acceptées par Xavier : deux IA de test,
+    # aucune tâche, aucun compte ; une courte séance pour que le serveur les découvre ; puis préparation et témoin.
+    stop() { echo "ARRÊT : $1"; "$0" fermer >/dev/null || true; exit 1; }
+    [ "$(sql "select count(*) from agents where builtin is null and archived_at is null and deleted_at is null")" = 2 ] || stop "il faut exactement deux IA de test dans le salon."
+    [ "$(sql "select count(*) from agent_runs where status not in ('done', 'failed', 'canceled')")" = 0 ] || stop "une tâche attend dans le salon."
+    [ "$(sql "select (select count(*) from provider_credentials where revoked_at is null) + (select count(*) from machine_accounts) + (select count(*) from right_hand_brains)")" = 0 ] || stop "un compte d'IA est relié au salon."
+    [ -z "$(find /home/ag-* /var/lib/agentes-runner \( -name .credentials.json -o -name auth.json \) 2>/dev/null)" ] || stop "un identifiant d'IA est sur le serveur."
+    avant=$(file_salon); [ -n "$avant" ] || stop "file du salon illisible."; uavant=$(ias_du_systeme)
+    echo "Conditions réunies : deux IA, aucune tâche, aucun compte."
+    "$0" armer && "$0" ouvrir 2 || stop "séance non ouverte."
+    i=0; until [ "$(cat /var/lib/agentes-runner/orgs/*/machine-agents.json 2>/dev/null | grep -oE '"handle":' | wc -l)" -ge 2 ] || [ "$i" -ge 60 ]; do sleep 1; i=$((i + 1)); done
+    "$0" fermer || stop "fermeture à vérifier."
+    [ "$(find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l)" = 0 ] || stop "un processus d'IA reste actif."
+    [ "$(file_salon)" = "$avant" ] || stop "la file du salon a bougé pendant la séance."
+    [ "$(ias_du_systeme)" = "$uavant" ] || stop "une IA a travaillé pendant la séance."
+    echo "Séance de découverte : file intacte, aucune IA lancée, zéro processus."
+    "$0" preparer-temoin || stop "préparation ratée."
+    "$0" temoin || stop "séparation non prouvée. Ne connecte aucun compte."
+    echo "ESSAI RÉUSSI." ;;
   temoin)
     # Chaque IA essaie de lire un fichier secret posé chez chacune des autres.
     ias=$(getent passwd | cut -d: -f1 | grep '^ag-' || true)
@@ -153,6 +182,7 @@ case "$1" in
         else echo "refusé : $b chez $a"; fi
       done
       rm -f "$f"
+      if runuser -u "$a" -- ls /home/maison >/dev/null 2>&1; then echo "FUITE : $a entre chez le pilote"; fuite=1; fi
     done
     [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;
   connecter)
@@ -176,7 +206,7 @@ case "$1" in
     ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
-  *) echo "maison armer | ouvrir [minutes] | fermer | etat | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | essai-temoin | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison
@@ -226,7 +256,7 @@ if regle "AGENTES_IMAGE=$IMAGE" && regle AGENT_MAX_HOPS=4 && regle TELEMETRY=off
   && [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/ || true)" = 200 ]; then
   # Mise à jour : le salon et son accès (Tailscale compris) ne sont pas touchés.
   echo "Salon déjà installé et bien réglé : laissé tel quel."
-elif grep '^PUBLIC_URL=.' /opt/agentes/.env | grep -qvE '^PUBLIC_URL="?http://(localhost|127\.0\.0\.1)(:[0-9]+)?/?"?$'; then
+elif grep -q '^COMPOSE_PROFILES=.*\(tailscale\|https\)' /opt/agentes/.env || grep '^PUBLIC_URL=.' /opt/agentes/.env | grep -qvE '^PUBLIC_URL="?http://(localhost|127\.0\.0\.1)(:[0-9]+)?/?"?$'; then
   # Le réinstaller remettrait un accès local et couperait l'accès distant.
   echo "Le salon a un accès distant, mais ses réglages ont changé ou il ne répond pas. Rien n'y est touché : arrêt."
   /usr/local/sbin/maison fermer; exit 1

@@ -62,7 +62,7 @@ maison temoin; verifie "témoin, maisons fermées" "$?" 0
 chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
 userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
 sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
-for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison essai-temoin" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
@@ -140,13 +140,28 @@ api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: appl
 id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
 verifie "compte factice du salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Essai\",\"email\":\"a@essai.invalid\",\"password\":\"$(openssl rand -hex 16)\"}" $U/api/auth/sign-up/email)" 200
 O=$(api -d '{"name":"Essai"}' $U/api/app/organizations | id_de)
-for n in a b; do verifie "IA $n créée dans le salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $n\",\"handle\":\"temoin-$n\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents")" 201; done
-maison preparer-temoin; maison temoin >/dev/null; verifie "avant toute séance : pas de témoin" "$?" 3
-maison armer; maison ouvrir 2; sleep 40; maison preparer-temoin >/dev/null; verifie "préparation refusée pendant une séance" "$?" 4
-verifie "aucun utilisateur créé par la séance seule" "$(getent passwd | grep -c '^ag-')" 0; maison fermer; sleep 10
-maison preparer-temoin; verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2
-verifie "le diagnostic ne laisse rien tourner" "$(ia)" 0
-maison temoin; verifie "témoin sur de vraies maisons" "$?" 0
+cree() { api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $1\",\"handle\":\"temoin-$1\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents"; }
+sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
+refuse() { maison essai-temoin > /root/g/refus.log 2>&1; verifie "$1" "$? $(grep -c "$2" /root/g/refus.log)" "1 1"; verifie "et aucune séance" "$(actif) $([ -e /run/maison-armee ] && echo armée)" "inactive "; }
+verifie "IA a créée dans le salon" "$(cree a)" 201; refuse "une seule IA : arrêt" "exactement deux"
+verifie "IA b créée dans le salon" "$(cree b)" 201
+maison preparer-temoin; verifie "préparation sans IA connue : échec signalé" "$?" 1
+G=$(sql "select id from channels where slug = 'general' limit 1" 2>/dev/null || true); [ -n "$G" ] || G=$(sql "select id from channels where name = 'general' limit 1")
+echo "INFO  message à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"@temoin-a bonjour"}' "$U/api/app/organizations/$O/channels/$G/messages")"; sleep 8
+echo "INFO  tâches : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
+if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
+  sql "update agent_runs set status = 'queued', error = null, finished_at = null" >/dev/null 2>&1 || sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  refuse "une tâche en attente : arrêt" "tâche attend"
+  echo "INFO  file avant une séance avec tâche en attente : $(sql "select status || ' ' || turns from agent_runs" | tr '\n' ';')"
+  maison armer; maison ouvrir 2; sleep 40; maison fermer
+  echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
+  sql "update agent_runs set status = 'canceled'" >/dev/null
+else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
+touch /home/maison/.faux; mkdir -p /var/lib/agentes-runner/faux; touch /var/lib/agentes-runner/faux/auth.json; refuse "un identifiant présent : arrêt" "identifiant d'IA"; rm -r /var/lib/agentes-runner/faux
+sleep 10; maison essai-temoin; verifie "essai complet" "$?" 0
+verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2
+verifie "rien ne tourne après" "$(actif) $(ia)" "inactive 0"
+chmod 755 /home/maison; maison temoin > /dev/null; verifie "maison du pilote ouverte : détectée" "$?" 1; chmod 700 /home/maison
 v=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f6); chmod 755 "$v"; maison temoin >/dev/null; verifie "témoin, vraie maison ouverte détectée" "$?" 1; chmod 700 "$v"
 verifie "aucun identifiant d'IA sur la machine" "$(find /home /var/lib/agentes-runner -name .credentials.json -o -name auth.json | wc -l)" 0
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
