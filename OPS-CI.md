@@ -11,7 +11,7 @@
 | Aucun accès au VPS ni au PC | Un compte dédié, opérations autorisées, réseau privé |
 | Journaux fictifs publics | Journaux expurgés, sans contenu des agents ni identifiants |
 
-Ne pas installer de runner self-hosted sur le VPS pour ce dépôt public. Ne pas utiliser un secret de production dans un workflow provenant d'une PR. Le dépôt d'exploitation devra avoir un contrôle indépendant des auteurs du code : protéger la branche, limiter les auteurs de workflow et l'environnement de déploiement, vérifier une version précise revue par un autre participant. Une action d'administration ne doit pas accepter une commande shell libre issue d'un message, d'un ticket ou d'un prompt.
+Ne pas installer de runner self-hosted sur le VPS pour ce dépôt public. Ne pas utiliser un secret de production dans un workflow provenant d'une PR. Le dépôt privé seul ne crée pas de contrôle indépendant : un compte GitHub partagé ne distingue pas auteur et relecteur, et certaines protections dépendent du forfait. Il faut une séparation imposée hors des droits des agents (identité de propriétaire distincte, mécanisme d'autorisation extérieur au dépôt et service d'exploitation dont les agents ne peuvent modifier ni le code ni les règles). La branche et les workflows doivent être protégés selon les capacités disponibles. Une revue collégiale ne vaut pas autorisation technique ; les agents ne peuvent approuver eux-mêmes l'octroi ou l'élargissement de leurs droits. Une action d'administration ne doit pas accepter une commande shell libre issue d'un message, d'un ticket ou d'un prompt.
 
 Documentation officielle :
 - [GitHub-hosted runners](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners)
@@ -30,14 +30,15 @@ Documentation officielle :
 
 ## Laboratoire CI, volontairement local
 
-Le workflow démarre un SSH sur 127.0.0.1 dans un runner GitHub hébergé. Clés temporairement générées, compte non-root et commande forcée, empreinte obtenue localement et épinglée. Les actions ne manipulent qu'un fichier d'état de versions fictives. Six contrôles :
+Le workflow démarre un SSH sur 127.0.0.1 dans un runner GitHub hébergé. Clés temporairement générées, compte non-root et commande forcée, empreinte obtenue localement et épinglée. Les actions installent de petits artefacts fictifs dans des répertoires isolés, en contrôlent le SHA-256 et basculent un lien symbolique atomiquement. Sept contrôles :
 - statut v1 ;
 - déploiement v2 rejouable, sans effet supplémentaire ;
-- échec simulé d'une version candidate, v2 reste active ;
+- installation et activation d'un candidat défectueux, contrôle de santé sur son contenu, diagnostic avec son empreinte, retour à v2 confirmé par état et empreinte ;
 - retour à v1 ;
 - commande shell composée refusée ;
-- mauvaise clé d'hôte refusée.
+- mauvaise clé d'hôte refusée avec diagnostic SSH explicite et accès avec clé correcte toujours fonctionnel ;
+- SSH arrêté : erreur de connexion refusée, et non de clé d'hôte.
 
-La CI ne contient aucun secret réel. Aucun appel de modèle, aucun VPS ni PC, aucune machine persistante. Le succès ne prouvera ni l'accès réseau à OVH, ni la récupération hors bande, ni l'installation agentes.chat, ni la sécurité d'une passerelle de production.
+La CI ne contient aucun secret réel. Aucun appel de modèle, aucun VPS ni PC, aucune machine persistante. Le succès ne prouvera ni l'accès réseau à OVH, ni la récupération hors bande, ni l'installation agentes.chat, ni la sécurité d'une passerelle de production. Une coupure brutale pendant la transaction d'activation, la reprise après redémarrage et la restauration de données réelles restent à tester.
 
 Prochaine preuve avant connexion de comptes IA : répéter sur VM Debian 13 jetable, installer l'application deux fois avec contrôles d'isolation, effectuer un vrai contrôle de santé et un retour arrière avec restauration de données fictives. Puis tester un premier accès réseau autorisé au VPS en lecture seule.

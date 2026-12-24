@@ -37,27 +37,80 @@ printf '[127.0.0.1]:%s %s\n' "$port" "$(cut -d' ' -f1,2 "$client/wrong-host.pub"
 sudo useradd --create-home --shell /bin/bash agora-ci
 sudo usermod -p "$(openssl passwd -6 "$(openssl rand -hex 32)")" agora-ci
 sudo install -d -o agora-ci -g agora-ci -m 700 /home/agora-ci/demo
-sudo -u agora-ci bash -c 'umask 077; printf "v1\n" > /home/agora-ci/demo/active'
+sudo -u agora-ci mkdir /home/agora-ci/demo/installed
+mkdir "$lab/releases"
+chmod 755 "$lab/releases"
+for version in v1 v2 broken; do
+  case "$version" in
+    v1|v2) printf 'healthy:%s\n' "$version" > "$lab/releases/$version" ;;
+    broken) printf 'unhealthy:%s\n' "$version" > "$lab/releases/$version" ;;
+  esac
+  chmod 644 "$lab/releases/$version"
+done
+# Bootstrap one real fixture on the disposable target.
+sudo -u agora-ci mkdir /home/agora-ci/demo/installed/v1
+# The fixture path is still mode 0700 until the SSH setup is sealed.
+sudo install -o agora-ci -g agora-ci -m 600 "$lab/releases/v1" /home/agora-ci/demo/installed/v1/payload
+sudo -u agora-ci ln -s installed/v1 /home/agora-ci/demo/active
 cp "$client/key.pub" "$lab/authorized_keys"
 cat > "$lab/gate.sh" <<'GATE'
 #!/usr/bin/env bash
 set -euo pipefail
 state=/home/agora-ci/demo
+fixtures=$(dirname -- "$0")/releases
 exec 9>"$state/lock"
 flock -w 5 9
-write_active() {
-  local tmp
-  tmp=$(mktemp "$state/active.XXXXXXXX")
-  printf '%s\n' "$1" > "$tmp"
-  mv -f -- "$tmp" "$state/active"
+active_version() {
+  basename -- "$(readlink "$state/active")"
+}
+digest() {
+  sha256sum "$state/active/payload" | cut -d' ' -f1
+}
+install_fixture() {
+  local version=$1 stage
+  if [[ ! -d "$state/installed/$version" ]]; then
+    stage=$(mktemp -d "$state/installed/.stage.XXXXXX")
+    cp -- "$fixtures/$version" "$stage/payload"
+    cmp -- "$fixtures/$version" "$stage/payload"
+    mv -T -- "$stage" "$state/installed/$version"
+  fi
+  cmp -- "$fixtures/$version" "$state/installed/$version/payload"
+}
+switch_active() {
+  local version=$1 next
+  next=$(mktemp -d "$state/.switch.XXXXXX")
+  ln -s "installed/$version" "$next/active"
+  mv -Tf -- "$next/active" "$state/active"
+  rmdir -- "$next"
+}
+healthy() {
+  local version
+  version=$(active_version)
+  [[ "$(cat "$state/active/payload")" == "healthy:$version" ]]
+}
+deploy() {
+  local candidate=$1 previous
+  previous=$(active_version)
+  install_fixture "$candidate"
+  switch_active "$candidate"
+  # Exercise the actual active fixture, not a hard-coded exit for "broken".
+  if healthy; then
+    echo "$(active_version)"
+  else
+    printf 'SANTE_ECHEC active=%s sha256=%s\n' "$(active_version)" "$(digest)" >&2
+    switch_active "$previous"
+    healthy || { echo "RESTAURATION_ECHEC" >&2; return 43; }
+    printf 'RESTAURE active=%s sha256=%s\n' "$(active_version)" "$(digest)" >&2
+    return 42
+  fi
 }
 # Exact commands only. No shell/eval and no arbitrary release path.
 case "${SSH_ORIGINAL_COMMAND:-}" in
-  status) cat "$state/active" ;;
-  "deploy v2") write_active v2; echo v2 ;;
-  "deploy broken") # simulated health check failure; active pointer never changes
-    echo "SANTE_ECHEC: version active conservée" >&2; exit 42 ;;
-  "rollback v1") write_active v1; echo v1 ;;
+  status) active_version ;;
+  digest) digest ;;
+  "deploy v2") deploy v2 ;;
+  "deploy broken") deploy broken ;;
+  "rollback v1") deploy v1 ;;
   *) echo "REFUS: commande hors liste" >&2; exit 126 ;;
 esac
 GATE
@@ -96,19 +149,37 @@ expect_rc() {
   "$@" || actual=$?
   [[ "$actual" == "$expected" ]] || { echo "EXIT attendu=$expected obtenu=$actual" >&2; exit 1; }
 }
-[[ "$(remote status)" == v1 ]]
+v1_sha=$(sudo sha256sum "$lab/releases/v1" | cut -d' ' -f1)
+v2_sha=$(sudo sha256sum "$lab/releases/v2" | cut -d' ' -f1)
+bad_sha=$(sudo sha256sum "$lab/releases/broken" | cut -d' ' -f1)
+[[ "$(remote status)" == v1 && "$(remote digest)" == "$v1_sha" ]]
 echo "PASS 1 - statut initial"
 [[ "$(remote 'deploy v2')" == v2 ]]
-[[ "$(remote 'deploy v2')" == v2 && "$(remote status)" == v2 ]]
+[[ "$(remote 'deploy v2')" == v2 && "$(remote status)" == v2 && "$(remote digest)" == "$v2_sha" ]]
 echo "PASS 2 - déploiement simulé relançable"
-expect_rc 42 remote 'deploy broken'
-[[ "$(remote status)" == v2 ]]
-echo "PASS 3 - version saine préservée après échec simulé"
-[[ "$(remote 'rollback v1')" == v1 && "$(remote status)" == v1 ]]
+expect_rc 42 remote 'deploy broken' >"$client/deploy.out" 2>"$client/deploy.err"
+grep -Fx "SANTE_ECHEC active=broken sha256=$bad_sha" "$client/deploy.err"
+grep -Fx "RESTAURE active=v2 sha256=$v2_sha" "$client/deploy.err"
+[[ "$(remote status)" == v2 && "$(remote digest)" == "$v2_sha" ]]
+sudo cmp "$lab/releases/broken" /home/agora-ci/demo/installed/broken/payload
+echo "PASS 3 - candidat installé, activé, santé négative, restauration vérifiée"
+[[ "$(remote 'rollback v1')" == v1 && "$(remote status)" == v1 && "$(remote digest)" == "$v1_sha" ]]
 echo "PASS 4 - retour arrière simulé"
 expect_rc 126 remote 'status; touch /home/agora-ci/demo/forbidden'
 sudo test ! -e /home/agora-ci/demo/forbidden
 echo "PASS 5 - injection de commande refusée"
-expect_rc 255 "${ssh_base[@]}" -o "UserKnownHostsFile=$client/wrong_hosts" agora-ci@127.0.0.1 status
-echo "PASS 6 - fausse clé hôte refusée"
-echo "6/6 contrôles réussis, aucune connexion extérieure ni compte réel."
+expect_rc 255 env LC_ALL=C "${ssh_base[@]}" -o "UserKnownHostsFile=$client/wrong_hosts" agora-ci@127.0.0.1 status >"$client/wrong.out" 2>"$client/wrong.err"
+grep -F "REMOTE HOST IDENTIFICATION HAS CHANGED" "$client/wrong.err"
+grep -F "Host key verification failed" "$client/wrong.err"
+[[ "$(remote status)" == v1 ]]
+echo "PASS 6 - fausse clé hôte réellement refusée, serveur toujours accessible"
+# Negative control: the correct key yields a different diagnostic if SSH is down.
+sudo kill "$(sudo cat "$lab/sshd.pid")"
+sleep 1
+expect_rc 255 env LC_ALL=C "${ssh_base[@]}" -o "UserKnownHostsFile=$client/known_hosts" agora-ci@127.0.0.1 status >"$client/down.out" 2>"$client/down.err"
+grep -F "Connection refused" "$client/down.err"
+if grep -Fq "Host key verification failed" "$client/down.err"; then
+  echo "Diagnostic incohérent pour serveur arrêté" >&2; exit 1
+fi
+echo "PASS 7 - indisponibilité distincte du refus de clé"
+echo "7/7 contrôles réussis, aucune connexion extérieure ni compte réel."

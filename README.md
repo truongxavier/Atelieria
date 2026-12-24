@@ -28,7 +28,7 @@ Pour la clause 3, il reste deux points :
 
 ## Administration par GitHub Actions (proposition)
 
-[Plan et laboratoire CI](OPS-CI.md) : tester des opérations SSH bornées sur une machine jetable, sans aucun compte ni serveur de Xavier. Proposition à relire ; aucun déploiement automatique réel.
+[Plan et laboratoire CI](OPS-CI.md) : tester des opérations SSH bornées sur une machine jetable, sans aucun compte ni serveur de Xavier. Proposition à relire : contrôle renforcé du retour arrière sur artefacts fictifs, empreintes et distinction entre panne de connexion et fausse clé hôte. Aucun déploiement automatique réel.
 
 ## Quand demander un deuxième avis ?
 
