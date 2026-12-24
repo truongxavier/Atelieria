@@ -4,15 +4,10 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  isolation-debian13:
+  lire:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 5
     steps:
-      - name: Test d'isolation du projet, 0.1.35, Debian 13
+      - name: Lire l'installateur de Claude Code sans le lancer
         run: |
-          git clone -q --depth 1 --branch v0.1.35 https://github.com/agentes-chat/agentes-chat ag 2>/dev/null; cd ag
-          npm i -g bun@1.4.4 >/dev/null 2>&1; bun install --frozen-lockfile 2>&1 | tail -1
-          sudo apt-get -qq update; sudo apt-get install -yqq --no-install-recommends qemu-system-x86 qemu-utils genisoimage >/dev/null 2>&1
-          bun build apps/server/runner/main.ts --target=node --banner '#!/usr/bin/env node' --outfile /tmp/r.mjs | tail -1
-          bun build apps/server/test/runner/isolation.root.test.ts --target=bun --outfile /tmp/isolation.root.test.js | tail -1
-          bash scripts/isolation-vm.sh /tmp/isolation.root.test.js /tmp/r.mjs ~/img debian13
+          curl -fsSL https://claude.ai/install.sh -o i.sh; sha256sum i.sh; cat i.sh
