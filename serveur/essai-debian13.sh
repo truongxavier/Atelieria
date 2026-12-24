@@ -44,6 +44,9 @@ verifie "commande maison mise à jour" "$(grep -c '^PERMIS=' /usr/local/sbin/mai
 sed -i 's/^AGENT_MAX_HOPS=.*/AGENT_MAX_HOPS=100/' /opt/agentes/.env; etat_salon > /root/g/salon.avant
 sh /root/g/demarrer.sh > /root/g/quatre.log 2>&1; verifie "réglage changé avec accès distant : arrêt" "$?" 1
 etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "et rien n'est touché" "$?" 0
+sed -i 's|^PUBLIC_URL=.*|PUBLIC_URL=http://100.64.0.1:3000|' /opt/agentes/.env; etat_salon > /root/g/salon.avant
+sh /root/g/demarrer.sh > /root/g/cinq.log 2>&1; verifie "même chose avec une adresse http distante : arrêt" "$?" 1
+etat_salon > /root/g/salon.apres; cmp -s /root/g/salon.avant /root/g/salon.apres; verifie "et rien n'est touché non plus" "$?" 0
 verifie "salon répond toujours" "$(salon)" 200; cp /root/g/env /opt/agentes/.env
 verifie "IA fermées par défaut" "$(actif)" inactive
 verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4

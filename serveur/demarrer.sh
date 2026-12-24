@@ -226,7 +226,7 @@ if regle "AGENTES_IMAGE=$IMAGE" && regle AGENT_MAX_HOPS=4 && regle TELEMETRY=off
   && [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:3000/ || true)" = 200 ]; then
   # Mise à jour : le salon et son accès (Tailscale compris) ne sont pas touchés.
   echo "Salon déjà installé et bien réglé : laissé tel quel."
-elif grep -q '^PUBLIC_URL=https://' /opt/agentes/.env; then
+elif grep '^PUBLIC_URL=.' /opt/agentes/.env | grep -qvE '^PUBLIC_URL="?http://(localhost|127\.0\.0\.1)(:[0-9]+)?/?"?$'; then
   # Le réinstaller remettrait un accès local et couperait l'accès distant.
   echo "Le salon a un accès distant, mais ses réglages ont changé ou il ne répond pas. Rien n'y est touché : arrêt."
   /usr/local/sbin/maison fermer; exit 1
