@@ -82,7 +82,21 @@ maison fermer; sleep 10; maison armer; maison ouvrir 5 & sleep 3
 maison fermer; wait; sleep 12 # systemd note « failed » un démarrage interrompu : arrêté aussi
 case "$(actif)" in inactive|failed) r=arrêté ;; *) r=$(actif) ;; esac
 verifie "fermer l'emporte sur une ouverture en cours" "$r" arrêté; verifie "et rien ne repart" "$(ia)" 0
+echo "== Ouverture suspendue juste avant le démarrage"
+sed 's/^    systemctl start agentes-runner.service || true$/    kill -STOP $$\n&/' /usr/local/sbin/maison > /root/g/maison-pause; chmod 755 /root/g/maison-pause
+verifie "pause bien insérée" "$(grep -c 'kill -STOP' /root/g/maison-pause)" 1
 rm /run/systemd/system/agentes-runner.service.d/lent.conf; systemctl daemon-reload; sleep 10
+suspendue() { maison armer; /root/g/maison-pause ouvrir 5 & p=$!; sleep 3; verifie "ouverture suspendue" "$(ps -o stat= -p $p | cut -c1)" T; }
+suspendue; kill -CONT $p; wait $p; verifie "sans fermeture, elle aboutit" "$?" 0; maison fermer; sleep 10
+suspendue; maison fermer; kill -CONT $p; wait $p; verifie "après une fermeture, elle est refusée" "$?" 4
+sleep 5; verifie "aucune séance" "$(actif)" inactive; verifie "aucun démarrage en attente" "$(systemctl list-jobs --no-legend | grep -c agentes-runner)" 0
+suspendue; maison fermer; maison armer >/dev/null; verifie "autorisation refusée pendant la suspension" "$?" 5
+echo "$b $(($(up) + 500))" > /run/maison-armee # nouvelle autorisation posée de force
+kill -CONT $p; wait $p; verifie "l'ancienne reste refusée" "$?" 4
+verifie "journal : demandé sans être réalisé" "$(journalctl -t maison -o cat | tail -1)" "démarrage non réalisé"
+systemctl start agentes-runner; verifie "démarrage direct sans permis refusé" "$(actif)" inactive
+systemctl stop maison-coupure.timer; maison ouvrir 5; verifie "la nouvelle demande réussit" "$?" 0; maison fermer
+sleep 10
 maison armer; maison ouvrir 1; fausse_ia; flock /run/maison.verrou sleep 130 & sleep 1
 maison armer >/dev/null; verifie "verrou pris : autorisation refusée" "$?" 5
 sleep 50; verifie "minuterie malgré un verrou bloqué, séance" "$(actif)" inactive; verifie "minuterie malgré un verrou bloqué, processus" "$(ia)" 0
@@ -96,7 +110,7 @@ fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
 systemctl stop agentes-runner; sleep 3; verifie "service arrêté seul, processus restants" "$(ia)" 0
 maison armer; maison ouvrir 5; fausse_ia; systemctl stop maison-coupure.timer; sleep 3
 verifie "minuterie arrêtée seule, service" "$(actif)" inactive; verifie "minuterie arrêtée seule, processus" "$(ia)" 0
-maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; echo "INFO  service tué : $(actif), processus : $(ia)"; maison fermer
+maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; verifie "service tué : ne se relance pas" "$(actif | sed s/failed/inactive/)" inactive; verifie "service tué, processus restants" "$(ia)" 0; maison fermer
 maison armer; maison ouvrir 5; fausse_ia
 maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
 maison armer; maison ouvrir 1; fausse_ia; sleep 70

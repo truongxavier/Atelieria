@@ -37,6 +37,9 @@ PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
 # secondes depuis ce démarrage. Dans /run : un redémarrage l'efface.
 ARMEE=/run/maison-armee
 VALIDITE=900
+# En ouvrant, l'autorisation devient ce permis, que le service exige et consomme à chaque démarrage.
+# Fermer le détruit : une ouverture restée en suspens ne peut plus démarrer quoi que ce soit.
+PERMIS=/run/maison-permis
 # Verrou commun aux commandes qui changent l'état. Ce fichier n'est jamais supprimé ni remplacé.
 VERROU=/run/maison.verrou
 [ $# -gt 0 ] || set -- etat
@@ -52,19 +55,20 @@ valide() { # l'autorisation lue est-elle de ce démarrage, bien écrite et non �
   [ "$reste" -gt 0 ] && [ "$reste" -le "$VALIDITE" ]
 }
 lis() { boot=; fin=; [ ! -f "$ARMEE" ] || read -r boot fin < "$ARMEE" || true; }
-coupe() {
-  rm -f "$ARMEE"
+arrete() {
   systemctl stop agentes-runner.service 2>/dev/null || true
   # Les IA vivent hors du service : arrêter le service seul les laisserait travailler.
   systemctl stop agents.slice 2>/dev/null || true
   systemctl stop maison-coupure.timer 2>/dev/null || true
 }
+coupe() { rm -f "$ARMEE" "$PERMIS"; arrete; }
+note() { logger -t maison "$1" || true; }
 ferme() {
   # Couper n'attend jamais le verrou. On recommence sous verrou, au cas où une ouverture
   # était en cours au même moment.
   coupe
   if verrouille; then coupe; echo "Séance fermée."
-  else echo "Séance coupée, mais une autre commande « maison » reste bloquée : vérifie avec « maison etat »."; return 5; fi
+  else echo "Séance coupée. Une autre commande « maison » reste bloquée ; elle ne pourra pas rouvrir. Vérifie avec « maison etat »."; return 5; fi
 }
 
 case "$1" in
@@ -86,15 +90,24 @@ case "$1" in
     case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
     [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
     verrouille || occupe
-    # L'autorisation est consommée avant tout démarrage. Sans elle, rien ne change.
+    # Sans autorisation valable, rien ne change.
+    [ -f "$ARMEE" ] || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
     lis
-    rm "$ARMEE" 2>/dev/null || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
-    valide "$boot" "$fin" || { echo "Autorisation échue ou illisible : l'administrateur doit relancer « maison armer »."; exit 4; }
-    coupe
+    valide "$boot" "$fin" || { rm -f "$ARMEE"; echo "Autorisation échue ou illisible : l'administrateur doit relancer « maison armer »."; exit 4; }
+    arrete
+    # Consommée d'un seul geste, avant tout démarrage. Si une fermeture est passée, il n'y a plus rien à prendre.
+    mv "$ARMEE" "$PERMIS" 2>/dev/null || { echo "Séance refusée : une fermeture vient de passer."; exit 4; }
     mkdir -p /run/systemd/system/maison-coupure.timer.d
     printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
     systemctl daemon-reload
-    systemctl start agentes-runner.service
+    note "démarrage demandé, $m minutes"
+    systemctl start agentes-runner.service || true
+    if ! systemctl is-active -q agentes-runner.service; then
+      # Une autorisation donnée depuis reste intacte.
+      rm -f "$PERMIS"; arrete; note "démarrage non réalisé"
+      echo "Séance refusée : une fermeture est passée entre-temps, ou le service n'a pas démarré."; exit 4
+    fi
+    note "démarrage réalisé"
     echo "Séance ouverte pour $m minutes." ;;
   fermer) ferme ;;
   etat)
@@ -163,9 +176,15 @@ OnActiveSec=10min
 AccuracySec=1s
 U
 # Le service des IA ne démarre jamais sans sa minuterie et tombe avec elle. S'il s'arrête,
-# quelle qu'en soit la cause, les processus des IA s'arrêtent aussi.
+# quelle qu'en soit la cause, les processus des IA s'arrêtent aussi, et il ne se relance pas :
+# chaque démarrage consomme un permis (ou exige l'installation en cours).
+cat > /usr/local/sbin/maison-permis <<'P'
+#!/bin/sh
+[ -e /run/maison-installation ] || mv /run/maison-permis /run/maison-permis.utilise 2>/dev/null
+P
+chmod 755 /usr/local/sbin/maison-permis
 mkdir -p /etc/systemd/system/agentes-runner.service.d
-printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
+printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecCondition=+/usr/local/sbin/maison-permis\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
 systemctl daemon-reload
 
 # 2. Le salon, version figée, sans statistiques, quatre réponses de suite au plus.
@@ -178,15 +197,17 @@ impose AGENTES_IMAGE "$IMAGE"
 impose AGENT_MAX_HOPS 4
 impose TELEMETRY off
 t=$(mktemp -d)
-trap 'rm -rf "$t"' EXIT
+trap 'rm -rf "$t"; rm -f /run/maison-installation' EXIT
 curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
 echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
+: > /run/maison-installation # l'installateur démarre le service pour le préparer
 sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
 if ! grep -q "Agents' computer: this machine\$" "$t/sortie"; then echo "Rien ne confirme un compte par IA ; elles partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
 grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
 
 # L'installateur active les IA au démarrage : on l'annule.
 systemctl disable agentes-runner.service 2>/dev/null || true
+rm -f /run/maison-installation
 /usr/local/sbin/maison fermer
 
 # 3. Le compte de pilotage, distinct des comptes des IA. Il n'est pas administrateur :
