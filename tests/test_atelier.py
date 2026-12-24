@@ -1,4 +1,4 @@
-import json, subprocess, sys, time, unittest
+import json, socket, subprocess, sys, time, unittest
 from unittest import mock
 
 from commun import Cas, RACINE, atelier, exemple, octets
@@ -79,6 +79,42 @@ class Programmes(Cas):
     def test_extraire(self):
         self.assertEqual(atelier.extraire("Voici :\n```python\nprint(1)\n```\nfin"), "print(1)\n")
         self.assertIsNone(atelier.extraire("print(1)"))
+
+    def test_refus_de_connexion_relance_une_seule_fois(self):
+        """Clause 3 v3 : refus avéré relançable, tout autre incident non."""
+        ok = {"message": {"content": "x"}}
+        appels = []
+        def parfois_refuse(*a):
+            appels.append(1)
+            if len(appels) == 1:
+                raise atelier.RefusConnexion("refus")
+            return ok
+        self.remplacer(atelier, "appeler", parfois_refuse)
+        r = atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
+        self.assertEqual((len(appels), r["relances"]), (2, 1))
+        # Deuxième refus : pas de troisième tentative.
+        appels.clear()
+        self.remplacer(atelier, "appeler",
+                       lambda *a: (_ for _ in ()).throw(atelier.RefusConnexion("refus")))
+        with self.assertRaises(atelier.RefusConnexion):
+            atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
+        # Panne ordinaire (reset, timeout...) : jamais relancée.
+        appels.clear()
+        def panne(*a):
+            appels.append(1)
+            raise atelier.Panne("reset")
+        self.remplacer(atelier, "appeler", panne)
+        with self.assertRaises(atelier.Panne):
+            atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
+        self.assertEqual(len(appels), 1)
+
+    def test_port_ferme_est_un_refus_pas_une_panne_ordinaire(self):
+        s = socket.create_server(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        self.remplacer(atelier, "URL", f"http://127.0.0.1:{port}")
+        with self.assertRaises(atelier.RefusConnexion):
+            atelier.appeler("/api/version", delai=2)
 
     def test_amorce_transmet_l_entree(self):
         """Le code de démarrage du bac à sable, lancé ici sur un programme inoffensif."""
