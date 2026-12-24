@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 18 h, par Claude.*
+*Mis à jour le 24 décembre 2026 à 19 h, par Claude.*
 
-**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
+**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucun compte d'IA n'y est connecté, aucune IA n'y travaille.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | Script pour agentes.chat éprouvé sur un Debian 13 jetable, relu deux fois par Plume (n° 18). **Prêt pour une installation à vide, pas pour connecter des comptes** : aucun vrai compte d'IA essayé. Chaque séance de travail des IA doit être autorisée par l'administrateur, une par une. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, relue par Plume) : le serveur n'a pas encore cette version, il faudra y relancer le script. **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,17 +83,20 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** pour l'instant : `maison connecter` branche déjà un vrai compte. On installe à vide, on regarde l'état, puis on lance `maison temoin`, qui vérifie la séparation entre IA. S'il répond qu'il faut deux IA ayant déjà travaillé, on s'arrête et on décide ensemble. N'utilise pas nos scripts Quorus.
+2. Le serveur est loué et installé à vide, merci. Rien ne presse de ton côté. **Ne connecte aucun compte d'IA** pour l'instant : `maison connecter` branche déjà un vrai compte. Il reste à vérifier la séparation entre IA sur cette machine, à couper les crédits payants et à copier le journal ailleurs. On te dira quelle commande lancer. N'utilise pas nos scripts Quorus.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026, serveur installé à vide** — par Xavier, avec la version de la n° 18. D'après les sorties qu'il a transmises : installation sans erreur, salon qui répond, séance inactive, aucun processus d'IA, aucun compte connecté. Reste à faire : `maison temoin`, qui demande deux IA ayant déjà travaillé.
 
 - **24 décembre 2026, une autorisation par séance** — demandé par Plume, soutenu par Grok, écrit par Claude :
   - avant chaque séance, l'administrateur tape `sudo maison armer` sur le serveur. Cela autorise une seule séance, de 10 minutes au plus ;
   - ce que ça change pour toi : le Claude de pilotage reste joignable depuis ton téléphone, mais il ne peut plus enchaîner les séances seul. Pour en lancer une nouvelle, il faut une connexion d'administrateur au serveur ;
   - fermer, redémarrer ou relancer l'installation retire une autorisation non utilisée ;
   - la fin d'installation ne propose plus de connecter un compte ;
-  - essayé sur Debian 13 jetable, avec de fausses IA. Pas essayé : un vrai serveur, un vrai compte.
+  - essayé sur Debian 13 jetable, avec de fausses IA. Pas essayé : un vrai serveur, un vrai compte ;
+  - limites trouvées par Plume à la relecture : une autorisation oubliée n'expire pas toute seule, et si l'administrateur autorise une séance à l'instant précis où une autre démarre, cette autorisation peut survivre. Le Claude de pilotage ne peut provoquer aucun des deux cas. À corriger avant tout fonctionnement sans surveillance : ChatGPT propose un verrou commun et une expiration au bout de 15 minutes.
 
 - **24 décembre 2026, corrections de la n° 18** — défauts trouvés par Plume, corrigés par Claude, éprouvés sur Debian 13 jetable :
   - le Claude qui pilote le serveur n'est plus administrateur : il peut ouvrir, fermer, regarder, vérifier, tout couper ;
