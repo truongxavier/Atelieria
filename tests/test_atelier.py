@@ -1,4 +1,5 @@
-import json, socket, subprocess, sys, time, unittest
+import json, socket, subprocess, sys, threading, time, unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 from commun import Cas, RACINE, atelier, exemple, octets
@@ -115,6 +116,27 @@ class Programmes(Cas):
         self.remplacer(atelier, "URL", f"http://127.0.0.1:{port}")
         with self.assertRaises(atelier.RefusConnexion):
             atelier.appeler("/api/version", delai=2)
+
+    def test_redirection_302_ni_suivie_ni_relancee(self):
+        """Clause 3 : un 302 après POST réussi ne doit pas produire un 2e envoi."""
+        recues = []
+        class Redirige(BaseHTTPRequestHandler):
+            def do_POST(self):
+                recues.append(1)
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(302)
+                self.send_header("Location", "http://127.0.0.1:1/api/chat")
+                self.end_headers()
+            def log_message(self, *a):
+                pass
+        s = HTTPServer(("127.0.0.1", 0), Redirige)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(s.server_close); self.addCleanup(s.shutdown)
+        self.remplacer(atelier, "URL", f"http://127.0.0.1:{s.server_port}")
+        with self.assertRaises(atelier.Panne) as cm:
+            atelier.demander("qwen3.5:4b", [], 1, False, time.monotonic() + 9)
+        self.assertNotIsInstance(cm.exception, atelier.RefusConnexion)
+        self.assertEqual(len(recues), 1)
 
     def test_amorce_transmet_l_entree(self):
         """Le code de démarrage du bac à sable, lancé ici sur un programme inoffensif."""

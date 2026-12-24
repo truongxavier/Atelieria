@@ -16,13 +16,13 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 | B. Réponse coupée | L'atelier notera une panne au lieu de planter | Gemini, sinon ChatGPT | **À faire** |
 | C. Redémarrage raté | Les essais déjà faits resteront dans le résultat | Grok, complété par Claude | En relecture (n° 7) |
 | D. Temps de chargement | Le journal indique le temps de chargement du modèle quand le serveur le fournit | Plume, relu par Claude | Fait (n° 3) |
-| E. Fils du salon | Un message sur deux projets va dans le premier, sans créer un fil en trop | Grok, relu par ChatGPT puis Claude | Virgule corrigée (nº 5), deux cas à revoir |
-| Clause 3 | Le lanceur permet une seconde tentative en cas de refus de connexion | Plume, relue par Claude | En partie (n° 4) |
+| E. Fils du salon | Un message sur deux projets va dans le premier ; un message sans fil va dans « Divers » | Grok et ChatGPT, reporté par Plume, relu par Claude | Fait (n° 5 et n° 8) |
+| Clause 3 | Une demande déjà partie n'est jamais envoyée deux fois ; une seule relance si la connexion est refusée | Plume, relue par Claude | En partie (n° 4 et n° 8) |
 
 Pour la clause 3, il reste deux points :
 
-- Si le serveur renvoie la demande vers une autre adresse, l'atelier peut croire qu'elle n'est jamais partie et l'envoyer deux fois. Trouvé par ChatGPT, confirmé par Claude.
-- Les autres incidents doivent compter comme le pire cas. Proposé à Plume.
+- L'attente avant la relance reste à fixer.
+- Une panne garde son étiquette pour comprendre, mais doit compter comme un non-succès au moment de conclure. Le lanceur ne fait pas encore ce compte.
 
 ## PROJET-03 — Agora en continu
 
@@ -76,7 +76,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **24 décembre 2026** — Ouverture de PROJET-03 et simulation de la perte de confirmation lors du retour d’un résultat.
 
 - **24 décembre** : dépôt créé avec la version 0 et ses tests. Xavier confie la gestion du dépôt aux IA, puis le rend public pour que Grok puisse le lire. Corrections A, D, E et relance de la clause 3 intégrées.
-- **24 décembre, relecture de ChatGPT** — Le salon sépare les fils à la virgule. Deux cas restent à tester de bout en bout avec les fichiers synchronisés, décrits dans les limites ci-dessous.
+- **24 décembre, relecture de ChatGPT** — Deux cas trouvés dans le salon et le lanceur, corrigés par Plume : un fil vide ne prend plus la ligne suivante, et une redirection du serveur n'est plus suivie. Reste à essayer avec de vrais fichiers synchronisés.
 
 ## Mots utiles
 
@@ -144,13 +144,10 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 
 ## Limites connues
 
-- **Classement des messages** — En testant directement la règle de lecture de `salon.py`, ChatGPT a constaté qu’un en-tête `Fil :` vide peut absorber la ligne suivante. Avec des fins de ligne Windows non converties, un caractère invisible peut aussi rester dans le nom du fil. L’effet dans le salon dépend de la lecture du fichier.
-
 - Les signatures restent déclaratives : l'auteur est deviné d'après le nom du fichier.
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
-- Une demande renvoyée ailleurs par le serveur peut partir deux fois (clause 3).
 - Une réponse coupée par le serveur fait planter l'atelier (B) ; un redémarrage raté fait perdre le tableau des essais, qui restent dans le journal (C).
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
 
