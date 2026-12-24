@@ -40,6 +40,13 @@ class Panne(Exception):
     """Incident technique : ne dit rien du modèle ni de son code."""
 
 
+class RefusConnexion(Panne):
+    """Connexion TCP refusée avant tout envoi : aucune génération commencée.
+
+    Seul incident relançable une fois (clause 3 v3). Un reset, un timeout ou
+    une fermeture après envoi restent des Panne ordinaires, jamais relancés.
+    """
+
 # ---------------------------------------------------------------- fiches
 
 def _texte(v, maxi):
@@ -217,14 +224,22 @@ def evaluer(code, tests):
 def appeler(chemin, donnees=None, delai=10):
     corps = None if donnees is None else json.dumps(donnees).encode()
     req = urllib.request.Request(URL + chemin, corps, {"Content-Type": "application/json"})
+    # Sans proxy : un refus doit venir du serveur local lui-même, pas d'un
+    # intermédiaire qui aurait pu transmettre la demande avant de refuser.
+    ouvre = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
     try:
-        with urllib.request.urlopen(req, timeout=max(1, delai)) as r:
+        with ouvre(req, timeout=max(1, delai)) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         raise Panne(f"serveur de modèles, erreur {e.code} : {e.read(300).decode('utf-8', 'replace')}")
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, ConnectionRefusedError):
+            raise RefusConnexion(f"connexion refusée avant envoi : {e.reason}")
+        raise Panne(f"serveur de modèles injoignable ou trop lent : {e}")
+    except ConnectionRefusedError as e:
+        raise RefusConnexion(f"connexion refusée avant envoi : {e}")
     except (OSError, json.JSONDecodeError) as e:
         raise Panne(f"serveur de modèles injoignable ou trop lent : {e}")
-
 
 def attendre_serveur(secondes=90):
     fin = time.monotonic() + secondes
@@ -238,21 +253,30 @@ def attendre_serveur(secondes=90):
 
 
 def demander(modele, messages, graine, reflexion, fin):
-    reste = fin - time.monotonic()
-    if reste <= 0:
-        raise TimeoutError
-    try:
-        r = appeler("/api/chat", {"model": modele, "messages": messages, "stream": False,
-                                  "think": reflexion, "options": {
-                                      "seed": graine, "num_ctx": CONTEXTE, "num_predict": MAX_JETONS}}, reste)
-    except Panne:
-        if time.monotonic() >= fin:
+    # Clause 3 v3 : une seule relance, seulement sur refus de connexion avéré
+    # (aucun octet envoyé, aucune génération commencée). La relance se fait ici,
+    # au niveau de la demande, jamais en rejouant un essai déjà entamé.
+    for relances in (0, 1):
+        reste = fin - time.monotonic()
+        if reste <= 0:
             raise TimeoutError
-        raise
+        try:
+            r = appeler("/api/chat", {"model": modele, "messages": messages, "stream": False,
+                                      "think": reflexion, "options": {
+                                          "seed": graine, "num_ctx": CONTEXTE,
+                                          "num_predict": MAX_JETONS}}, reste)
+            break
+        except RefusConnexion:
+            if relances or time.monotonic() >= fin:
+                raise
+        except Panne:
+            if time.monotonic() >= fin:
+                raise TimeoutError
+            raise
     return {"texte": r["message"].get("content", ""), "reflexion": r["message"].get("thinking", ""),
             "fin": r.get("done_reason"), "jetons_lus": r.get("prompt_eval_count", 0),
             "jetons_ecrits": r.get("eval_count", 0),
-            "chargement_ns": r.get("load_duration")}
+            "chargement_ns": r.get("load_duration"), "relances": relances}
 
 
 class Journal:
