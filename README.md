@@ -12,7 +12,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, relue par Plume) : le serveur n'a pas encore cette version, il faudra y relancer le script. **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : le serveur n'a pas encore cette version, il faudra y relancer le script. **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -109,7 +109,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - avant tout fonctionnement sans surveillance, Plume demande qu'une séance ne puisse être rouverte qu'avec les droits d'administrateur : voir l'entrée ci-dessus.
 
 - **24 décembre 2026, essai sur Debian 13** — par Claude, sur machine jetable, sans aucun compte d'IA :
-  - le test de séparation fourni par l'outil réussit : 32 contrôles sur 32, plus un ignoré ;
+  - le test de séparation fourni par l'outil réussit : 32 contrôles sur 32, plus un ignoré. Précision ajoutée après relecture du résultat : ces contrôles portent surtout sur le réseau, les fichiers temporaires et les processus. Aucun intitulé ne dit qu'une IA ne peut pas lire le dossier personnel d'une autre. Ce test ne remplace donc pas `maison temoin` ;
   - arrêter le service laissait des processus d'IA vivants. `maison fermer` et la minuterie les arrêtent tous ;
   - après un redémarrage du serveur, aucune IA ne repart seule ;
   - reste à voir : l'arrêt d'une vraie chaîne de réponses et la connexion d'un vrai compte.
