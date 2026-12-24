@@ -4,30 +4,34 @@ on:
     branches: [claude/essai-agentes]
 permissions: {}
 jobs:
-  essai:
+  fusibles:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
-      - name: Télécharger, et refuser tout autre fichier que celui qui a été lu
+      - name: Installer
         run: |
           curl -fsSL https://agentes.chat/install -o install.sh
           echo "bd64223bac091c54c808884d18e894a3356f92c05101ca28fdda6b6b1a010499  install.sh" | sha256sum -c
-          systemctl --version
-      - name: Installer
-        run: sudo sh install.sh --yes --network local --email skip --computer yes --telemetry off
-      - name: Constater
+          sudo sh install.sh --yes --network local --email skip --computer yes --telemetry off 2>&1 | grep -E 'agentes.chat [0-9]|computer'
+      - name: Fusible 1, profondeur des échanges
         run: |
-          sleep 20
-          sudo docker ps --format '{{.Names}} | {{.Status}} | {{.Ports}}' || true
-          free -m
-          sudo ss -ltnp | grep -v 127.0.0. || true
-          systemctl list-units --all --no-pager --plain | grep -iE 'agentes|runner' || true
-          getent passwd | tail -8 | cut -d: -f1,3,6,7
-          sudo grep -E '^TELEMETRY' /opt/agentes/.env || true
-          curl -s -o /dev/null -w 'page: %{http_code}\n' http://localhost:3000/ || true
-      - name: Relancer, comme après une coupure
+          echo 'AGENT_MAX_HOPS=4' | sudo tee -a /opt/agentes/.env >/dev/null
+          cd /opt/agentes && sudo docker compose up -d 2>&1 | tail -3; sleep 30
+          sudo docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS
+          sudo docker ps --format '{{.Names}} | {{.Image}} | {{.Status}}'
+          sudo docker image inspect ghcr.io/agentes-chat/agentes:latest --format '{{index .RepoDigests 0}} {{index .Config.Labels "org.opencontainers.image.version"}}'
+      - name: Fusible 2, minuterie extérieure
         run: |
-          sudo sh install.sh --yes --network local --email skip --computer yes --telemetry off 2>&1 | tail -20
-          sudo systemctl restart docker; sleep 45
-          sudo docker ps --format '{{.Names}} | {{.Status}}'
-          curl -s -o /dev/null -w 'page: %{http_code}\n' http://localhost:3000/ || true
+          systemctl is-active agentes-runner
+          sudo systemd-run --on-active=20 --timer-property=AccuracySec=1s systemctl stop agentes-runner
+          sleep 40; systemctl is-active agentes-runner || true
+  isolation:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Test d'isolation du projet, version installée
+        run: |
+          git clone -q --depth 1 --branch v0.1.35 https://github.com/agentes-chat/agentes-chat ag && cd ag
+          npm i -g bun@1.4.4 >/dev/null 2>&1; bun install --frozen-lockfile 2>&1 | tail -2
+          sudo apt-get install -yqq cron at bpftool nftables >/dev/null 2>&1 || true
+          sudo env PATH="$PATH" AGENTES_ROOT_TESTS=1 bun test apps/server/test/runner/isolation.root.test.ts 2>&1 | tail -90
