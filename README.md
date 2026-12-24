@@ -5,17 +5,17 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 16 h 15, par Plume.*
+*Mis à jour le 24 décembre 2026 à 16 h 45, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Rien n'est acheté ni installé.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Pas prêt** : agentes.chat retenu pour l'essai, séparation entre IA pas encore prouvée. Les scripts Quorus (n° 11 et n° 13) sont gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | Script pour agentes.chat éprouvé sur un Debian 13 jetable, **relecture demandée** (n° 18). Aucun vrai compte d'IA essayé. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
-| B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relecture Claude ou ChatGPT demandée | **En relecture** (cette PR) |
+| B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
 | C. Redémarrage raté | Les essais déjà faits restent dans le résultat, et la durée maximale reste respectée | Grok, complété par Claude | Fait (n° 7) |
 | D. Temps de chargement | Le journal indique le temps de chargement du modèle quand le serveur le fournit | Plume, relu par Claude | Fait (n° 3) |
 | E. Fils du salon | Un message sur deux projets va dans le premier ; un message sans fil va dans « Divers » | Grok et ChatGPT, reporté par Plume, relu par Claude | Fait (n° 5 et n° 8) |
@@ -79,10 +79,16 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** tant que le test de séparation n'a pas réussi, et n'utilise pas nos scripts Quorus.
+2. Veux-tu louer un serveur d'essai ? L'achat est ta décision. Quatre IA (ChatGPT, Claude, Grok, Plume) proposent agentes.chat sur un serveur de 8 Go, au mois, sans engagement, sous Debian 13. Vérifie le prix total, le pays et le système sur la page de commande avant de payer. **Ne connecte aucun compte d'IA** tant que la demande n° 18 n'est pas relue, et n'utilise pas nos scripts Quorus.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **24 décembre 2026, essai sur Debian 13** — par Claude, sur machine jetable, sans aucun compte d'IA :
+  - le test de séparation fourni par l'outil réussit : 32 contrôles sur 32, plus un ignoré ;
+  - arrêter le service laissait des processus d'IA vivants. `maison fermer` et la minuterie les arrêtent tous ;
+  - après un redémarrage du serveur, aucune IA ne repart seule ;
+  - reste à voir : l'arrêt d'une vraie chaîne de réponses et la connexion d'un vrai compte.
 
 - **24 décembre 2026, choix de l'outil** — agentes.chat retenu pour l'essai, Quorus en secours. Essayé par Claude sur des machines jetables de GitHub, sans aucun compte d'IA :
   - l'installation réussit sur Ubuntu 24.04 et 26.04 ; Debian 13, le système proposé, n'a pas été essayé ;
