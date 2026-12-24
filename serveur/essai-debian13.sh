@@ -208,6 +208,12 @@ verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-
 verifie "rien ne tourne après" "$(actif) $(ia)" "inactive 0"
 chmod 755 /home/maison; maison temoin > /dev/null; verifie "maison du pilote ouverte : détectée" "$?" 1; chmod 700 /home/maison
 v=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f6); chmod 755 "$v"; maison temoin >/dev/null; verifie "témoin, vraie maison ouverte détectée" "$?" 1; chmod 700 "$v"
+echo "== Virtualisation du serveur"
+u=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f1); echo "INFO  groupes d'une IA : $(id -nG "$u" | sed "s/$u/IA/g") ; /dev/kvm : $(stat -c '%U:%G %a' /dev/kvm 2>&1)"
+[ -e /dev/kvm ] || { mknod /dev/kvm c 10 232; chown root:root /dev/kvm; chmod 600 /dev/kvm; echo "INFO  /dev/kvm absent : créé pour l'essai"; }
+runuser -u "$u" -- sh -c ': <> /dev/kvm' 2> /root/g/kvm.log; [ "$?" != 0 ] && grep -qi 'permission denied' /root/g/kvm.log; verifie "accès refusé à une IA" "$?" 0
+chgrp kvm /dev/kvm; chmod 660 /dev/kvm; usermod -aG kvm "$u"; maison temoin > /root/g/kvm.log; verifie "accès rouvert exprès : détecté" "$? $(grep -c 'virtualisation' /root/g/kvm.log)" "1 $(getent passwd | grep '^ag-' | cut -d: -f1 | while read -r x; do id -nG "$x" | grep -qw kvm && echo x; done | wc -l)"
+chown root:root /dev/kvm; chmod 600 /dev/kvm; maison temoin > /dev/null; verifie "accès refermé : témoin réussi" "$?" 0
 verifie "aucun identifiant d'IA sur la machine" "$(find /home /var/lib/agentes-runner -name .credentials.json -o -name auth.json | wc -l)" 0
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
@@ -219,6 +225,7 @@ U
 } > "$w/g/avant.sh"
 { cat "$w/g/outils"; cat <<'U'
 echo "== Après redémarrage"; verifie "salon revenu" "$(salon)" 200; sleep 30
+[ ! -e /dev/kvm ] || verifie "virtualisation toujours réservée à root" "$(stat -c '%U:%G %a' /dev/kvm)" "root:root 600"
 verifie "IA toujours fermées" "$(actif)" inactive; verifie "processus d'IA" "$(ia)" 0
 maison ouvrir 1 >/dev/null; verifie "séance non autorisée après redémarrage" "$?" 4
 maison armer; maison ouvrir 1; verifie "séance rouvrable une fois autorisée" "$(actif)" active; maison fermer

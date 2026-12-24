@@ -247,6 +247,7 @@ case "$1" in
       done
       rm -f "$f"
       if runuser -u "$a" -- ls /home/maison >/dev/null 2>&1; then echo "FUITE : $a entre chez le pilote"; fuite=1; fi
+      if [ -e /dev/kvm ] && runuser -u "$a" -- sh -c ': <> /dev/kvm' 2>/dev/null; then echo "FUITE : $a accède à la virtualisation du serveur"; fuite=1; fi
     done
     [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;
   connecter)
@@ -306,6 +307,15 @@ chmod 755 /usr/local/sbin/maison-permis
 mkdir -p /etc/systemd/system/agentes-runner.service.d
 printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecCondition=+/usr/local/sbin/maison-permis\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
 systemctl daemon-reload
+
+# L'outil met toutes les IA dans le groupe « kvm » : un accès commun à la virtualisation du serveur,
+# dont rien ici n'a besoin. Le retirer du groupe ne tiendrait pas si l'outil l'y remet ; l'accès est
+# donc réservé à root, et la règle est rejouée à chaque démarrage du serveur.
+printf 'KERNEL=="kvm", OWNER="root", GROUP="root", MODE="0600", TAG-="uaccess", OPTIONS+="static_node=kvm"\n' > /etc/udev/rules.d/99-maison-kvm.rules
+if [ -e /dev/kvm ]; then
+  udevadm control --reload || true
+  chown root:root /dev/kvm; chmod 600 /dev/kvm
+fi
 
 # 2. Le salon, version figée, sans statistiques, quatre réponses de suite au plus.
 mkdir -p /opt/agentes
