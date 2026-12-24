@@ -72,7 +72,7 @@ file_salon() { sql "select (select coalesce(string_agg(id::text || status || tur
 COMPTES='^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|GEMINI|GOOGLE|VERTEX|AWS|AZURE|BEDROCK|MISTRAL|XAI|GROK|OPENROUTER|DEEPSEEK|PERPLEXITY|PPLX|ZAI|GLM|GROQ|HF|HUGGINGFACE|COHERE|DASHSCOPE|GITHUB|GH|COPILOT)(_|$)|(^|_)(API_?KEY|TOKEN|SECRET|CREDENTIALS?|ACCESS_KEY|PRIVATE_KEY|SECRET_KEY)$'
 INTERNES='^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)$'
 # On n'affiche que des noms et leur provenance : jamais une valeur, même en cas d'erreur.
-repere() { grep -iE "$COMPTES" | { if [ "$1" = /opt/agentes/.env ]; then grep -vE "$INTERNES"; else cat; fi; } | sort -u | while read -r v; do echo "$v ($1)"; done || true; }
+repere() { grep -iE "$COMPTES" | { if [ "$1" = "fichier du salon" ]; then grep -vE "$INTERNES"; else cat; fi; } | sort -u | while read -r v; do echo "$v ($1)"; done || true; }
 # Lit les réglages que systemd donne en JSON, sans rien évaluer : aucun découpage de texte à deviner.
 # Sortie : « nom source », ou « ? source » quand une source n'a pas pu être lue.
 noms_du_service() {
@@ -85,7 +85,9 @@ def lit(objet, interface, propriete):
     return json.loads(r.stdout)["data"]
 def note(nom, source): print(nom if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom) else "?", source)
 unite = "/org/freedesktop/systemd1/unit/agentes_2drunner_2eservice"
-fichiers = [("/etc/environment", True), ("/opt/agentes/.env", False)]
+# Le fichier du salon, lu d'office, a sa propre étiquette : si le service le chargeait aussi, il y
+# figurerait une seconde fois sous son chemin, sans exception pour les secrets internes.
+fichiers = [("/etc/environment", True, "/etc/environment"), ("/opt/agentes/.env", False, "fichier du salon")]
 try:
     if lit(unite, "Unit", "LoadState") != "loaded": print("? service absent")
     for source, objet, interface in (("réglages du service", unite, "Service"),
@@ -93,10 +95,10 @@ try:
         for x in lit(objet, interface, "Environment"):
             nom, _, valeur = x.partition("=")
             if valeur: note(nom, source)
-    fichiers += [(f, facultatif) for f, facultatif in lit(unite, "Service", "EnvironmentFiles")]
+    fichiers += [(f, facultatif, f) for f, facultatif in lit(unite, "Service", "EnvironmentFiles")]
 except Exception:
     print("? réglages de systemd illisibles")
-for f, facultatif in fichiers:
+for f, facultatif, source in fichiers:
     if any(c in f for c in "*?["): print("? un motif de fichiers de réglages"); continue
     try:
         with open(f, encoding="utf-8", errors="replace") as h: lignes = h.read().splitlines()
@@ -108,7 +110,7 @@ for f, facultatif in fichiers:
     for l in lignes:
         m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)", l)
         # Un guillemet seul ouvre une valeur écrite sur plusieurs lignes : le réglage n'est pas vide.
-        if m and m[2].strip() not in ("", '""', "''"): note(m[1], f)
+        if m and m[2].strip() not in ("", '""', "''"): note(m[1], source)
 P
 }
 sources_du_service() {
