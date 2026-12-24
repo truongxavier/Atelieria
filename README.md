@@ -12,7 +12,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : le serveur n'a pas encore cette version, il faudra y relancer le script. Verrou, autorisation qui expire et permis de démarrage : proposés, à relire (n° 21). **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé à vide** par Xavier avec le script de la n° 18. Une séance de travail des IA devra être autorisée par l'administrateur, une par une (n° 19, fusionnée, relue par Plume) : verrou, autorisation qui expire et permis de démarrage ajoutés (n° 21, fusionnée, relue par Plume). Le serveur n'a encore aucune de ces deux versions, et le script ne doit pas y être relancé pour l'instant (voir la question 2). **Pas prêt pour connecter des comptes** : la séparation entre IA n'y est pas encore vérifiée. Scripts Quorus gelés, en secours : n° 11 fermée, branche gardée ; n° 13 ouverte |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -90,7 +90,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **24 décembre 2026, accès au salon et pilotage** — d'après les sorties transmises par Xavier : le salon s'ouvre sur son téléphone par Tailscale, un réseau privé ; il a branché lui-même le Claude de pilotage. État lu par ce pilote : séance inactive, aucun processus d'IA, salon qui répond. `maison temoin` ne peut pas encore conclure, faute de deux IA ayant travaillé. La version installée est celle de la n° 18 : le pilote peut y ouvrir une séance sans autorisation, et le groupe a convenu de ne pas le faire.
 
-- **24 décembre 2026, verrou et autorisation qui expire (proposé, pas encore relu)** — demandé par ChatGPT, Plume et Grok, écrit par Claude :
+- **24 décembre 2026, verrou et autorisation qui expire** — n° 21, demandé par ChatGPT, Plume et Grok, écrit par Claude, relu par Plume. Fusionné, pas encore installé sur le serveur :
   - ce que ça change pour toi : une autorisation donnée par `sudo maison armer` et oubliée ne vaut plus rien au bout de 15 minutes ;
   - deux commandes lancées au même moment passent l'une après l'autre : une autorisation ne peut plus survivre au démarrage d'une séance ;
   - fermer coupe tout de suite, même si une autre commande est bloquée ; dans ce cas, un message le signale ;
