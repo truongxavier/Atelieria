@@ -23,8 +23,10 @@ jobs:
           sleep 8
           systemctl is-active atelier-salon || { sudo journalctl -u atelier-salon --no-pager | tail -40; exit 1; }
           curl -fsS -m 10 -o /dev/null http://127.0.0.1:8080/docs
-          ss -ltnH 'sport = :8080' | tee /dev/stderr | grep -q '127.0.0.1:8080'
-          test "$(ss -ltnH 'sport = :8080' | wc -l)" = 1
+          # Local seulement : ni 0.0.0.0, ni *, ni une adresse publique.
+          ss -ltnH 'sport = :8080' | awk '{print $4}' | tee /dev/stderr > ecoute.txt
+          test -s ecoute.txt
+          test "$(grep -vcE '^(127\.0\.0\.1|\[::1\]):8080$' ecoute.txt)" = 0
           test "$(id -Gn atelier)" = atelier
           sudo grep -rq atelier /etc/sudoers /etc/sudoers.d && exit 1
           test "$(sudo ufw status | grep -c ALLOW)" -le 2
