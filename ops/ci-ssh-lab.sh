@@ -6,9 +6,14 @@ set -euo pipefail
 }
 umask 077
 client=$(mktemp -d)
-lab=$(sudo mktemp -d /opt/agora-ci.XXXXXXXX)
+lab=$(sudo mktemp -d /etc/ssh/agora-ci.XXXXXXXX)
 sudo chown "$(id -u):$(id -g)" "$lab"
 cleanup() {
+  rc=$?
+  if [[ $rc != 0 ]] && sudo test -f "$lab/sshd.log"; then
+    echo 'Diagnostic SSH (laboratoire jetable) :'
+    sudo tail -n 40 "$lab/sshd.log"
+  fi
   if sudo test -f "$lab/sshd.pid"; then
     sudo kill "$(sudo cat "$lab/sshd.pid")" 2>/dev/null || true
   fi
@@ -67,6 +72,7 @@ AuthenticationMethods publickey
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
+LogLevel VERBOSE
 AllowUsers agora-ci
 PermitTTY no
 DisableForwarding yes
