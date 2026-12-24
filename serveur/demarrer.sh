@@ -30,7 +30,7 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper
+# maison armer | ouvrir [minutes] | fermer | etat | preparer-temoin | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
@@ -117,6 +117,26 @@ case "$1" in
       find /sys/fs/cgroup/agents.slice -name cgroup.procs -exec cat {} + 2>/dev/null | wc -l
     else echo 0; fi
     printf 'Salon : '; curl -s -o /dev/null -m 5 -w '%{http_code}\n' http://127.0.0.1:3000/ || true ;;
+  preparer-temoin)
+    # Réservé à l'administrateur. Fait créer par l'outil lui-même l'utilisateur de chaque IA du salon,
+    # avec son propre diagnostic : aucune IA n'est lancée, aucun compte n'est nécessaire.
+    # Il faut qu'une séance ait été ouverte depuis la création des IA, pour que le serveur les connaisse.
+    verrouille || occupe
+    case "$(systemctl is-active agentes-runner.service || true)" in
+      inactive|failed) ;;
+      *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
+    esac
+    n=0
+    for liste in /var/lib/agentes-runner/orgs/*/machine-agents.json; do
+      [ -f "$liste" ] || continue
+      for ia in $(grep -oE '"handle": ?"[a-z0-9._-]+"' "$liste" | cut -d'"' -f4); do
+        env AGENTES_RUNNER_HOME="${liste%/*}" timeout 180 /opt/agentes-runner/bin/bun \
+          /opt/agentes-runner/agentes-runner.mjs desktop-check --agent "$ia" < /dev/null > /run/maison-diagnostic 2>&1 || true
+        echo "Vue : $ia"; n=$((n + 1))
+      done
+    done
+    arrete # le diagnostic peut laisser un processus
+    echo "$n IA vues ; $(getent passwd | grep -c '^ag-' || true) utilisateurs d'IA sur le serveur." ;;
   temoin)
     # Chaque IA essaie de lire un fichier secret posé chez chacune des autres.
     ias=$(getent passwd | cut -d: -f1 | grep '^ag-' || true)
@@ -156,7 +176,7 @@ case "$1" in
     ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
-  *) echo "maison armer | ouvrir [minutes] | fermer | etat | temoin | connecter | tout-couper"; exit 2 ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison

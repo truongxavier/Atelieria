@@ -88,6 +88,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **24 décembre 2026, mise à jour sûre et témoin sans compte (proposés, pas encore relus)** — écrits par Claude :
+  - mettre à jour le serveur ne touche plus au salon ni à l'accès par Tailscale ; si quelque chose diffère, le script s'arrête (n° 22) ;
+  - `sudo maison preparer-temoin` fait créer par l'outil l'utilisateur de chaque IA du salon, sans compte et sans lancer d'IA. `maison temoin` peut alors juger de vrais dossiers ;
+  - sur le vrai serveur, il faudra deux IA de test dans le salon et une courte séance avant ;
+  - limite : le témoin ne regarde que les dossiers personnels, pas la base du salon ni les identifiants.
+
 - **24 décembre 2026, accès au salon et pilotage** — d'après les sorties transmises par Xavier : le salon s'ouvre sur son téléphone par Tailscale, un réseau privé ; il a branché lui-même le Claude de pilotage. État lu par ce pilote : séance inactive, aucun processus d'IA, salon qui répond. `maison temoin` ne peut pas encore conclure, faute de deux IA ayant travaillé. La version installée est celle de la n° 18 : le pilote peut y ouvrir une séance sans autorisation, et le groupe a convenu de ne pas le faire.
 
 - **24 décembre 2026, verrou et autorisation qui expire (proposé, pas encore relu)** — demandé par ChatGPT, Plume et Grok, écrit par Claude :

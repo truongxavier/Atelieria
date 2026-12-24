@@ -59,7 +59,7 @@ maison temoin; verifie "témoin, maisons fermées" "$?" 0
 chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
 userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
 sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
-for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
@@ -128,6 +128,21 @@ maison armer; maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : pas de réouverture après échéance" "$?" 4
+echo "== Témoin avec de vraies IA du salon, sans compte"
+U=http://localhost:3000
+api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: application/json' "$@"; }
+id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
+verifie "compte factice du salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Essai\",\"email\":\"a@essai.invalid\",\"password\":\"$(openssl rand -hex 16)\"}" $U/api/auth/sign-up/email)" 200
+O=$(api -d '{"name":"Essai"}' $U/api/app/organizations | id_de)
+for n in a b; do verifie "IA $n créée dans le salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $n\",\"handle\":\"temoin-$n\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents")" 201; done
+maison preparer-temoin; maison temoin >/dev/null; verifie "avant toute séance : pas de témoin" "$?" 3
+maison armer; maison ouvrir 2; sleep 40; maison preparer-temoin >/dev/null; verifie "préparation refusée pendant une séance" "$?" 4
+verifie "aucun utilisateur créé par la séance seule" "$(getent passwd | grep -c '^ag-')" 0; maison fermer; sleep 10
+maison preparer-temoin; verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2
+verifie "le diagnostic ne laisse rien tourner" "$(ia)" 0
+maison temoin; verifie "témoin sur de vraies maisons" "$?" 0
+v=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f6); chmod 755 "$v"; maison temoin >/dev/null; verifie "témoin, vraie maison ouverte détectée" "$?" 1; chmod 700 "$v"
+verifie "aucun identifiant d'IA sur la machine" "$(find /home /var/lib/agentes-runner -name .credentials.json -o -name auth.json | wc -l)" 0
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
 echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
