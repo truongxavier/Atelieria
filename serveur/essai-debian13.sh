@@ -181,6 +181,10 @@ echo "NODE_ENV=production" > /root/g/f1; echo "export GH_TOKEN='$M'" > /root/g/f
 pose '[Service]\nEnvironmentFile=/root/g/f1\nEnvironmentFile=-/root/g/f2\n'
 verifie "compte dans le second fichier : arrêt" "$r $(grep -c '^GH_TOKEN ' /root/g/refus.log)" "1 1"; muet
 verifie "réglage vide ignoré" "$(grep -c VIDE_API_KEY /root/g/refus.log)" 0
+printf 'GH_TOKEN="\n%s"\n' "$M" > /root/g/f2; pose '[Service]\nEnvironmentFile=/root/g/f2\n'
+verifie "compte écrit sur plusieurs lignes : arrêt" "$r $(grep -c '^GH_TOKEN ' /root/g/refus.log)" "1 1"; muet
+printf 'VIDE_API_KEY=""\nVIDE_TOKEN=\n' > /root/g/f2; pose '[Service]\nEnvironmentFile=/root/g/f2\n'
+verifie "réglages vides, avec ou sans guillemets : acceptés" "$r" 0
 pose '[Service]\nEnvironmentFile=/root/g/f1\nEnvironmentFile=-/root/g\n'
 verifie "fichier illisible : non vérifié, arrêt" "$r $(grep -c '^non vérifié' /root/g/refus.log)" "1 1"
 pose '[Service]\nEnvironmentFile=/root/g/absent\n'; verifie "fichier obligatoire absent : arrêt" "$r" 1

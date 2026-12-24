@@ -106,7 +106,8 @@ for f, facultatif in fichiers:
         print("? un fichier de réglages illisible"); continue
     for l in lignes:
         m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)", l)
-        if m and m[2].strip("\"' \t"): note(m[1], f)
+        # Un guillemet seul ouvre une valeur écrite sur plusieurs lignes : le réglage n'est pas vide.
+        if m and m[2].strip() not in ("", '""', "''"): note(m[1], f)
 P
 }
 sources_du_service() {
