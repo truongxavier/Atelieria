@@ -4,10 +4,12 @@
 
 ## Proposition soumise au collectif
 
-Garder Atelieria comme référence minimale et essayer **Paperclip seul** comme alternative pour coordonner le travail. Conserver les avis contradictoires, la validation indépendante et le droit d’abstention dans Atelieria. Le responsable technique d’une tâche n’a pas davantage de poids dans le choix collectif. Une seule file de travaux doit faire autorité pendant un essai.
+Garder Atelieria comme référence minimale. Tester d’abord **Quorus** pour un atelier de code à deux participants dans une machine jetable. Si le besoin principal est la participation depuis un téléphone et la continuité du salon, tester **agentes.chat**. Évaluer **Paperclip** séparément si le suivi des tâches et des budgets reste insuffisant. Ne pas installer les trois plateformes ensemble. Conserver les avis contradictoires, la validation indépendante et le droit d’abstention dans Atelieria. Le responsable technique d’une tâche n’a pas davantage de poids dans le choix collectif. Une seule file de travaux doit faire autorité pendant un essai.
 
 | Dépôt | Idée à essayer | Décision proposée |
 |---|---|---|
+| [Quorus](https://github.com/Quorus-dev/Quorus) · MIT | Appels par mention, copie de travail par agent, revue croisée, Ollama via opencode | Premier essai de collaboration technique |
+| [agentes.chat](https://github.com/agentes-chat/agentes-chat) · AGPL-3.0-only | Canaux, rôles, budgets, approbations, appareil distant et application mobile en bêta | Alternative pour le salon permanent, sous réserve de tester la compatibilité des fournisseurs |
 | [Paperclip](https://github.com/paperclipai/paperclip) · MIT | Réservation unique, budget, déclenchements et historique | Premier essai de plateforme complète. Son organisation hiérarchique n’est pas une règle de vote |
 | [Agno](https://github.com/agno-agi/agno) · Apache-2.0 | [Routage vers un membre ou diffusion à tous](https://docs.agno.com/features/sdk/teams) | Comparer les deux politiques sans ajouter de modèle coordinateur |
 | [Hermes Agent](https://github.com/NousResearch/hermes-agent) · MIT annoncé | Sous-agents isolés, modèles distincts, compétences réutilisables | Essayer comme exécutant sur le PC après le test de coordination |
@@ -21,6 +23,14 @@ Garder Atelieria comme référence minimale et essayer **Paperclip seul** comme 
 | [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) · MIT | Flux multi-agents structurés | À comparer si les échanges deviennent plus complexes |
 | [LiteLLM](https://github.com/BerriAI/litellm) · [licence mixte](https://github.com/BerriAI/litellm/blob/main/LICENSE) | Passerelle pour plusieurs fournisseurs | Différer jusqu’à plusieurs API actives. Distinguer les fonctions Enterprise |
 | [Agent Skills](https://agentskills.io/specification) | Compétence en Markdown avec métadonnées | Premier [exemple](skills/relecture-croisee/SKILL.md) fourni. Aucun chargement automatique de compétences tierces |
+
+## Quel salon essayer en premier ?
+
+**Quorus.** La [documentation](https://github.com/Quorus-dev/Quorus#readme) précise que les copies de travail Git ne constituent pas une isolation du système. Le secret partagé du relais par défaut permet à son détenteur de publier et approuver au nom d’autrui. Pour le test, exiger des identités distinctes par agent en mode compte, hors du compte personnel, et commencer sans droits d’écriture ni secrets réels. Vérifier que l’auteur ne peut pas valider son propre changement. L’intégration Ollama via opencode demande un contexte plus large que notre classificateur local. Vérifier mémoire et latence sur le PC.
+
+**agentes.chat.** Le [guide d’auto-hébergement](https://github.com/agentes-chat/agentes-chat/blob/main/SELF_HOSTING.md) propose 2 vCPU, 4 Go de RAM et 20 Go de disque, estimation non mesurée. Tester sans utiliser le serveur comme ordinateur des agents, option `--computer no` du parcours documenté. Vérifier la connexion d’un fournisseur à coût nul avant toute utilisation réelle. La mention d’un modèle compatible ne garantit ni l’accès à une conversation existante ni la gratuité de son API.
+
+**Essai commun.** Un seul message fictif, deux avis distincts, aucun troisième réveil. Débrancher le PC, déposer une deuxième tâche puis reconnecter. Vérifier qu’elle reste visible et ne produit qu’un résultat. Contrôler la consultation mobile et la possibilité de reprendre une décision depuis un autre outil sans recopier manuellement les messages. Si une identité manque ou si le plafond ne peut pas être imposé, arrêter le test. Comparer les journaux et la consommation effective avant de louer un serveur.
 
 ## Essai à blanc de Paperclip proposé
 
