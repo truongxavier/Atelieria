@@ -19,6 +19,13 @@ cd /
 apt-get -qq -o DPkg::Lock::Timeout=300 update
 apt-get -qq -o DPkg::Lock::Timeout=300 install -y ca-certificates curl sudo unzip >/dev/null
 
+# Debian annonce la machine à ses voisins de réseau (port 5355) : inutile ici.
+if systemctl is-active -q systemd-resolved; then
+  mkdir -p /etc/systemd/resolved.conf.d
+  printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/maison.conf
+  systemctl restart systemd-resolved
+fi
+
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
@@ -92,7 +99,9 @@ t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 curl -fsSL --proto =https --retry 3 https://agentes.chat/install -o "$t/install.sh"
 echo "$EMPREINTE  $t/install.sh" | sha256sum -c --quiet - || { echo "L'installateur a changé depuis sa relecture : arrêt."; exit 1; }
-sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off
+sh "$t/install.sh" --yes --network local --email skip --computer yes --requirements claude,codex --telemetry off | tee "$t/sortie"
+if grep -q 'simple mode' "$t/sortie"; then echo "Les IA partageraient un seul compte : arrêt."; /usr/local/sbin/maison fermer; exit 1; fi
+grep -q 'agentes.chat is up' "$t/sortie" || { echo "Le salon n'a pas démarré : arrêt."; exit 1; }
 
 # L'installateur active les IA au démarrage : on l'annule.
 systemctl disable agentes-runner.service 2>/dev/null || true

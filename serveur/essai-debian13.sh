@@ -28,14 +28,17 @@ salon() { for _ in $(seq 60); do c=$(curl -s -o /dev/null -m 5 -w '%{http_code}'
 U
 { cat "$w/g/outils"; cat <<'U'
 cp /mnt/g/outils /root/g/
-echo "== Première installation"; sh /root/g/demarrer.sh | tail -25; verifie "installation" "$?" 0
+echo "== Première installation"; sh /root/g/demarrer.sh > /root/g/un.log 2>&1; verifie "installation" "$?" 0; tail -12 /root/g/un.log
+verifie "mode simple refusé" "$(grep -c 'simple mode' /root/g/un.log)" 0
 sh /root/g/demarrer.sh > /root/g/deux.log 2>&1; verifie "seconde installation" "$?" 0
 verifie "salon répond" "$(salon)" 200
 verifie "IA fermées par défaut" "$(actif)" inactive
 verifie "limite de réponses" "$(docker exec agentes-agentes-1 printenv AGENT_MAX_HOPS)" 4
 verifie "statistiques coupées" "$(grep -c '^TELEMETRY=off' /opt/agentes/.env)" 1
 verifie "rien d'ouvert hors SSH" "$(ss -Hltn | grep -vE '127\.0\.0\.|\[::1\]|:22 ' | wc -l)" 0
-verifie "service déclaré avec un compte par IA" "$(grep -c -- '--system' /etc/systemd/system/agentes-runner.service)" 1
+ss -Hltnp | grep -vE '127\.0\.0\.|\[::1\]|:22 ' || true
+echo "INFO  options du service : $(grep -oE -- ' --[a-z-]+' /etc/systemd/system/agentes-runner.service | tr '\n' ' ')"
+echo "INFO  utilisateur du service : $(systemctl show -p User --value agentes-runner.service)"
 maison ouvrir 1; sleep 3; verifie "séance ouverte" "$(actif)" active
 fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
 systemctl stop agentes-runner; sleep 3; echo "INFO  après le seul arrêt du service, processus restants : $(ia)"
