@@ -66,27 +66,55 @@ ias_du_systeme() { getent passwd | cut -d: -f1 | grep '^ag-' || true; }
 sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
 # Tâches de toutes sortes, puis exécutions demandées par un programme d'IA : toute reprise ou tout ajout se voit.
 file_salon() { sql "select (select coalesce(string_agg(id::text || status || turns || coalesce(heartbeat_at::text, ''), ',' order by id), '') from agent_runs) || '/' || (select count(*) from machine_tasks)"; }
-# Variables par lesquelles un compte d'IA peut être fourni sans passer par le salon.
-COMPTES='^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|GEMINI|GOOGLE|VERTEX|AWS|AZURE|BEDROCK|MISTRAL|XAI|GROK|OPENROUTER|DEEPSEEK|PERPLEXITY|PPLX|ZAI|GLM|GROQ)(_|$)'
-# On n'affiche que des noms de cette liste et leur provenance : jamais une valeur, même en cas d'erreur.
-repere() { grep -E "$COMPTES" | sort -u | while read -r v; do echo "$v ($1)"; done || true; }
-noms_texte() { tr ' "' '\n\n' | sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.+/\1/p'; }
-noms_fichier() { grep -vE "=[\"' ]*\$" "$1" | sed -nE 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=.*/\2/p'; }
+# Noms par lesquels un compte d'IA peut être fourni sans passer par le salon : fournisseurs connus,
+# puis tout nom qui a la forme d'un identifiant. Les deux exceptions sont les secrets internes de l'outil.
+COMPTES='^(ANTHROPIC|CLAUDE|OPENAI|CODEX|CHATGPT|GEMINI|GOOGLE|VERTEX|AWS|AZURE|BEDROCK|MISTRAL|XAI|GROK|OPENROUTER|DEEPSEEK|PERPLEXITY|PPLX|ZAI|GLM|GROQ|HF|HUGGINGFACE|COHERE|DASHSCOPE|GITHUB|GH|COPILOT)(_|$)|(^|_)(API_?KEY|TOKEN|SECRET|CREDENTIALS?|ACCESS_KEY|PRIVATE_KEY|SECRET_KEY)$'
+INTERNES='^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)$'
+# On n'affiche que des noms et leur provenance : jamais une valeur, même en cas d'erreur.
+repere() { grep -iE "$COMPTES" | grep -vE "$INTERNES" | sort -u | while read -r v; do echo "$v ($1)"; done || true; }
+# Lit les réglages que systemd donne en JSON, sans rien évaluer : aucun découpage de texte à deviner.
+# Sortie : « nom source », ou « ? source » quand une source n'a pas pu être lue.
+noms_du_service() {
+  python3 -I - <<'P'
+import json, os, re, subprocess
+def lit(objet, interface, propriete):
+    r = subprocess.run(["busctl", "--json=short", "get-property", "org.freedesktop.systemd1", objet,
+                        "org.freedesktop.systemd1." + interface, propriete], capture_output=True, timeout=20)
+    if r.returncode: raise OSError
+    return json.loads(r.stdout)["data"]
+def note(nom, source): print(nom if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom) else "?", source)
+unite = "/org/freedesktop/systemd1/unit/agentes_2drunner_2eservice"
+fichiers = [("/etc/environment", True), ("/opt/agentes/.env", False)]
+try:
+    if lit(unite, "Unit", "LoadState") != "loaded": print("? service absent")
+    for source, objet, interface in (("réglages du service", unite, "Service"),
+                                     ("réglages de systemd", "/org/freedesktop/systemd1", "Manager")):
+        for x in lit(objet, interface, "Environment"):
+            nom, _, valeur = x.partition("=")
+            if valeur: note(nom, source)
+    fichiers += [(f, facultatif) for f, facultatif in lit(unite, "Service", "EnvironmentFiles")]
+except Exception:
+    print("? réglages de systemd illisibles")
+for f, facultatif in fichiers:
+    if any(c in f for c in "*?["): print("? un motif de fichiers de réglages"); continue
+    try:
+        with open(f, encoding="utf-8", errors="replace") as h: lignes = h.read().splitlines()
+    except FileNotFoundError:
+        if not facultatif: print("? un fichier de réglages absent")
+        continue
+    except OSError:
+        print("? un fichier de réglages illisible"); continue
+    for l in lignes:
+        m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)", l)
+        if m and m[2].strip("\"' \t"): note(m[1], f)
+P
+}
 sources_du_service() {
-  s=agentes-runner.service
-  [ "$(systemctl show -p LoadState --value "$s")" = loaded ] || echo "non vérifié : service absent"
-  if x=$(systemctl show -p Environment --value "$s"); then echo "$x" | noms_texte | repere "réglages du service"; else echo "non vérifié : réglages du service"; fi
-  if x=$(systemctl show-environment); then echo "$x" | noms_texte | repere "réglages de systemd"; else echo "non vérifié : réglages de systemd"; fi
-  if x=$(systemctl show -p EnvironmentFiles --value "$s"); then
-    echo "$x" | while read -r f option; do
-      [ -n "$f" ] || continue
-      if [ -r "$f" ]; then noms_fichier "$f" | repere "$f"
-      elif [ -e "$f" ] || [ "$option" != "(ignore_errors=yes)" ]; then echo "non vérifié : un fichier de réglages du service"; fi
-    done
-  else echo "non vérifié : fichiers de réglages du service"; fi
-  for f in /etc/environment /opt/agentes/.env; do
-    [ ! -e "$f" ] || noms_fichier "$f" | repere "$f"
-  done
+  if x=$(noms_du_service 2>/dev/null); then
+    echo "$x" | while read -r nom source; do
+      case "$nom" in '') ;; '?') echo "non vérifié : $source" ;; *) echo "$nom" | repere "$source" ;; esac
+    done | sort -u
+  else echo "non vérifié : contrôle impossible"; fi
 }
 note() { logger -t maison "$1" || true; }
 ferme() {

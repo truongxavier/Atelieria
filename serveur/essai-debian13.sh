@@ -172,6 +172,20 @@ echo "ANTHROPIC_API_KEY=$M" > /root/g/reglages; printf '[Service]\nEnvironmentFi
 refuse "compte dans un fichier de réglages : arrêt" "^ANTHROPIC_API_KEY (/root/g/reglages)"; muet
 rm /root/g/reglages; refuse "fichier de réglages introuvable : non vérifié, arrêt" "non vérifié"
 rm "$d"; systemctl daemon-reload; kill "$faux"
+pose() { printf "$1" > "$d"; systemctl daemon-reload; maison comptes > /root/g/refus.log 2>&1; r=$?; sed 's/^/      /' /root/g/refus.log; }
+pose "[Service]\nEnvironment=\"NODE_ENV=production\" \"FOO_API_KEY=$M avec espace\" \"NOTE=exemple ZZZ_TOKEN=$M\"\n"
+verifie "affectations citées : FOO_API_KEY arrête" "$r $(grep -c '^FOO_API_KEY ' /root/g/refus.log)" "1 1"; muet
+verifie "pas de nom pris dans une valeur, ni de nom ordinaire" "$(grep -cE 'ZZZ_TOKEN|NODE_ENV|NOTE' /root/g/refus.log)" 0
+pose '[Service]\nEnvironment=NODE_ENV=production\n'; verifie "nom ordinaire seul : accepté" "$r" 0
+echo "NODE_ENV=production" > /root/g/f1; echo "export GH_TOKEN='$M'" > /root/g/f2; echo "VIDE_API_KEY=" >> /root/g/f1
+pose '[Service]\nEnvironmentFile=/root/g/f1\nEnvironmentFile=-/root/g/f2\n'
+verifie "compte dans le second fichier : arrêt" "$r $(grep -c '^GH_TOKEN ' /root/g/refus.log)" "1 1"; muet
+verifie "réglage vide ignoré" "$(grep -c VIDE_API_KEY /root/g/refus.log)" 0
+pose '[Service]\nEnvironmentFile=/root/g/f1\nEnvironmentFile=-/root/g\n'
+verifie "fichier illisible : non vérifié, arrêt" "$r $(grep -c '^non vérifié' /root/g/refus.log)" "1 1"
+pose '[Service]\nEnvironmentFile=/root/g/absent\n'; verifie "fichier obligatoire absent : arrêt" "$r" 1
+pose '[Service]\nEnvironmentFile=-/root/g/absent\n'; verifie "fichier facultatif absent : accepté" "$r" 0
+rm -f "$d" /root/g/f1 /root/g/f2; systemctl daemon-reload
 OPENAI_API_KEY=$M maison comptes > /root/g/refus.log 2>&1; verifie "compte dans le terminal seul : pas confondu" "$?" 0; muet
 sleep 10; maison essai-temoin; verifie "essai complet" "$?" 0
 verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2

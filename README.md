@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 24 décembre 2026 à 23 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 0 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -91,7 +91,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **24 décembre 2026, comptes fournis par les réglages du service** — proposé par Claude, demandé par Plume, ChatGPT et Grok ; relecture attendue :
   - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;
   - `sudo maison comptes` fait ce contrôle seul, séance fermée. Il affiche des noms de réglages et leur provenance, jamais leur valeur ;
-  - limite : il reconnaît les noms de fournisseurs connus. Un compte rangé sous un nom inhabituel, ou dans un fichier de configuration propre à un programme d'IA, lui échapperait.
+  - il s'arrête sur les fournisseurs connus et sur tout nom qui a la forme d'un identifiant (`…_API_KEY`, `…_TOKEN`). Limite : un compte rangé dans la configuration propre d'un programme d'IA lui échapperait ;
+  - relu par Plume, corrigé ensuite : plusieurs fichiers de réglages, fichiers illisibles, noms inconnus.
 
 - **24 décembre 2026, mise à jour sûre et témoin sans compte** — n° 24, écrite par Claude, relue par Plume, avec les essais demandés par ChatGPT. Fusionnée, pas encore installée sur le serveur :
   - mettre à jour le serveur ne touche plus au salon ni à l'accès par Tailscale ; si quelque chose diffère, le script s'arrête ;
