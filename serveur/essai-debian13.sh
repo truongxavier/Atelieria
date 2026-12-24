@@ -57,6 +57,50 @@ sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; ver
 sudo -u maison sh -c ': > /run/maison-armee' 2>/dev/null; verifie "pilote : autorisation infalsifiable" "$([ -e /run/maison-armee ] && echo oui)" ""
 maison armer; maison ouvrir 11 >/dev/null; verifie "durée refusée, autorisation gardée" "$([ -e /run/maison-armee ] && echo oui)" oui
 maison fermer; maison ouvrir 5 >/dev/null; verifie "fermer retire l'autorisation" "$?" 4
+echo "== Verrou et échéance"
+b=$(cat /proc/sys/kernel/random/boot_id); up() { cut -d. -f1 /proc/uptime; }
+combien() { # douze fois la même commande en même temps ; combien réussissent ?
+  rm -f /root/g/reussi; for _ in $(seq 12); do { maison "$@" >/dev/null 2>&1 && echo x >> /root/g/reussi; } & done; wait
+  wc -l < /root/g/reussi; }
+verifie "douze autorisations simultanées, une seule" "$(combien armer)" 1
+read -r _ fin < /run/maison-armee; d=$((fin - $(up))); [ "$d" -le 900 ] && [ "$d" -ge 840 ]; verifie "échéance à 900 s" "$?" 0
+verifie "douze ouvertures simultanées, une seule" "$(combien ouvrir 5)" 1
+verifie "une séance en cours" "$(actif)" active; verifie "aucune autorisation restante" "$([ -e /run/maison-armee ] && echo oui)" ""
+maison fermer; sleep 10
+echo "$b $(up)" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation échue refusée" "$?" 4
+verifie "autorisation échue retirée" "$([ -e /run/maison-armee ] && echo oui)" ""
+echo "autre-demarrage $(($(up) + 500))" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autre démarrage refusé" "$?" 4
+echo "$b" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation illisible refusée" "$?" 4
+verifie "refus sans démarrage" "$(actif)" inactive
+echo "$b $(($(up) + 5))" > /run/maison-armee; maison ouvrir 5 >/dev/null; verifie "autorisation presque échue acceptée" "$?" 0; maison fermer; sleep 10
+mkdir -p /run/systemd/system/agentes-runner.service.d
+printf '[Service]\nExecStartPre=/bin/sleep 6\n' > /run/systemd/system/agentes-runner.service.d/lent.conf # démarrage ralenti exprès
+maison armer; maison ouvrir 5 & sleep 3
+verifie "démarrage en cours" "$(actif)" activating
+maison armer >/dev/null; verifie "pas d'autorisation pendant un démarrage" "$?" 4; wait
+maison fermer; sleep 10; maison armer; maison ouvrir 5 & sleep 3
+maison fermer; wait; sleep 12 # systemd note « failed » un démarrage interrompu : arrêté aussi
+case "$(actif)" in inactive|failed) r=arrêté ;; *) r=$(actif) ;; esac
+verifie "fermer l'emporte sur une ouverture en cours" "$r" arrêté; verifie "et rien ne repart" "$(ia)" 0
+echo "== Ouverture suspendue juste avant le démarrage"
+sed 's/^    systemctl start agentes-runner.service || true$/    kill -STOP $$\n&/' /usr/local/sbin/maison > /root/g/maison-pause; chmod 755 /root/g/maison-pause
+verifie "pause bien insérée" "$(grep -c 'kill -STOP' /root/g/maison-pause)" 1
+rm /run/systemd/system/agentes-runner.service.d/lent.conf; systemctl daemon-reload; sleep 10
+suspendue() { maison armer; /root/g/maison-pause ouvrir 5 & p=$!; sleep 3; verifie "ouverture suspendue" "$(ps -o stat= -p $p | cut -c1)" T; }
+suspendue; kill -CONT $p; wait $p; verifie "sans fermeture, elle aboutit" "$?" 0; maison fermer; sleep 10
+suspendue; maison fermer; kill -CONT $p; wait $p; verifie "après une fermeture, elle est refusée" "$?" 4
+sleep 5; verifie "aucune séance" "$(actif)" inactive; verifie "aucun démarrage en attente" "$(systemctl list-jobs --no-legend | grep -c agentes-runner)" 0
+suspendue; maison fermer; maison armer >/dev/null; verifie "autorisation refusée pendant la suspension" "$?" 5
+echo "$b $(($(up) + 500))" > /run/maison-armee # nouvelle autorisation posée de force
+kill -CONT $p; wait $p; verifie "l'ancienne reste refusée" "$?" 4
+verifie "journal : demandé sans être réalisé" "$(journalctl -t maison -o cat | tail -1)" "démarrage non réalisé"
+systemctl start agentes-runner; verifie "démarrage direct sans permis refusé" "$(actif)" inactive
+systemctl stop maison-coupure.timer; maison ouvrir 5; verifie "la nouvelle demande réussit" "$?" 0; maison fermer
+sleep 10
+maison armer; maison ouvrir 1; fausse_ia; flock /run/maison.verrou sleep 130 & sleep 1
+maison armer >/dev/null; verifie "verrou pris : autorisation refusée" "$?" 5
+sleep 50; verifie "minuterie malgré un verrou bloqué, séance" "$(actif)" inactive; verifie "minuterie malgré un verrou bloqué, processus" "$(ia)" 0
+maison fermer >/dev/null; verifie "fermer signale le verrou bloqué" "$?" 5; wait
 maison armer
 sudo -u maison sudo -n maison ouvrir; sleep 3; verifie "séance ouverte par le pilote" "$(actif)" active
 maison armer >/dev/null; verifie "pas de réarmement en cours de séance" "$?" 4
@@ -66,7 +110,7 @@ fausse_ia; [ "$(ia)" -ge 2 ]; verifie "fausse IA au travail" "$?" 0
 systemctl stop agentes-runner; sleep 3; verifie "service arrêté seul, processus restants" "$(ia)" 0
 maison armer; maison ouvrir 5; fausse_ia; systemctl stop maison-coupure.timer; sleep 3
 verifie "minuterie arrêtée seule, service" "$(actif)" inactive; verifie "minuterie arrêtée seule, processus" "$(ia)" 0
-maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; echo "INFO  service tué : $(actif), processus : $(ia)"; maison fermer
+maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL agentes-runner; sleep 8; verifie "service tué : ne se relance pas" "$(actif | sed s/failed/inactive/)" inactive; verifie "service tué, processus restants" "$(ia)" 0; maison fermer
 maison armer; maison ouvrir 5; fausse_ia
 maison fermer; verifie "arrêt manuel, processus restants" "$(ia)" 0
 maison armer; maison ouvrir 1; fausse_ia; sleep 70
