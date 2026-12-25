@@ -93,6 +93,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - corrigé : un chiffre d'avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse ;
   - la limite : la hausse part du premier chiffre reçu pendant la séance. Ce que coûte la toute première tâche n'y est donc pas compté, mais la fermeture à 95 % tient ;
   - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
+  - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
 
 - **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;

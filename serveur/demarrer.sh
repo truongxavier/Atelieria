@@ -339,12 +339,15 @@ PAS = 20                                     # secondes entre deux relevés
 PLAFOND = 95                                 # décidé par Xavier : 5 points lui restent sur chaque fenêtre
 HAUSSE = {"five_hour": 30, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
 TACHES = 120                                 # tâches au plus par séance ; une tâche peut compter plusieurs appels
+SANS_JAUGE = {"grok", "opencode", "cursor", "devin"}  # leur consommation ne se lit pas dans l'outil : comptés en tâches
+TACHES_SANS_JAUGE = 30                       # tâches au plus par séance pour chacun de ces genres de compte
 ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
 # « faite » : fin de la dernière tâche de la séance avec ce genre de compte, réussie ou non. Une tâche reprise peut garder
 # un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
   'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
   'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage,
+    'taches', (select count(*) from agent_runs r where r.brain = a.kind and (r.created_at >= to_timestamp({debut}) or r.started_at >= to_timestamp({debut}))),
     'faite', (select extract(epoch from max(greatest(r.started_at, r.finished_at))) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
               and r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
 
@@ -357,7 +360,9 @@ def juge(releve, planchers):
         if c["payant"] is not False:
             return f"usage payant activé ({c['genre']})"
         fenetres = (c["usage"] or {}).get("windows") or []
-        if not fenetres and c["faite"] is not None:
+        if c["genre"] in SANS_JAUGE and c["taches"] > TACHES_SANS_JAUGE:
+            return f"plus de {TACHES_SANS_JAUGE} tâches ({c['genre']})"
+        if not fenetres and c["faite"] is not None and c["genre"] not in SANS_JAUGE:
             raise ValueError("une tâche a tourné, aucune consommation")
         # Un chiffre relevé avant la séance peut dater : le compte a pu servir ailleurs depuis. Il vaut pour le plafond,
         # pas comme point de départ de la hausse. Le premier chiffre de la séance en sert, première tâche comprise.

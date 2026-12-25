@@ -100,6 +100,14 @@ class Garde(unittest.TestCase):
         self.assertEqual(self.joue(rate, rate, rate)[1], 3)
         self.assertEqual(self.joue(*[releve(cinq="?")] * 3)[1], 3)
 
+    def test_genre_sans_jauge(self):
+        """Grok ou OpenCode : l'outil ne lit pas leur consommation. La séance tient, avec un plafond de tâches."""
+        def grok(n, payant=False):
+            r = releve(payant=payant); r["comptes"][0] |= {"genre": "grok", "usage": None, "taches": n}; return r
+        self.assertIsNone(self.joue(*[grok(30)] * 5))
+        self.assertIn("30 tâches (grok)", self.joue(grok(31))[0])
+        self.assertIn("payant", self.joue(grok(1, payant=None))[0])
+
     def test_consommation_absente(self):
         for usage in (None, {}, {"windows": []}):
             r = releve(faite=None); r["comptes"][0]["usage"] = usage
