@@ -14,6 +14,9 @@ FLUX = (b': OPENROUTER PROCESSING\n\n', b'data: {"choices":[{"delta":{"content":
         b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"cost":%s}}\n\n', b'data: [DONE]\n\n')
 
 
+OUTILS = [{"type": "function", "function": {"name": n}} for n in ("ask_agent", "use_tool")]
+
+
 class Faux(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -54,7 +57,7 @@ class Membres(unittest.TestCase):
 
     def appelle(self, corps=None, cle=LOCALE, chemin="/v1/chat/completions", methode="POST"):
         c = http.client.HTTPConnection(*self.port, timeout=10)
-        corps = {"model": DEEPSEEK, "messages": [{"role": "user", "content": "motsecret"}]} | (corps or {})
+        corps = {"model": DEEPSEEK, "messages": [{"role": "user", "content": "motsecret"}], "tools": OUTILS} | (corps or {})
         c.request(methode, chemin, json.dumps(corps), {"Authorization": "Bearer " + cle})
         r = c.getresponse()
         rendu = r.status, r.read(), r.headers
@@ -63,7 +66,7 @@ class Membres(unittest.TestCase):
 
     def test_flux_transmis_et_demande_refaite(self):
         s, texte, _ = self.appelle({"provider": {"data_collection": "allow"}, "models": ["payant"], "plugins": [1],
-                                    "max_tokens": 99999, "tools": [{"type": "function"}]})
+                                    "max_tokens": 99999})
         self.assertEqual((s, texte), (200, b"".join(FLUX).replace(b"%s", b"0")))
         cle, recu = self.faux.recus[0]
         self.assertEqual(cle, "Bearer " + CLE)
@@ -71,7 +74,9 @@ class Membres(unittest.TestCase):
         self.assertEqual(recu["provider"], {"allow_fallbacks": True, "data_collection": "deny",
                                             "max_price": dict(prompt=0.15, completion=0.7, request=0, image=0)})
         self.assertEqual(recu["max_tokens"], membres.SORTIE_MAX)
-        self.assertEqual([t["type"] for t in recu["tools"]], ["openrouter:web_search", "openrouter:web_fetch"])
+        self.assertEqual([t["type"] for t in recu["tools"]], ["openrouter:web_search", "openrouter:web_fetch", "function"])
+        self.assertEqual(len(recu["tools"][2]["function"]["parameters"]["properties"]["tool"]["enum"]), 4)
+        self.assertIn("mémoire partagée", recu["messages"][0]["content"])
         self.assertNotIn("motsecret", self.journal.getvalue())
         self.assertNotIn(CLE, self.journal.getvalue())
 
@@ -79,11 +84,33 @@ class Membres(unittest.TestCase):
         self.appelle({"messages": [{"role": "system", "content": "outils du salon"},
                                    {"role": "user", "content": [{"type": "text", "text": "voir [ici](https://a.b1.ts.net/org/x?m=1) et sk-" + "a" * 30},
                                                                 {"type": "image_url", "image_url": {"url": "data:image"}}]},
-                                   {"role": "tool", "content": "résultat"}, {"role": "assistant", "content": None}]})
+                                   {"role": "assistant", "content": None}]})
         m = self.faux.recus[0][1]["messages"]
         self.assertEqual([x["role"] for x in m], ["system", "user"])
         self.assertIn("Tu es DeepSeek", m[0]["content"])
         self.assertEqual(m[1]["content"], "voir [ici]([masqué]) et [masqué]")
+
+    def test_aller_retour_avec_l_agora(self):
+        appel = [{"id": "a", "type": "function", "function": {"name": "use_tool", "arguments": "{}"}}]
+        tour = [{"role": "assistant", "content": None, "tool_calls": appel}, {"role": "tool", "tool_call_id": "a", "content": "lu"}]
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + tour})
+        recu = self.faux.recus[0][1]
+        self.assertEqual([m["role"] for m in recu["messages"]], ["system", "user", "assistant", "tool"])
+        self.assertEqual(recu["messages"][2]["tool_calls"], appel)
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + tour * membres.TOURS})
+        self.assertEqual(len(self.faux.recus[1][1]["tools"]), 2)      # plus d'Agora : il faut conclure
+
+    def test_appel_d_outil_n_est_pas_un_silence(self):
+        self.faux.flux = (b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"a"}]},"finish_reason":"tool_calls"}]}\n\n', FLUX[3])
+        self.assertNotIn("pas réussi", self.appelle()[1].decode())
+
+    def test_demande_interne_du_salon(self):
+        self.appelle({"tools": [], "response_format": {"type": "json_schema"}, "messages": [
+            {"role": "system", "content": [{"type": "text", "text": "Trie."}]}, {"role": "user", "content": "x"}]})
+        recu = self.faux.recus[0][1]
+        self.assertEqual(recu["messages"][0], {"role": "system", "content": "Trie."})
+        self.assertNotIn("tools", recu)
+        self.assertEqual(recu["response_format"], {"type": "json_schema"})
 
     def test_historique_court(self):
         self.appelle({"messages": [{"role": "user", "content": "vieux\n\n" * 5000 + "la demande"}]})
@@ -176,6 +203,11 @@ class Membres(unittest.TestCase):
     def test_liste_des_modeles(self):
         s, texte, _ = self.appelle(methode="GET", chemin="/v1/models")
         self.assertEqual((s, {m["id"] for m in json.loads(texte)["data"]}), (200, set(membres.MODELES)))
+
+    def test_file_et_raison_pour_l_agora(self):
+        self.assertGreaterEqual(membres.Accueil.request_queue_size, 64)
+        champs = membres.outil_agora([{"function": {"name": "use_tool"}}])[0]["function"]["parameters"]["properties"]
+        self.assertEqual(set(champs), {"tool", "arguments"})  # le salon lit « why » dans « arguments »
 
 
 if __name__ == "__main__":

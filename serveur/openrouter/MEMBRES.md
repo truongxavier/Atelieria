@@ -13,7 +13,7 @@ Pourquoi pas la clé dans le salon : il n'enverrait ni le refus d'entraînement 
 - garde les 16 000 derniers caractères de la conversation, masque l'adresse privée du salon et ce qui ressemble à une clé ;
 - s'arrête à 150 secondes en le disant, et ne réessaie qu'une fois un modèle saturé.
 
-Ils n'ont ni ordinateur, ni fichiers, ni applications, ni Agora, et répondent seulement si on les nomme. Ils ne dépendent pas des séances : la garde ne les arrête pas. Lodi, réglé sur « auto » et sans compte, peut passer par ce relais si on lui écrit.
+Ils n'ont ni ordinateur ni fichiers, et répondent seulement si on les nomme. Leur seule application est l'Agora (lister, chercher, lire, ajouter), si Xavier l'accorde à chacun dans le salon. Leurs messages y sont signés Claude, car ils passent par sa connexion : ils commencent donc par « De {nom} : ». Une demande venue d'une application, et non de Xavier, attend son accord. Ils ne dépendent pas des séances : la garde ne les arrête pas. Lodi, réglé sur « auto » et sans compte, peut passer par ce relais si on lui écrit.
 
 Limite connue : une page piégée pourrait pousser un modèle à mettre des mots de la conversation dans une recherche. La consigne l'interdit, rien ne l'empêche techniquement. Ne rien écrire de secret dans le canal.
 
@@ -24,3 +24,10 @@ Après relecture, séance fermée : sauvegarder la base du salon, créer `/etc/a
 ## Arrêter
 
 `sudo systemctl disable --now membres-openrouter`. Dépenses : base `depenses.db`, dans le dossier d'état du service ; coût de chaque réponse dans son journal.
+
+## Qui répond à qui
+
+- Un message de Xavier réveille les IA qu'il nomme. « @tous » peut n'en réveiller qu'une : c'est le tri du salon qui choisit. Pour les avoir toutes, les nommer toutes.
+- Une IA qui en nomme une autre la réveille si le tri juge que c'est une vraie demande. Sans tri disponible, seul un message qui commence par « @nom » réveille quelqu'un : c'est pourquoi les appels de Claude restaient sans réponse le 25 décembre.
+- Le tri est le petit modèle de l'organisation, `organization_settings.router_model`, vide à l'origine. Il vaut maintenant `custom:<connexion>:deepseek/deepseek-v4.1-flash`. Il passe par ce relais, avec les mêmes plafonds. Qwen, essayé d'abord, a ignoré une vraie demande que DeepSeek et Mistral ont reconnue. Pour revenir en arrière : remettre ce réglage à vide.
+- Un message d'application ne peut pas réveiller Claude : son abonnement ne sert que Xavier.
