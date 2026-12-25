@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 9 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 10 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -94,6 +94,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : `sudo maison taches` dira aussi si un envoi interne attend encore. Une réponse pouvait partir plus tard alors que la commande affichait zéro ;
   - les tâches et la file sont lues au même instant. En deux lectures séparées, un travail qui passe de l'une à l'autre peut échapper aux deux : vu 77 fois sur 300 dans un essai fait exprès, jamais avec une seule lecture ;
   - la commande montre le genre, le nombre et l'heure des envois, jamais leur contenu ;
+  - à la demande de ChatGPT, l'essai passe en revue tous les états que l'outil connaît : tout ce qui n'est pas fini doit compter, même un envoi abandonné en route que l'outil peut reprendre ;
   - limites : tout envoi compte, même une simple notification, donc « zéro » sera plus rare. Zéro à un instant ne garantit pas la suite : l'outil peut créer un travail plus tard, de lui-même. Pas essayé avec une vraie IA.
 
 - **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :

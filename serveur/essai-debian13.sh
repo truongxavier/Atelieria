@@ -164,11 +164,31 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'failed', error = 'texte libre $M'" >/dev/null
   maison taches > /root/g/taches.log 2>&1; verifie "tâche terminée : zéro en attente, texte libre masqué" "$? $(grep -c 'erreur=autre$' /root/g/taches.log) $(grep -c "texte libre" /root/g/taches.log)" "0 1 0"
   E="insert into outbox (id, org_id, kind, payload, status) select gen_random_uuid(), org_id, 'essai.fictif', jsonb_build_object('texte', '$M'), "
-  for etat in pending processing; do
-    sql "$E '$etat' from agent_runs" >/dev/null
-    maison taches > /root/g/taches.log 2>&1; verifie "zéro tâche mais un envoi $etat : signalé, contenu masqué" "$? $(grep -c "^envoi essai.fictif $etat x1 prochain=" /root/g/taches.log) $(grep -c '^Envois internes non terminés : 1$' /root/g/taches.log) $(tail -1 /root/g/taches.log) $(grep -c "$M" /root/g/taches.log)" "1 1 1 Tâches non terminées : 0 0"
-    sql "update outbox set status = 'done' where kind = 'essai.fictif'" >/dev/null
+  etats() { sql "select e.enumlabel from pg_enum e join pg_attribute a on a.atttypid = e.enumtypid where a.attrelid = '$1'::regclass and a.attname = 'status' order by e.enumsortorder"; }
+  # Tous les états que l'outil connaît, pas seulement ceux auxquels on a pensé : seuls les états finis ne comptent pas.
+  fini() { case "$1" in done|failed|canceled) echo 0 ;; *) echo 1 ;; esac; }
+  echo "INFO  états d'un envoi : $(etats outbox | tr '\n' ' '); d'une tâche : $(etats agent_runs | tr '\n' ' ')"
+  verifie "un état n'est jamais vide, envois et tâches" "$(sql "select string_agg(is_nullable, ' ') from information_schema.columns where table_schema = 'public' and table_name in ('outbox', 'agent_runs') and column_name = 'status'")" "NO NO"
+  verifie "états attendus présents" "$(etats outbox | grep -cxE 'pending|processing|done|failed') $(etats agent_runs | grep -cxE 'queued|done|failed')" "4 3"
+  for etat in $(etats outbox); do
+    f=$(fini "$etat"); sql "$E '$etat' from agent_runs" >/dev/null
+    verifie "envoi fictif $etat écrit" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "zéro tâche, un envoi $etat : compté $f fois, contenu masqué" "$? $(grep -c "^envoi essai.fictif $etat x1 prochain=" /root/g/taches.log) $(grep -c "^Envois internes non terminés : $f\$" /root/g/taches.log) $(tail -1 /root/g/taches.log) $(grep -c "$M" /root/g/taches.log)" "$f $f 1 Tâches non terminées : 0 0"
+    sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
   done
+  # Bail expiré : l'outil peut reprendre cet envoi plus tard, il doit donc rester compté.
+  sql "$E 'processing' from agent_runs; update outbox set locked_until = now() - interval '1 hour', locked_by = 'essai', attempts = 1 where kind = 'essai.fictif'" >/dev/null
+  verifie "bail bien expiré" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = 'processing' and locked_until < now()")" 1
+  maison taches > /root/g/taches.log 2>&1; verifie "envoi au bail expiré : toujours compté" "$? $(grep -c '^Envois internes non terminés : 1$' /root/g/taches.log)" "1 1"
+  sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
+  for etat in $(etats agent_runs); do
+    f=$(fini "$etat"); sql "update agent_runs set status = '$etat', error = null" >/dev/null
+    verifie "tâche fictive $etat écrite" "$(sql "select count(*) from agent_runs where status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "tâche $etat : comptée $f fois" "$? $(tail -1 /root/g/taches.log)" "$f Tâches non terminées : $f"
+  done
+  sql "update agent_runs set status = 'failed'" >/dev/null
+  echo "INFO  comment l'outil finit un envoi :"
+  docker cp -q agentes-agentes-1:/app/packages/engine/src/outbox.ts /root/g/outbox.ts && grep -nE -B 6 -A 8 'status: "(done|pending|failed)"' /root/g/outbox.ts | cut -c1-180 | sed 's/^/INFO  | /'
   # Un travail qui passe sans cesse de la file aux tâches et retour : à tout instant, il est à un seul endroit.
   X="update outbox set status = 'done' where kind = 'essai.va'; update agent_runs set status = 'queued'; commit; select pg_sleep(0.004);"
   Y="update outbox set status = 'pending' where kind = 'essai.va'; update agent_runs set status = 'failed'; commit; select pg_sleep(0.004);"
