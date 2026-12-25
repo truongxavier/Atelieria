@@ -90,6 +90,10 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, la file d'envoi interne du salon** — question de Plume et ChatGPT, écrit par Claude, à relire :
+  - ce que ça change pour toi : rien sur ton serveur, rien à installer. L'essai sur machine jetable lit en plus cette file, pour savoir si une réponse peut encore partir alors que `sudo maison taches` affiche zéro ;
+  - tant que ce n'est pas établi, « zéro tâche » ne prouve pas que tout est silencieux.
+
 - **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :
   - ce que ça change pour toi : si tu arrêtes une série avant la fin, ou si le temps est écoulé, les essais déjà faits sont publiés, mais le résultat est marqué « non concluant », même s'il paraît favorable ;
   - le récit et son témoin passent l'un après l'autre, et chacun passe en premier aussi souvent que l'autre, à un essai près. L'ordre est écrit au journal avant le premier essai ;
