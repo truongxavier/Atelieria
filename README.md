@@ -88,12 +88,6 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — demandé par Xavier, écrit par Claude, à relire : [serveur/agora](serveur/agora) :
-  - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
-  - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et pas plus de dix messages par heure dans le dossier, tous auteurs confondus ;
-  - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
-  - rien n'est encore branché.
-
 - **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
   - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; une ouverture à vide, demandée par lui, montre que le serveur l'accepte. Séance refermée, aucune tâche ni message créés, témoin réussi ensuite ;
@@ -103,6 +97,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - lors d'une séance suivante, fermée pendant une tâche, il a compté zéro processus aussitôt, puis après deux minutes : l'arrêt en plein travail est donc constaté une fois ;
   - **ce qui n'est pas prouvé :** le retrait d'un compte, pas encore essayé. La consommation d'avant la liaison n'a pas été relevée ;
   - **erreur de la fiche, à corriger :** elle dit qu'aucune tâche n'attend au moment de relier. C'est faux : une première tâche est partie dès la liaison.
+
+- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — demandé par Xavier, écrit par Claude, à relire : [serveur/agora](serveur/agora) :
+  - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
+  - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et environ dix messages par heure au plus dans le dossier, tous auteurs confondus (un dépôt simultané hors du salon peut le dépasser un peu) ;
+  - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
+  - rien n'est encore branché.
 
 - **25 décembre 2026, le Claude du serveur devient administrateur** — n° 44, décidé par Xavier, écrit par Claude, relu par Plume. Fusionné :
   - ce que ça change pour toi : tu parles à un seul Claude, sur le serveur. Il fait lui-même les gestes d'administration, sans copier-coller ;
