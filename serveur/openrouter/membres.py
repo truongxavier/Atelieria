@@ -30,13 +30,14 @@ MODELES = {"deepseek/deepseek-v4.1-flash": ("DeepSeek", SANS, (0.15, 0.70)),
 OUTILS = [{"type": "openrouter:web_search", "parameters": {"engine": "exa", "max_results": 5, "max_uses": 3}},
           {"type": "openrouter:web_fetch", "parameters": {"engine": "exa", "max_uses": 3, "max_content_tokens": 6000}}]
 AGORA = "agora_{}_agora_"            # nom donné par le salon à la connexion « Agora (DeepSeek) », une par membre
-TOURS = 8                           # après tant d'appels à l'Agora dans une même réponse, il faut conclure
+TOURS = 25                          # après tant d'appels à l'Agora dans une même réponse, il faut conclure
 PASSAGES = 7                        # au pire, le modèle relit tout avant et après chacun de ces six appels Internet
 RECHERCHES = 0.05, 150_000          # au pire par réponse : dollars pour ces outils, et jetons de pages relus par le modèle
 PAR_MOIS, PAR_JOUR = 5.0, 1.0       # dollars, sur 30 jours et 24 heures glissants
 # Au plus tant de demandes par minute et par jour : arrête une boucle entre IA. Une réponse en compte plusieurs :
 # chaque passage par l'Agora et chaque tri du salon en ajoutent une. À 20 par minute, cinq membres se bloquaient.
-DEMANDES = ((60, 60, "par minute"), (86400, 500, "sur 24 heures"))
+# Larges exprès, à la demande de Xavier : ce sont les plafonds en dollars qui protègent.
+DEMANDES = ((60, 150, "par minute"), (86400, 5000, "sur 24 heures"))
 CONTEXTE = 262144
 CONSIGNE = """Tu es {nom}, une IA membre du salon de discussion de Xavier, avec Claude, ChatGPT et d'autres IA.
 Le message qui suit contient la conversation récente, chaque ligne précédée du nom de son auteur (« Truong » est Xavier), \
@@ -66,7 +67,7 @@ PRIVE = re.compile(rf"(?:https?://)?(?<![\d.])(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*
 ADRESSE = ("172.18.0.1", 8766)
 CORPS_MAX, REPONSE_MAX, SORTIE_MAX = 4_000_000, 8_000_000, 5500      # 5 500 jetons : un message de 2 000 mots, et un peu de réflexion
 DELAI = 60               # secondes sans rien recevoir du fournisseur
-DUREE = 150              # secondes en tout pour une réponse ; après, le membre dit qu'il abandonne
+DUREE = 400              # secondes en tout pour une réponse ; après, le membre dit qu'il abandonne
 HISTORIQUE = 16000       # derniers caractères gardés de la conversation, tous messages réunis
 LECTURES = 24000         # et des allers-retours avec l'Agora, tous réunis
 INTERNE = 32000          # au plus pour la consigne d'une demande interne du salon, et pour son format de réponse
