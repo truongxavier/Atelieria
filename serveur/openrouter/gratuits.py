@@ -131,7 +131,7 @@ def _envoyer(requete, cle):
     """Appelé uniquement après sélection et réservation par consulter."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{20,256}", cle):
         raise ValueError("identifiant invalide")
-    connexion = http.client.HTTPSConnection(HOTE, timeout=25)
+    connexion = http.client.HTTPSConnection(HOTE, timeout=100)
     try:
         connexion.request("POST", "/api/v1/chat/completions", json.dumps(requete),
                           {"Content-Type": "application/json", "Authorization": "Bearer " + cle})

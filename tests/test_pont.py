@@ -125,6 +125,20 @@ class Pont(unittest.TestCase):
         with self.assertRaises(SystemExit) as e: self.passe()
         self.assertEqual(e.exception.code, 3)
 
+    def test_commande(self):
+        from unittest.mock import patch
+        self.passe()
+        with patch.object(P, "gratuit", return_value="avis") as envoi:
+            self.parle("@openrouter auto autre", qui="autre")
+            self.parle("@openrouter auto sk-" + "z"*24)
+            self.parle("@openrouter auto avis de @plume")
+            self.passe()
+            self.pont = self.neuf()
+            self.passe()
+            envoi.assert_called_once_with("auto avis de @plume", "2026-12-25T15:00:00.000Z")
+            self.assertFalse(self.deposes)
+            self.assertIn(("OpenRouter", "avis"), self.vus())
+
 
 if __name__ == "__main__":
     unittest.main()

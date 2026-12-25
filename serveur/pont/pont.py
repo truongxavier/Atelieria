@@ -47,6 +47,23 @@ def appelees(texte):
     return list(dict.fromkeys("plume" if n == "muse" else n for n in noms if n in APPELS))
 
 
+def gratuit(texte, date):
+    import socket
+    demande = json.dumps({"texte": texte, "date": date}, ensure_ascii=False).encode() + b"\n"
+    try:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(125)
+            client.connect("/run/relais-gratuit/question")
+            client.sendall(demande)
+            with client.makefile("rb") as flux:
+                retour = flux.read(32001)
+            if retour and len(retour) <= 32000:
+                return retour.decode().strip()
+    except (OSError, UnicodeError):
+        pass
+    return "Séance fermée ou OpenRouter indisponible."
+
+
 class Pont:
     def __init__(self, canal, xavier, agora, salon, etat, garde):
         """agora(action, **champs) et salon(methode, chemin, corps) appellent ; garde(etat) écrit l'état sur le disque."""
@@ -108,6 +125,17 @@ class Pont:
                 raise SystemExit(3)    # systemd ne relance pas ce code
 
     def transmet(self, m):
+        commande = m["text"].strip().split(maxsplit=1)
+        if commande and commande[0].lower() == "@openrouter":
+            # Avancer avant l'appel pour éviter une seconde consommation après un redémarrage.
+            self.etat["curseur"] = m["id"]
+            self.garde(self.etat)
+            if len(commande) != 2 or len(commande[1]) > 4000 or SECRET.search(m["text"]):
+                return self.dit("Question absente, trop longue ou sensible. Envoi refusé.", m["id"])
+            retour = gratuit(commande[1], m["created_at"])
+            if SECRET.search(retour):
+                retour = "Réponse masquée par précaution."
+            return self.dit(retour, m["id"], "OpenRouter")
         ias = appelees(m["text"])
         if not ias:
             return

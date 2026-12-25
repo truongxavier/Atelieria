@@ -127,3 +127,20 @@ class Catalogue(unittest.TestCase):
         choix = {"finish_reason": "stop", "message": {"content": "a"*8001}}
         with self.assertRaisesRegex(ValueError, "trop longue"):
             verifier(self.nom, None, {"model": self.nom, "choices": [choix]})
+
+
+class Relais(unittest.TestCase):
+    def test_seance(self):
+        from unittest.mock import patch
+        from serveur.openrouter import relais
+        demande = dict(date="2026-01-01T00:00:00Z", texte="auto Bonjour")
+        with patch.object(relais.gratuits, "catalogue", return_value=[]) as lire, \
+             patch.object(relais.gratuits, "gratuits", return_value=["a/b:free"]), \
+             patch.object(relais.gratuits, "demander", return_value={"texte": "ok"}) as appel, \
+             patch.object(relais.time, "time", return_value=1767225601):
+            self.assertIn("hors séance", relais.traiter(demande, 1767225601, None, None))
+            lire.assert_not_called()
+            self.assertEqual(relais.traiter(dict(demande, texte="liste"), 1767225600, None, None), "a/b:free")
+            appel.assert_not_called()
+            self.assertIn("ok", relais.traiter(demande, 1767225600, None, None))
+            self.assertEqual(appel.call_args.args[:2], ("a/b:free", "Bonjour"))
