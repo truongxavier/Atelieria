@@ -164,14 +164,15 @@ class Pont:
         qui = " et ".join(IAS[i] for i in ias)
         if SECRET.search(m["text"]):
             return self.dit("Pas déposé : ton message semble contenir une clé.", m["id"])
-        if len(m["text"].split()) > MOTS or len(m["text"]) > SIGNES:
-            return self.dit(f"Pas déposé : {MOTS} mots et {SIGNES} caractères au plus.", m["id"])
         # Le nom vient du message : après une coupure, le même message ne se dépose pas deux fois.
         # Le script Google n'accepte que deux signatures ; le texte dit donc qui parle.
         nom = f"{m['created_at'][:10]}-demande-{'-'.join(ias)}-{m['id'].replace('-', '')[-10:]}-claude-salon.md"
         texte = (f"# Pour {qui}\n\nQuestion écrite par Xavier dans le salon, recopiée par le pont (un programme, pas Claude). "
                  f"Réponds ici, dans l'Agora, avec un nom de fichier qui finit par ton nom : le pont la montrera dans le salon.\n\n"
                  f"---\n\n{m['text'].strip()}\n")
+        # Compté comme Google, sur le texte exact du dépôt : un émoji vaut deux. Un refus de Google bloquerait les messages suivants.
+        if len(m["text"].split()) > MOTS or len(texte.encode("utf-16-le")) // 2 > SIGNES:
+            return self.dit(f"Pas déposé : message trop long, {MOTS} mots et {SIGNES} signes au plus (un émoji compte double).", m["id"])
         try:
             self.agora("ajouter", nom=nom, texte=texte)
         except Exception as e:

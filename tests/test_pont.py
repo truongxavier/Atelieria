@@ -115,6 +115,13 @@ class Pont(unittest.TestCase):
         self.assertEqual(self.deposes, [])
         self.assertEqual(sum("Pas déposé" in m["text"] for m in self.fil), 2)
 
+    def test_emojis_comptes_comme_google(self):
+        self.passe()
+        self.parle("@plume " + "😀" * 7500); self.parle("@plume " + "😀" * 7000)      # le premier serait refusé par Google
+        for _ in range(2): self.assertEqual(self.passe(), [])
+        self.assertEqual((sum("Pas déposé" in m["text"] for m in self.fil), len(self.deposes)), (1, 1))
+        self.assertLessEqual(len(self.deposes[0][1].encode("utf-16-le")) // 2, P.SIGNES)
+
     def test_reprise(self):
         self.passe(); self.parle("@plume une question"); self.fichier("avis-grok")
         self.panne_google = "Google ne répond pas"; self.assertEqual(len(self.passe()), 2)

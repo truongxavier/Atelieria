@@ -291,13 +291,27 @@ class Membres(unittest.TestCase):
         self.assertEqual([x["content"] for x in m], ["a" * 6000, "b" * 10000])
         tours = [x for n in range(6) for x in self.aller_retour(n, 'dit "oui"\n' * 900)]
         self.appelle({"messages": [{"role": "user", "content": "q"}] + tours})
-        m = self.faux.recus[1][1]["messages"][2:]
+        self.assertEqual(self.faux.recus[1][1]["messages"][2], {"role": "user", "content": membres.RETIRE})
+        m = self.faux.recus[1][1]["messages"][3:]
         self.assertLessEqual(membres.long(m), membres.LECTURES + 10)
         self.assertEqual([x["role"] for x in m], ["assistant", "tool"] * (len(m) // 2))
         self.assertEqual([x["tool_calls"][0]["id"] for x in m[::2]], [x["tool_call_id"] for x in m[1::2]])
         self.assertEqual(m[-1]["tool_call_id"], "a5")
         self.appelle({"messages": [{"role": "user", "content": "q"}] + tours + [x for n in range(6, membres.TOURS) for x in self.aller_retour(n)]})
         self.assertEqual(len(self.faux.recus[2][1]["tools"]), 2)      # tous les tours reçus comptent, même si tous ne partent pas
+
+    def test_lecture_coupee_ou_retiree_annoncee(self):
+        def lus(n):
+            tours = [x for i in range(n) for x in self.aller_retour(i, 'é"\n' * 4600)]
+            self.appelle({"messages": [{"role": "user", "content": "q"}] + tours})
+            m = self.faux.recus[-1][1]["messages"]
+            return [x["content"] for x in m if x["role"] == "tool"], [x["content"] for x in m].count(membres.RETIRE)
+        self.assertEqual(lus(1)[0][0].count(membres.COUPE), 0)
+        for n, annonces in ((2, 0), (4, 1)):
+            textes, notes = lus(n)
+            self.assertEqual(textes[-1], 'é"\n' * 4600)              # la dernière lecture reste entière
+            self.assertTrue(textes[0].endswith(membres.COUPE))
+            self.assertEqual((len(textes), notes), (2, annonces))
 
     def test_appel_sans_reponse_retire(self):
         a = self.aller_retour(1)
