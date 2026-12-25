@@ -168,11 +168,49 @@ echo "INFO  tâches créées par le salon : $(sql "select status || ' saut=' || 
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker pause agentes-agentes-1 >/dev/null # l'outil ne touche plus à la base : les comptes ci-dessous sont exacts
+  sql "update outbox set status = 'done' where status::text in ('pending', 'processing')" >/dev/null
   avant=$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")
   maison taches > /root/g/taches.log 2>&1; verifie "tâche en attente : comptée" "$? $(grep -c " queued saut=.* début=- fin=- erreur=-$" /root/g/taches.log) $(tail -1 /root/g/taches.log)" "1 1 Tâches non terminées : 1"
   sql "update agent_runs set status = 'failed', error = 'texte libre $M'" >/dev/null
   maison taches > /root/g/taches.log 2>&1; verifie "tâche terminée : zéro en attente, texte libre masqué" "$? $(grep -c 'erreur=autre$' /root/g/taches.log) $(grep -c "texte libre" /root/g/taches.log)" "0 1 0"
-  sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  E="insert into outbox (id, org_id, kind, payload, status) select gen_random_uuid(), org_id, 'essai.fictif', jsonb_build_object('texte', '$M'), "
+  etats() { sql "select e.enumlabel from pg_enum e join pg_attribute a on a.atttypid = e.enumtypid where a.attrelid = '$1'::regclass and a.attname = 'status' order by e.enumsortorder"; }
+  # Tous les états que l'outil connaît, pas seulement ceux auxquels on a pensé : seuls les états finis ne comptent pas.
+  fini() { case "$1" in done|failed|canceled) echo 0 ;; *) echo 1 ;; esac; }
+  echo "INFO  états d'un envoi : $(etats outbox | tr '\n' ' '); d'une tâche : $(etats agent_runs | tr '\n' ' ')"
+  verifie "un état n'est jamais vide, envois et tâches" "$(sql "select string_agg(is_nullable, ' ') from information_schema.columns where table_schema = 'public' and table_name in ('outbox', 'agent_runs') and column_name = 'status'")" "NO NO"
+  verifie "états attendus présents" "$(etats outbox | grep -cxE 'pending|processing|done|failed') $(etats agent_runs | grep -cxE 'queued|done|failed')" "4 3"
+  for etat in $(etats outbox); do
+    f=$(fini "$etat"); sql "$E '$etat' from agent_runs" >/dev/null
+    verifie "envoi fictif $etat écrit" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "zéro tâche, un envoi $etat : compté $f fois, contenu masqué" "$? $(grep -c "^envoi essai.fictif $etat x1 prochain=" /root/g/taches.log) $(grep -c "^Envois internes non terminés : $f\$" /root/g/taches.log) $(tail -1 /root/g/taches.log) $(grep -c "$M" /root/g/taches.log)" "$f $f 1 Tâches non terminées : 0 0"
+    sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
+  done
+  # Bail expiré : l'outil peut reprendre cet envoi plus tard, il doit donc rester compté.
+  sql "$E 'processing' from agent_runs; update outbox set locked_until = now() - interval '1 hour', locked_by = 'essai', attempts = 1 where kind = 'essai.fictif'" >/dev/null
+  verifie "bail bien expiré" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = 'processing' and locked_until < now()")" 1
+  maison taches > /root/g/taches.log 2>&1; verifie "envoi au bail expiré : toujours compté" "$? $(grep -c '^Envois internes non terminés : 1$' /root/g/taches.log)" "1 1"
+  sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
+  for etat in $(etats agent_runs); do
+    f=$(fini "$etat"); sql "update agent_runs set status = '$etat', error = null" >/dev/null
+    verifie "tâche fictive $etat écrite" "$(sql "select count(*) from agent_runs where status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "tâche $etat : comptée $f fois" "$? $(tail -1 /root/g/taches.log)" "$f Tâches non terminées : $f"
+  done
+  sql "update agent_runs set status = 'failed'" >/dev/null
+  echo "INFO  comment l'outil finit un envoi :"
+  docker cp -q agentes-agentes-1:/app/packages/engine/src/outbox.ts /root/g/outbox.ts && grep -nE -B 6 -A 8 'status: "(done|pending|failed)"' /root/g/outbox.ts | cut -c1-180 | sed 's/^/INFO  | /'
+  # Un travail qui passe sans cesse de la file aux tâches et retour : à tout instant, il est à un seul endroit.
+  X="update outbox set status = 'done' where kind = 'essai.va'; update agent_runs set status = 'queued'; commit; select pg_sleep(0.004);"
+  Y="update outbox set status = 'pending' where kind = 'essai.va'; update agent_runs set status = 'failed'; commit; select pg_sleep(0.004);"
+  sql "insert into outbox (id, org_id, kind, payload) select gen_random_uuid(), org_id, 'essai.va', '{}' from agent_runs; update agent_runs set status = 'failed'" >/dev/null
+  { while [ ! -e /root/g/assez ]; do echo "begin; $X begin; $Y"; sleep 0.01; done; } | docker exec -i agentes-postgres-1 psql -q -U agentes -d agentes > /dev/null 2>/root/g/va.log & va=$!
+  sleep 1; : > /root/g/vus; for _ in $(seq 80); do maison taches 2>&1 | grep -oE '^(Envois|Tâches) .*: [0-9]+$' | grep -oE '[0-9]+$' | paste -sd/ >> /root/g/vus; done
+  touch /root/g/assez; wait "$va"
+  echo "INFO  envois/tâches vus pendant le va-et-vient : $(sort /root/g/vus | uniq -c | tr '\n' ';')"
+  verifie "va-et-vient : jamais zéro partout, jamais deux fois" "$(grep -cE '^(0/1|1/0)$' /root/g/vus) $(sort -u /root/g/vus | wc -l) $(wc -c < /root/g/va.log)" "80 2 0"
+  sql "delete from outbox where kind like 'essai.%'; update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker unpause agentes-agentes-1 >/dev/null
   verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant"
   docker stop -t 5 agentes-postgres-1 >/dev/null; maison taches >/dev/null 2>&1; verifie "base arrêtée : illisible, jamais zéro" "$?" 3
   docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu" "$(salon)" 200
