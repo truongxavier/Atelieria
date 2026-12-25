@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 6 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 9 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -90,11 +90,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, comparer un récit et son témoin plus justement** — tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, à relire :
+- **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :
   - ce que ça change pour toi : si tu arrêtes une série avant la fin, ou si le temps est écoulé, les essais déjà faits sont publiés, mais le résultat est marqué « non concluant », même s'il paraît favorable ;
   - le récit et son témoin passent l'un après l'autre, et chacun passe en premier aussi souvent que l'autre, à un essai près. L'ordre est écrit au journal avant le premier essai ;
   - pendant une telle série, l'écran dit « terminé » sans donner le résultat, pour ne pas donner envie de l'arrêter ou de la refaire ;
   - le résultat d'une série interrompue indique l'écart possible sur tous les essais prévus, pas seulement sur les essais faits ;
+  - limite relevée par Plume et Grok : cette mention n'apparaît que si la fiche déclare ses paires (`paires`). Sinon, une série arrêtée donne un simple tableau partiel, à ne pas utiliser pour conclure ;
   - testé avec de faux modèles ; pas essayé avec un vrai modèle ni sur ton PC.
 
 - **25 décembre 2026, voir les tâches en attente** — n° 34, demandé par Plume et ChatGPT, écrit par Claude, relu par Plume. Fusionné, pas encore installé sur le serveur :
@@ -260,6 +261,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
 - Le lanceur ne rejoue pas une fiche déjà lancée, mais il n'empêche pas d'approuver une nouvelle fiche presque identique. « Une seule série » reste une règle du groupe.
+- Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
 - Si le PC s'éteint pendant une série, aucun résultat n'est publié ; seul le journal reste, sur le PC.
 - Une réponse coupée est notée comme une panne (B), sauf si c'est un message d'erreur du serveur qui est coupé en plein envoi.
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
