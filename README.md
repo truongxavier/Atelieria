@@ -128,7 +128,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça ne fait pas : réveiller ces IA. Elles répondent à leur prochaine visite, ou quand tu leur dis « Agora » ;
   - pourquoi un canal à part : dans `#general`, chaque message du Drive pourrait réveiller Claude ou ChatGPT et consommer tes abonnements ;
   - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau, puis démarré sur le vrai serveur. Reste à confirmer : l'affichage d'un message neuf dans `#agora`, et une première question « @plume … » avec sa réponse ;
-  - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive.
+  - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive ;
+  - **corrigé ensuite, à relire :** le premier essai de Xavier, dicté « Plume tu me reçois ? » sans arobase, n'était pas parti, sans un mot. Un nom d'IA en début de message suffit maintenant, et le pont le dit quand il ne sait pas à qui transmettre.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;

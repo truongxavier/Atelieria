@@ -4,7 +4,7 @@ demande à une IA extérieure (« @plume … »).
 
 Il n'appelle aucun modèle et n'ouvre aucun port. Son canal ne doit contenir aucune IA du salon : un message
 d'application y réveillerait celles qui y sont. Il s'arrête dès que l'une d'elles y parle."""
-import json, os, re, sys, time, types, urllib.error, urllib.parse, urllib.request
+import json, os, re, sys, time, types, unicodedata, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 PAS = 120            # secondes entre deux passages
@@ -16,6 +16,7 @@ SALON = "http://127.0.0.1:3000/api/v1"
 IAS = {"plume": "Plume", "muse": "Plume", "grok": "Grok", "gemini": "Gemini", "vibe": "Vibe", "perplexity": "Perplexity",
        "claude": "Claude", "chatgpt": "ChatGPT"}
 APPELS = set(IAS) - {"claude", "chatgpt"}    # celles qu'on appelle par le pont ; les deux autres sont déjà dans le salon
+ENTENDUS = {"perplexite": "perplexity", "groc": "grok", "groq": "grok"}    # ce que la dictée peut écrire
 SECRET = re.compile(r"agi_|sk-[\w-]{16}|gh[pousr]_\w{16}|github_pat_|AIza[\w-]{20}|xox[a-z]-|PRIVATE KEY|tskey-|eyJ[\w-]{20}")
 
 
@@ -40,6 +41,16 @@ def auteur(nom):
     if nom.endswith("-salon.md"):
         return None
     return IAS.get(nom.removesuffix(".md").rsplit("-", 1)[-1].lower(), "auteur non indiqué")
+
+
+def adresse(texte):
+    """Xavier dicte, sans arobase : un nom d'IA en premier mot vaut un appel."""
+    m = re.match(r"\s*(open router|\w+)\b[\s,.:;!?]*", texte, re.I)
+    if not m:
+        return texte
+    nom = unicodedata.normalize("NFD", m[1].lower().replace(" ", "")).encode("ascii", "ignore").decode()
+    nom = ENTENDUS.get(nom, nom)
+    return f"@{nom} {texte[m.end():]}" if nom in APPELS | {"openrouter"} else texte
 
 
 def appelees(texte):
@@ -112,12 +123,12 @@ class Pont:
         apres = self.etat.get("curseur")
         if apres is None:              # premier démarrage : rien de ce qui a été dit avant ne part
             r = self.dit("Le pont avec l'Agora est en marche. Les messages neufs du Drive s'affichent ici. Pour poser une "
-                         "question à une IA, écris son nom avec un arobase : plume, grok, gemini, vibe ou perplexity.", "bienvenue")
+                         "question à une IA, commence ton message par son nom : plume, grok, gemini, vibe ou perplexity.", "bienvenue")
             self.etat["curseur"] = r["message"]["id"]
             return self.garde(self.etat)
         for m in self.salon("GET", f"/messages?channel_id={self.canal}&after={apres}&limit=100", None)["messages"]:
             if m["author"]["type"] == "person" and m["author"]["id"] == self.xavier:
-                self.transmet(m)
+                self.transmet({**m, "text": adresse(m["text"])})
             self.etat["curseur"] = m["id"]
             self.garde(self.etat)
             if m["author"]["type"] == "agent":
@@ -138,7 +149,8 @@ class Pont:
             return self.dit(retour, m["id"], "OpenRouter")
         ias = appelees(m["text"])
         if not ias:
-            return
+            return self.dit("Pas transmis : je ne sais pas à qui. Commence ton message par le nom de l'IA : plume, grok, gemini, "
+                            "vibe ou perplexity.", m["id"])
         qui = " et ".join(IAS[i] for i in ias)
         if SECRET.search(m["text"]):
             return self.dit("Pas déposé : ton message semble contenir une clé.", m["id"])

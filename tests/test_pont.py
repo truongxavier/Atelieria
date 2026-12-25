@@ -87,6 +87,15 @@ class Pont(unittest.TestCase):
         self.assertIn("demande-plume-grok", nom); self.assertIn("que pensez-vous du plan", texte); self.assertIn("pas Claude", texte)
         self.assertIsNone(P.auteur(nom))            # la demande ne revient pas dans le salon
 
+    def test_dictee(self):
+        for dit, compris in (("Plume tu me reçois ?", "@plume tu me reçois ?"), ("Grok, ton avis", "@grok ton avis"),
+                             ("Perplexité : cherche", "@perplexity cherche"), ("Open Router bonjour", "@openrouter bonjour"),
+                             ("@plume bonjour", "@plume bonjour"), ("Plumes et encre", "Plumes et encre"), ("", "")):
+            self.assertEqual(P.adresse(dit), compris)
+        self.passe(); self.parle("Plume tu me reçois ?"); self.parle("Bonjour à tous"); self.passe(); self.passe()
+        self.assertEqual(len(self.deposes), 1); self.assertIn("tu me reçois ?", self.deposes[0][1])
+        self.assertEqual(sum("je ne sais pas à qui" in m["text"] for m in self.fil), 1)
+
     def test_seul_xavier_depose(self):
         self.passe(); self.parle("@plume bonjour", "person", "inconnu"); self.passe()
         self.assertEqual(self.deposes, [])
