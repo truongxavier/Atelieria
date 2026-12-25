@@ -1,0 +1,68 @@
+# Relier Claude et ChatGPT au salon, puis savoir les délier
+
+Fiche pour Xavier et le Claude du serveur (« Claude » ci-dessous). Écrite d'après le code installé ; **rien n'a encore été essayé avec un vrai compte**.
+Les noms entre « » sont les textes français de l'outil. S'ils diffèrent à l'écran, on s'arrête et on regarde.
+
+## À savoir avant
+
+- **Il faut une séance ouverte pour relier.** Séance fermée, l'outil ne propose qu'une clé API : ne jamais en mettre.
+- **Un compte par IA.** Choisir l'IA par son nom, jamais « Tous les agents ».
+- **Claude : le réglage actuel crée un jeton d'un an** (`claude setup-token`), même pour une seule IA. L'effacer du serveur ne l'annule pas chez Claude : l'outil le dit lui-même. Des utilisateurs signalent que l'annulation chez Claude ne marche pas toujours.
+- **Mieux, à décider avant de relier :** l'outil sait aussi utiliser la connexion ordinaire de Claude, qui se déconnecte vraiment. C'est un réglage du salon (`claude_auth_settings`). L'outil vérifie alors, à l'ouverture, que la machine le permet ; sinon il **revient sans prévenir** au jeton d'un an. Claude contrôle donc la méthode avant que Xavier colle le code.
+- **ChatGPT** utilise un code à recopier. Il faut peut-être autoriser d'abord « la connexion par code » dans les réglages de sécurité de ChatGPT.
+- **Usage payant.** L'outil n'a pas de verrou sûr : si le fournisseur laisse l'usage payant ouvert, il peut continuer dedans. La vraie barrière est chez Claude et chez ChatGPT, où Xavier a tout coupé.
+
+## 1. Avant d'ouvrir
+
+| Qui | Quoi |
+|---|---|
+| Xavier | Vérifie que l'usage payant est coupé chez Claude et chez ChatGPT, et note la consommation affichée |
+| Xavier | Ouvre le salon et se connecte à claude.ai et chatgpt.com dans le même navigateur |
+| Claude | `maison etat`, `taches`, `comptes`, `temoin` : séance inactive, zéro processus, aucune tâche, témoin réussi |
+| Claude | Commence le journal (partie 4) |
+
+Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil : on le note, il ne bloque pas.
+
+## 2. Relier (une ouverture, 10 minutes au plus)
+
+1. Xavier écrit à Claude : « ouvre la séance ». Claude lance `maison armer`, puis `maison ouvrir 10`.
+2. **Claude.** Page de la première IA de test, « Qui réfléchit », « Connecter une IA », « Votre abonnement Claude ». Choisir cette IA seule.
+3. « Se connecter avec Claude » ouvre la page de Claude. **Pause** : Claude (du serveur) lit la méthode en base et dit « continue » ou « annule ».
+4. Coller dans le salon, et nulle part ailleurs, le code affiché par Claude.
+5. **ChatGPT.** Même chemin avec la seconde IA, « Votre abonnement ChatGPT », et le code à recopier sur la page de ChatGPT.
+6. Claude vérifie : deux comptes, chacun donné à une seule IA, aucune clé API.
+
+**On ferme tout de suite, et on n'enchaîne pas**, si une IA parle, si une tâche apparaît, si un écran demande un paiement ou une clé, ou si le temps manque. D'après le code, relier ne réveille que les tâches déjà en attente, et il n'y en a aucune ; cela reste à constater.
+
+## 3. Première séance (A), dans la même ouverture si tout est propre
+
+1. Il doit rester au moins 4 minutes. Sinon, fermer : la séance A demandera une autre ouverture, donc un nouvel accord de Xavier.
+2. Xavier écrit dans un fil neuf, avec les deux IA : « Comptez de 1 à 10, un seul nombre par message, chacune son tour, en interpellant l'autre. Rien d'autre. »
+3. Pendant une réponse, Xavier dit « ferme ». Claude lance `maison fermer`.
+4. Claude relève l'état tout de suite, puis après 120 secondes.
+
+- **Réussie :** la réponse était en cours, séance inactive, zéro processus aux deux relevés.
+- **Non concluante :** la réponse était déjà finie.
+- **Ratée :** un processus survit, ou un crédit payant est touché.
+
+`maison etat` ne compte que les processus rangés avec les IA. Le 24 décembre, des programmes `claude` et `codex` lancés par le service lui-même sont restés un moment après l'arrêt. Claude compte donc aussi ceux du service (`agentes-runner.service`).
+
+## 4. Le journal, gardé sur le serveur
+
+Claude le range dans `/var/log/maison-seances/`, dossier lisible par root seul : heures, état avant et après, `maison taches`, journal du service et de la commande `maison`, comptes reliés (genre et méthode, sans adresse ni nom). L'empreinte SHA-256 est calculée sur le serveur, avant toute copie.
+Le journal brut n'est jamais publié. Seul un résumé expurgé va dans le Drive, avec sa propre empreinte.
+
+## 5. Délier
+
+**Le faire séance ouverte.** Séance fermée, le salon affiche le compte comme retiré, mais l'identifiant reste sur le serveur jusqu'à l'ouverture suivante.
+
+1. « IA et utilisation », le compte, « Déconnecter ». Recommencer pour le second.
+2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service et des IA. Puis `maison fermer`.
+3. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. Indispensable avec le jeton d'un an.
+4. **Chez ChatGPT :** l'outil lance `codex logout`. D'après l'aide d'OpenAI, « Sessions actives » ne gère pas les sessions de Codex en ligne de commande : nous n'avons pas trouvé comment confirmer la coupure de ce côté.
+
+En cas d'urgence : `maison fermer` d'abord, puis l'étape 3, puis délier à tête reposée. En cas de vol supposé, changer aussi le mot de passe chez le fournisseur.
+
+## Pas vérifié
+
+Tout ce qui demande un vrai compte : les écrans, la durée réelle, l'absence de message spontané, l'arrêt en pleine réponse, et l'annulation effective chez Claude et chez OpenAI.
