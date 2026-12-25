@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 1 h 40, par Claude.*
+*Mis à jour le 25 décembre 2026 à 2 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé et à jour** (version de la n° 27), séance fermée, aucun compte d'IA dans le salon. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Chaque séance doit être autorisée par l'administrateur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé et à jour** (version de la n° 29), séance fermée, aucun compte d'IA dans le salon. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Chaque séance doit être autorisée par l'administrateur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,16 +83,22 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. Il reste à installer la dernière version (n° 28 et n° 29, fusionnées), avec la ligne que Claude te donne, puis à préparer ensemble une séance courte.
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. La dernière version (n° 29) est installée. Il reste à préparer ensemble une séance courte, que tu pourras arrêter toi-même.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **25 décembre 2026, dernière version installée sur le vrai serveur** — ligne lancée par Xavier, version de la n° 29 (qui contient la n° 28), relue par Plume :
+  - ce que ça change pour toi : les IA n'ont plus accès à la virtualisation du serveur, ni aux réglages du salon ;
+  - affiché : salon laissé tel quel, aucun compte d'IA dans les réglages du service, `Témoin réussi`, séance inactive, zéro processus d'IA, salon qui répond ;
+  - aucune séance ouverte, aucun compte connecté ;
+  - reste avant une vraie IA : préparer l'essai (deux IA au plus, durée courte, arrêt à la main), puis y observer l'arrêt d'une vraie chaîne de réponses.
 
 - **25 décembre 2026, séparation vérifiée sur le vrai serveur** — commandes lancées par Xavier, version de la n° 27 :
   - mise à jour faite, accès par Tailscale conservé ;
   - `essai-temoin` réussi : deux IA de test, sans compte ; aucune n'entre dans le dossier de l'autre ni dans celui du pilote ;
   - limite : cela porte sur les dossiers, pas sur la base du salon ni le réseau ;
-  - avant de connecter une vraie IA : installer la n° 28 (deux secrets internes bornés) et la n° 29, fusionnées et relues par Plume, pas encore installées. La n° 29 réserve à l'administrateur tous les accès à la virtualisation du serveur, complétés après relecture de Plume ; le témoin vérifie aussi qu'aucune IA n'y accède ni ne lit les réglages du salon. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
+  - ajoutées depuis : la n° 28 (deux secrets internes bornés) et la n° 29, installées, voir ci-dessus. La n° 29 réserve à l'administrateur tous les accès à la virtualisation du serveur, complétés après relecture de Plume ; le témoin vérifie aussi qu'aucune IA n'y accède ni ne lit les réglages du salon. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
 
 - **24 décembre 2026, comptes fournis par les réglages du service** — n° 27, demandé par Plume, ChatGPT et Grok, écrit par Claude, relu par Plume, installé le 25 décembre :
   - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;
