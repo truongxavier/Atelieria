@@ -83,7 +83,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. La réserve de 5 points n'est **pas encore en place** : elle est attendue dans la n° 47. D'ici là, rien ne ferme la séance à 95 % ; seule la durée de 10 minutes la borne.
+2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. La réserve de 5 points n'est **pas encore en place** : elle est attendue dans la n° 47. D'ici là, rien ne ferme la séance à 95 % ; seules la durée de 10 minutes et une fermeture à la main la bornent.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -92,7 +92,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
   - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; une ouverture à vide, demandée par lui, montre que le serveur l'accepte. Séance refermée, aucune tâche ni message créés, témoin réussi ensuite ;
   - ajouté après relecture de Plume, Grok et ChatGPT : méthode relue après la liaison, contrôle « connecté » puis « non connecté » pour prouver le retrait, verdict séparé par fournisseur, consommation relevée après ;
-  - la première déliaison demandera une autre ouverture, avec un nouvel accord de ta part ;
+  - la première déliaison demandera une autre ouverture, avec un nouvel accord de ta part, avant tout usage ordinaire ;
   - **suite, le même jour :** Xavier a relié les deux comptes et les deux IA ont discuté. À l'échéance, le Claude du serveur a compté zéro processus d'IA, puis encore zéro deux minutes après ;
   - lors d'une séance suivante, fermée pendant une tâche, il a compté zéro processus aussitôt, puis après deux minutes : l'arrêt en plein travail est donc constaté une fois ;
   - **ce qui n'est pas prouvé :** le retrait d'un compte, pas encore essayé. La consommation d'avant la liaison n'a pas été relevée ;
