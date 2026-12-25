@@ -80,6 +80,27 @@ class Garde(unittest.TestCase):
         self.assertEqual(self.joue(*suite(5, 11))[1], 3)
         self.assertIsNone(self.joue(*suite(5, 10)))
 
+    def test_chiffre_d_avant_la_seance(self):
+        """Constaté le 25 décembre : 15 % relevés trois heures avant, 58 % au premier chiffre de la séance."""
+        def pris(quand, **k):
+            r = releve(**k); r["comptes"][0]["usage"]["at"] = date(quand); return r
+        avant, neuf = pris(T - 10800, cinq=15), pris(T - 5, cinq=58)
+        self.assertIsNone(self.joue(avant, neuf, pris(T, cinq=88)))
+        self.assertEqual(self.joue(avant, neuf, pris(T, cinq=89))[1], 3)
+        self.assertIn("95 %", self.joue(pris(T - 10800, cinq=95))[0])
+        # Relevé juste avant l'ouverture (la séance commence à T - 600) : la première tâche compte dans la hausse.
+        self.assertEqual(self.joue(pris(T - 1200, cinq=15), neuf)[1], 2)
+        self.assertIsNone(self.joue(pris(T - 1201, cinq=15), neuf))
+
+    def test_date_de_releve_illisible(self):
+        for faux in ("?", 5):
+            def mal(**k):
+                r = releve(**k); r["comptes"][0]["usage"]["at"] = faux; return r
+            self.assertEqual(self.joue(mal(semaine=95)), ("séance fermée par la garde : 95 % atteints (codex, seven_day)", 1))
+            self.assertEqual(self.joue(*[mal()] * 5)[1], 3)
+            deux = mal(); deux["comptes"].append(releve(cinq=95)["comptes"][0] | {"id": "y"})
+            self.assertEqual(self.joue(deux)[1], 1)   # le plafond d'un autre compte se voit aussi
+
     def test_usage_payant_et_boucle(self):
         self.assertIn("payant", self.joue(releve(payant=True))[0])
         self.assertIsNone(self.joue(releve(taches=120)))
@@ -90,6 +111,14 @@ class Garde(unittest.TestCase):
         self.assertIsNone(self.joue(rate, rate, releve(), rate, rate, releve()))
         self.assertEqual(self.joue(rate, rate, rate)[1], 3)
         self.assertEqual(self.joue(*[releve(cinq="?")] * 3)[1], 3)
+
+    def test_genre_sans_jauge(self):
+        """Grok ou OpenCode : l'outil ne lit pas leur consommation. La séance tient, avec un plafond de tâches."""
+        def grok(n, payant=False):
+            r = releve(payant=payant); r["comptes"][0] |= {"genre": "grok", "usage": None, "taches": n}; return r
+        self.assertIsNone(self.joue(*[grok(30)] * 5))
+        self.assertIn("30 tâches (grok)", self.joue(grok(31))[0])
+        self.assertIn("payant", self.joue(grok(1, payant=None))[0])
 
     def test_consommation_absente(self):
         for usage in (None, {}, {"windows": []}):

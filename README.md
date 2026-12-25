@@ -88,6 +88,14 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, une fausse alerte de la garde** — écrit par Claude après la première séance longue, à relire :
+  - ce qui s'est passé : ouverte pour 30 minutes, la séance s'est fermée au bout d'une demi-minute. La garde comparait à un chiffre de ChatGPT relevé trois heures plus tôt (15 %) ; le premier chiffre neuf disait 58 %. Le compte avait sans doute servi ailleurs entre-temps. Les deux réponses en cours ont été annulées ;
+  - corrigé : un chiffre relevé plus de dix minutes avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse. Un chiffre plus récent reste le point de départ, première tâche comprise (remarque de Plume) ;
+  - corrigé aussi : une date de relevé illisible ne cache plus une limite de 95 % atteinte (remarque de ChatGPT) ;
+  - la limite : après un chiffre trop vieux, la hausse part du premier chiffre reçu pendant la séance. Ce que coûte la toute première tâche n'y est alors pas compté, mais la fermeture à 95 % tient ;
+  - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
+  - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
+
 - **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
   - elle garde 5 points pour toi : à 95 % sur les 5 heures ou sur la semaine, chez Claude ou ChatGPT, elle refuse d'ouvrir ou se ferme. Elle se ferme aussi après une hausse de plus de 30 points sur 5 heures ou 10 points sur la semaine, si l'usage payant est activé dans le salon, après 120 tâches, ou si la consommation devient illisible ;
