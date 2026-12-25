@@ -85,18 +85,19 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
 2. Le serveur est installé et la séparation entre les IA y est vérifiée, merci. Tu as coupé les crédits payants chez Claude et chez ChatGPT, et accepté d'ouvrir le salon pour relier ces deux comptes. Tu as aussi installé la version de la n° 40. **Un seul geste à venir :** une ouverture en ta présence, de 10 minutes au plus : relier Claude, puis ChatGPT, puis faire la première séance. Si une IA parle pendant que tu relies les comptes, ferme tout de suite et n'enchaîne pas.
 
-   **Ne relie encore aucun compte.** [La fiche pas à pas](serveur/LIAISON.md) est écrite et attend une relecture. Tu as accepté la connexion ordinaire de Claude, plutôt qu'un jeton valable un an et difficile à annuler : le réglage est posé, et le serveur l'accepte.
+   **Ne relie aucun compte avant cette ouverture.** [La fiche pas à pas](serveur/LIAISON.md) est écrite, relue et fusionnée (n° 45). Tu la suivras avec le Claude du serveur, le jour où tu lui demanderas l'ouverture. Tu as accepté la connexion ordinaire de Claude, plutôt qu'un jeton valable un an et difficile à annuler : le réglage est posé, et le serveur l'accepte.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
-- **25 décembre 2026, relier et délier un compte, la fiche** — demandée par Plume et Xavier, écrite par Claude, à relire : [serveur/LIAISON.md](serveur/LIAISON.md) :
+- **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
   - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; une ouverture à vide, demandée par lui, montre que le serveur l'accepte. Séance refermée, aucune tâche ni message créés, témoin réussi ensuite ;
   - ajouté après relecture de Plume, Grok et ChatGPT : méthode relue après la liaison, contrôle « connecté » puis « non connecté » pour prouver le retrait, verdict séparé par fournisseur, consommation relevée après ;
+  - la première déliaison demandera une autre ouverture, avec un nouvel accord de ta part, avant tout usage ordinaire ;
   - rien n'a été essayé avec un vrai compte.
 
-- **25 décembre 2026, le Claude du serveur devient administrateur** — décidé par Xavier, écrit par Claude, à relire :
+- **25 décembre 2026, le Claude du serveur devient administrateur** — n° 44, décidé par Xavier, écrit par Claude, relu par Plume. Fusionné :
   - ce que ça change pour toi : tu parles à un seul Claude, sur le serveur. Il fait lui-même les gestes d'administration, sans copier-coller ;
   - ce que ça retire : `sudo maison armer` n'est plus une barrière contre lui, puisqu'il peut la lancer. Les entrées plus anciennes de ce journal qui le disent non administrateur ne valent plus. Restent la durée de 10 minutes au plus, la coupure et le témoin, mais il pourrait techniquement les modifier : c'est maintenant une question de confiance et de règles ;
   - ses règles, fixées par Xavier : aucune séance sans demande directe de Xavier ; accord de Xavier avant toute dépense, suppression de données, ouverture vers Internet ou action sur son PC ; Xavier relie lui-même les comptes ;
