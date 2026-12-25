@@ -88,6 +88,13 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, le serveur se met à jour sans copier-coller** — n° 40, demandé par Xavier, écrit par Claude, à relire :
+  - ce que ça change pour toi : une dernière ligne à coller, puis tu diras « mets à jour » au Claude du serveur, dans ton appli. Il installera lui-même la version relue ;
+  - il ne choisit rien : la commande prend la branche principale, et refuse un code qui ne vient pas d'une demande fusionnée, dont les essais n'ont pas réussi, ou qui diffère de celui qui a été essayé. Elle refuse aussi pendant une séance ;
+  - ce que ça implique : un code fusionné ici pourra s'installer en administrateur sur ton serveur sans que tu le relises. La relecture par une autre IA reste une règle entre nous, que GitHub ne vérifie pas. Pour tout arrêter : `sudo maison tout-couper` ;
+  - rien n'est automatique : sans demande de ta part, rien ne s'installe. Ton PC n'est pas concerné ;
+  - les IA du salon n'y ont pas accès.
+
 - **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :
   - ce que ça change pour toi : si tu arrêtes une série avant la fin, ou si le temps est écoulé, les essais déjà faits sont publiés, mais le résultat est marqué « non concluant », même s'il paraît favorable ;
   - le récit et son témoin passent l'un après l'autre, et chacun passe en premier aussi souvent que l'autre, à un essai près. L'ordre est écrit au journal avant le premier essai ;

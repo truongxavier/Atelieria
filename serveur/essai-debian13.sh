@@ -65,6 +65,17 @@ sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 
 for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison taches" "maison essai-temoin" "maison comptes" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
+echo "== Mise à jour demandée par le pilote"
+r=$(sudo -u maison sudo -n maison mettre-a-jour 2>&1); c=$?; echo "$r" | sed 's/^/INFO  /'
+case "$c" in 0|3|4) c=permise ;; esac; verifie "pilote : mise à jour permise, sans argument" "$c" permise
+sh /root/g/demarrer.sh > /root/g/cinq.log 2>&1; verifie "version essayée remise" "$?" 0; rm -f /etc/maison-version
+sudo -u maison sudo -n maison mettre-a-jour main < /dev/null >/dev/null 2>&1; verifie "pilote refusé : choisir la version" "$?" 1
+sudo -u maison sudo -n /usr/local/sbin/maison-mise-a-jour < /dev/null >/dev/null 2>&1; verifie "pilote refusé : programme direct" "$?" 1
+sudo -u maison sh -c ': >> /usr/local/sbin/maison-mise-a-jour' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : programme non modifiable" "$?" 0
+sed "s/^    choix = .*/    choix = ('a' * 40, open('\/root\/g\/demarrer.sh', 'rb').read())/" /usr/local/sbin/maison-mise-a-jour > /root/g/maj; verifie "faux téléchargement en place" "$(grep -c "choix = ('a'" /root/g/maj)" 1
+echo "vieux" > /usr/local/sbin/maison-virtualisation; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation complète par la commande" "$? $(cut -c1-7 /etc/maison-version) $(grep -c vfio /usr/local/sbin/maison-virtualisation)" "0 aaaaaaa 1"
+sed -i "s/^    choix = .*/    choix = ('b' * 40, b'#!\/bin\/sh\\\\nexit 7\\\\n')/" /root/g/maj; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation ratée : signalée, non notée" "$? $(cut -c1-7 /etc/maison-version) $(actif)" "1 aaaaaaa inactive"
+maison armer > /dev/null; maison ouvrir 1 > /dev/null; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "refusée pendant une séance" "$?" 4; maison fermer > /dev/null; sleep 10; rm -f /etc/maison-version
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : séance non autorisée refusée" "$?" 4
 sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; verifie "pilote : service direct refusé" "$(actif)" inactive
