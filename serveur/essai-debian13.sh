@@ -153,21 +153,33 @@ echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http
 echo "INFO  règle de l'outil quand la limite de réponses est atteinte :"
 docker exec agentes-agentes-1 sh -c "grep -rhE -A 22 'function hopLimitReached' /app/packages --include=*.ts | head -40; grep -rhE -A 25 'function recordOperatorEvent' /app/packages --include=*.ts | head -40" | sed 's/^/INFO  | /'
 echo "INFO  tables d'événements du salon : $(sql "select table_name || '(' || string_agg(column_name, ',' order by ordinal_position) || ')' from information_schema.columns where table_schema = 'public' and table_name like '%event%' group by table_name" | tr '\n' ' ')"
-echo "INFO  file interne, colonnes : $(sql "select string_agg(column_name || ' ' || data_type, ', ' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'outbox'")"
-echo "INFO  file interne, contenu sans texte : $(sql "select kind || ' x' || count(*) from outbox group by kind order by kind" | tr '\n' ';')"
-echo "INFO  code de l'outil autour de la file interne :"
-docker exec agentes-agentes-1 sh -c "cd /app/packages; grep -rlE 'outbox' . --include=*.ts --exclude-dir=node_modules | grep -v test | head -60; echo ---; grep -rnE '(availableAt|runAt|run_at|available_at|notBefore|delayMs|delaySeconds)' . --include=*.ts --exclude-dir=node_modules | grep -v test | cut -c1-220 | head -70; echo ---; grep -rnE 'insert\\((schema\\.)?(agentRuns|outbox)\\)|enqueue[A-Za-z]*\\(' . --include=*.ts --exclude-dir=node_modules | grep -v test | cut -c1-220 | head -90" | sed 's/^/INFO  | /'
-echo "INFO  passage de la file interne aux tâches, avec les transactions :"
-docker exec agentes-agentes-1 sh -c "cd /app/packages; for f in \$(grep -rlE '\\boutbox\\b' . --include=*.ts --exclude-dir=node_modules | grep -vE 'test|migrat'); do echo \"--- \$f\"; grep -nE -B 3 -A 14 '(insert|update|delete|from)\\((schema\\.|t\\.)?outbox\\)|skip locked|SKIP LOCKED' \$f | cut -c1-180 | head -110; grep -nE 'transaction\\(' \$f | head -20; done" | sed 's/^/INFO  | /'
 echo "INFO  tâches créées par le salon : $(sql "select status || ' saut=' || hop || ' tours=' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker pause agentes-agentes-1 >/dev/null # l'outil ne touche plus à la base : les comptes ci-dessous sont exacts
+  sql "update outbox set status = 'done' where status::text in ('pending', 'processing')" >/dev/null
   avant=$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")
   maison taches > /root/g/taches.log 2>&1; verifie "tâche en attente : comptée" "$? $(grep -c " queued saut=.* début=- fin=- erreur=-$" /root/g/taches.log) $(tail -1 /root/g/taches.log)" "1 1 Tâches non terminées : 1"
   sql "update agent_runs set status = 'failed', error = 'texte libre $M'" >/dev/null
   maison taches > /root/g/taches.log 2>&1; verifie "tâche terminée : zéro en attente, texte libre masqué" "$? $(grep -c 'erreur=autre$' /root/g/taches.log) $(grep -c "texte libre" /root/g/taches.log)" "0 1 0"
-  sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  E="insert into outbox (id, org_id, kind, payload, status) select gen_random_uuid(), org_id, 'essai.fictif', jsonb_build_object('texte', '$M'), "
+  for etat in pending processing; do
+    sql "$E '$etat' from agent_runs" >/dev/null
+    maison taches > /root/g/taches.log 2>&1; verifie "zéro tâche mais un envoi $etat : signalé, contenu masqué" "$? $(grep -c "^envoi essai.fictif $etat x1 prochain=" /root/g/taches.log) $(grep -c '^Envois internes non terminés : 1$' /root/g/taches.log) $(tail -1 /root/g/taches.log) $(grep -c "$M" /root/g/taches.log)" "1 1 1 Tâches non terminées : 0 0"
+    sql "update outbox set status = 'done' where kind = 'essai.fictif'" >/dev/null
+  done
+  # Un travail qui passe sans cesse de la file aux tâches et retour : à tout instant, il est à un seul endroit.
+  X="update outbox set status = 'done' where kind = 'essai.va'; update agent_runs set status = 'queued'; commit; select pg_sleep(0.004);"
+  Y="update outbox set status = 'pending' where kind = 'essai.va'; update agent_runs set status = 'failed'; commit; select pg_sleep(0.004);"
+  sql "insert into outbox (id, org_id, kind, payload) select gen_random_uuid(), org_id, 'essai.va', '{}' from agent_runs; update agent_runs set status = 'failed'" >/dev/null
+  { while [ ! -e /root/g/assez ]; do echo "begin; $X begin; $Y"; sleep 0.01; done; } | docker exec -i agentes-postgres-1 psql -q -U agentes -d agentes > /dev/null 2>/root/g/va.log & va=$!
+  sleep 1; : > /root/g/vus; for _ in $(seq 80); do maison taches 2>&1 | grep -oE '^(Envois|Tâches) .*: [0-9]+$' | grep -oE '[0-9]+$' | paste -sd/ >> /root/g/vus; done
+  touch /root/g/assez; wait "$va"
+  echo "INFO  envois/tâches vus pendant le va-et-vient : $(sort /root/g/vus | uniq -c | tr '\n' ';')"
+  verifie "va-et-vient : jamais zéro partout, jamais deux fois" "$(grep -cE '^(0/1|1/0)$' /root/g/vus) $(sort -u /root/g/vus | wc -l) $(wc -c < /root/g/va.log)" "80 2 0"
+  sql "delete from outbox where kind like 'essai.%'; update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker unpause agentes-agentes-1 >/dev/null
   verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant"
   docker stop -t 5 agentes-postgres-1 >/dev/null; maison taches >/dev/null 2>&1; verifie "base arrêtée : illisible, jamais zéro" "$?" 3
   docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu" "$(salon)" 200

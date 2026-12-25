@@ -90,9 +90,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, la file d'envoi interne du salon** — question de Plume et ChatGPT, écrit par Claude, à relire :
-  - ce que ça change pour toi : rien sur ton serveur, rien à installer. L'essai sur machine jetable lit en plus cette file, pour savoir si une réponse peut encore partir alors que `sudo maison taches` affiche zéro ;
-  - tant que ce n'est pas établi, « zéro tâche » ne prouve pas que tout est silencieux.
+- **25 décembre 2026, la file d'envoi interne du salon** — n° 37, question de Plume et ChatGPT, écrit par Claude, à relire, pas encore fusionné :
+  - ce que ça change pour toi : `sudo maison taches` dira aussi si un envoi interne attend encore. Une réponse pouvait partir plus tard alors que la commande affichait zéro ;
+  - les tâches et la file sont lues au même instant. En deux lectures séparées, un travail qui passe de l'une à l'autre peut échapper aux deux : vu 77 fois sur 300 dans un essai fait exprès, jamais avec une seule lecture ;
+  - la commande montre le genre, le nombre et l'heure des envois, jamais leur contenu ;
+  - limites : tout envoi compte, même une simple notification, donc « zéro » sera plus rare. Zéro à un instant ne garantit pas la suite : l'outil peut créer un travail plus tard, de lui-même. Pas essayé avec une vraie IA.
 
 - **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :
   - ce que ça change pour toi : si tu arrêtes une série avant la fin, ou si le temps est écoulé, les essais déjà faits sont publiés, mais le résultat est marqué « non concluant », même s'il paraît favorable ;
@@ -108,7 +110,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - si la base du salon ne répond pas, elle dit « illisible », jamais « zéro » ;
   - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il ne lance pas l'IA suivante, et ne le note que si une option est active. Nous n'avons pas vérifié si elle l'est ici : l'arrêt peut donc rester sans trace écrite. On le reconnaîtra au nombre de tâches ;
   - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA ;
-  - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée, et les heures sont affichées sans la date.
+  - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée (voir la n° 37, en relecture), et les heures sont affichées sans la date.
 
 - **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
   - ce que ça change pour toi : deux séances courtes sont proposées, l'une après l'autre, la seconde seulement si la première réussit et si tu l'acceptes ;

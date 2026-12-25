@@ -182,13 +182,22 @@ case "$1" in
     echo "Aucune variable de compte d'IA dans les réglages du service." ;;
   taches)
     # Réservé à l'administrateur, lecture seule, même avec des comptes reliés. Une ligne par tâche, sans aucun
-    # texte de message ; une erreur n'est montrée que si elle a la forme d'un code court.
-    liste=$(sql "select id || ' ' || status || ' saut=' || hop || ' tours=' || turns || ' début=' || coalesce(to_char(started_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' fin=' || coalesce(to_char(finished_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' erreur=' || case when error is null then '-' when error ~ '^[a-z0-9_]{1,40}\$' then error else 'autre' end from agent_runs order by created_at, id") \
-      && n=$(sql "select count(*) from agent_runs where status not in ('done', 'failed', 'canceled')") || n=
-    case "$n" in ''|*[!0-9]*) echo "Tâches illisibles : rien n'est prouvé."; exit 3 ;; esac
-    [ -z "$liste" ] || echo "$liste"
-    echo "Tâches non terminées : $n"
-    [ "$n" = 0 ] || exit 1 ;;
+    # texte de message ; une erreur ou un genre n'est montré que s'il a la forme d'un code court.
+    # Tâches et file d'envoi interne sont lues par une seule requête, donc au même instant : en deux lectures,
+    # un envoi devenu tâche entre les deux passerait inaperçu. L'outil garde l'envoi « processing » pendant
+    # qu'il le traite, et crée la tâche avant de le finir.
+    vu=$(sql "with t as (select * from agent_runs), f as (select * from outbox where status::text not in ('done', 'failed', 'canceled'))
+      select l from (
+        select 1 as o, created_at as c, id::text as i, id || ' ' || status || ' saut=' || hop || ' tours=' || turns || ' début=' || coalesce(to_char(started_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' fin=' || coalesce(to_char(finished_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' erreur=' || case when error is null then '-' when error ~ '^[a-z0-9_]{1,40}\$' then error else 'autre' end as l from t
+        union all select 2, null, g, 'envoi ' || g || ' ' || s || ' x' || count(*) || ' prochain=' || to_char(min(next_attempt_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS')
+          from (select case when kind ~ '^[a-z0-9_.]{1,60}\$' then kind else 'autre' end as g, status::text as s, next_attempt_at from f) x group by g, s
+        union all select 3, null, '', 'Envois internes non terminés : ' || (select count(*) from f)
+        union all select 4, null, '', 'Tâches non terminées : ' || (select count(*) from t where status not in ('done', 'failed', 'canceled'))
+      ) y order by o, c, i, l") || vu=
+    n=$(echo "$vu" | sed -n 's/^Tâches non terminées : \([0-9][0-9]*\)$/\1/p'); e=$(echo "$vu" | sed -n 's/^Envois internes non terminés : \([0-9][0-9]*\)$/\1/p')
+    case "$n/$e" in /*|*/) echo "Tâches illisibles : rien n'est prouvé."; exit 3 ;; esac
+    echo "$vu"
+    [ "$n/$e" = 0/0 ] || exit 1 ;;
   preparer-temoin)
     # Réservé à l'administrateur. Fait créer par l'outil lui-même l'utilisateur de chaque IA du salon,
     # avec son propre diagnostic : aucune IA n'est lancée, aucun compte n'est nécessaire.
