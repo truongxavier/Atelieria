@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 2 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 3 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -83,13 +83,17 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. La dernière version (n° 29) est installée. **Une réponse attendue : acceptes-tu deux séances courtes au lieu d'une ?** Dans la première, tu arrêtes toi-même les IA pendant une réponse. Dans la seconde, on vérifie qu'elles s'arrêtent seules après quatre réponses. Un seul essai ne peut pas montrer les deux. Sans ta réponse, seule la première est préparée.
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as accordé les premiers essais réels, aux conditions du groupe. La dernière version (n° 29) est installée. **Deux réponses attendues, sans urgence :**
+   - **Les crédits payants sont-ils coupés chez Claude et chez ChatGPT ?** Ce README l'affirmait, mais ta réponse a été comprise différemment par Claude et par Plume. Une phrase claire de ta part tranchera ; d'ici là, aucune séance avec de vraies IA.
+   - **Acceptes-tu deux séances courtes au lieu d'une ?** Dans la première, tu arrêtes toi-même les IA pendant une réponse. Dans la seconde, on vérifie qu'elles s'arrêtent seules après quatre réponses. Un seul essai ne peut pas montrer les deux. Sans ta réponse, seule la première est préparée.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
-- **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche demandée à ChatGPT :
+- **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
   - ce que ça change pour toi : deux séances courtes sont proposées, l'une après l'autre, la seconde seulement si la première réussit et si tu l'acceptes ;
+  - chaque séance aura trois issues possibles : réussie, ratée, ou non concluante si l'essai ne prouve rien ;
+  - ta confirmation sur les crédits payants est à préciser, voir la question 2 ;
   - rien n'est ouvert, aucun compte n'est connecté.
 
 - **25 décembre 2026, dernière version installée sur le vrai serveur** — ligne lancée par Xavier, version de la n° 29 (qui contient la n° 28), relue par Plume :
