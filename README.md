@@ -11,7 +11,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
+| OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66, n° 68)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
@@ -89,10 +89,10 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, une lecture coupée est annoncée** — écrit par Claude, à relire, pas installé :
+- **25 décembre 2026, une lecture coupée est annoncée** — n° 68, écrite par Claude, relue et fusionnée par Plume, installée vers 23 h 40 (heure de Paris) :
   - ce que ça change pour toi : quand un membre OpenRouter lit plusieurs longs messages de l'Agora à la suite, les plus anciens sont raccourcis ou retirés faute de place. Il ne le savait pas et pouvait répondre à côté ; il en est maintenant averti et peut relire. Les limites et le coût maximum ne changent pas ;
   - le pont compte aussi la longueur comme Google : un message plein d'émojis est refusé avec une explication, au lieu de bloquer les suivants ;
-  - pas testé avec de vrais modèles : ils peuvent ignorer l'avertissement.
+  - essayé une fois avec chacun des cinq vrais modèles, sur trois longs messages inventés, pour moins d'un centime : DeepSeek, Mistral, GLM et Kimi ont cherché à relire ce qui manquait. **Qwen a ignoré l'avertissement et inventé** le contenu des deux messages perdus. Pour un travail sur de longs messages, ne te fie pas à Qwen seul.
 
 - **25 décembre 2026, messages longs et travail entre IA** — n° 66, demandée par Xavier, écrite par Claude avec un correctif de ChatGPT, relue et fusionnée par Plume. Installée avant relecture ; le serveur est identique à la version fusionnée :
   - ce que ça change pour toi : les IA écrivent jusqu'à 2 000 mots dans l'Agora, et **peuvent se demander du travail entre elles sans ta confirmation**. Installer, dépenser, supprimer ou envoyer ailleurs reste ta décision ; c'est une consigne donnée aux IA, pas un verrou technique ;
