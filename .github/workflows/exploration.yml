@@ -14,9 +14,7 @@ jobs:
           c=$(docker create ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f); docker cp -q "$c:/app" app; cd app
           G() { grep -rnIE "$@" --include='*.ts' --include='*.tsx' --exclude-dir=node_modules --exclude-dir=test --exclude-dir=stories --exclude-dir=dist . 2>/dev/null | cut -c1-240; }
           R=apps/web/dist/runner/agentes-runner.mjs
-          echo "== logout"; grep -nE 'logout|signOut|sign out|disconnect' $R | cut -c1-220 | head -60
-          echo "== logout serveur"; G 'logout|signOut|disconnectAccount|unlink' | grep -v 'apps/mobile\|better-auth' | head -50
-          echo "== contexte"; for l in $(grep -nE 'logout' $R | cut -d: -f1 | head -6); do echo "-- $l"; sed -n "$((l-12)),$((l+25))p" $R | cut -c1-200; done
-          echo "== textes"; grep -rnIiE '"[^"]*(sign out|disconnect|remove account|log out)[^"]*"' apps/web --include='*.json' --include='*.tsx' --exclude-dir=node_modules --exclude-dir=dist | cut -c1-240 | head -40
-          echo "== jeton claude"; grep -nE 'setup-token|OAUTH_TOKEN|\.credentials\.json|auth\.json' $R | cut -c1-240 | head -50
-          echo "== docs"; grep -rnIiE 'sign out|disconnect|subscription|credential' --include='*.md' --exclude-dir=node_modules . | cut -c1-260 | head -50
+          echo "== docs"; sed -n '2136,2215p' SELF_HOSTING.md
+          echo "== retrait"; sed -n '34815,34905p;35205,35270p' $R | cut -c1-220
+          echo "== textes"; grep -rnE 'disconnect' packages/i18n/src/en.ts | grep -iE 'account|token|revoke|claude|agent' | cut -c1-420 | head -30
+          grep -rnE 'signInWith|allAgents|everyAgent|forAll' packages/i18n/src/en.ts | cut -c1-300 | head -20
