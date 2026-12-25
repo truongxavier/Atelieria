@@ -90,6 +90,13 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, voir les tâches en attente** — n° 34, demandé par Plume et ChatGPT, écrit par Claude, à relire, pas installé :
+  - ce que ça change pour toi : entre les deux séances, `sudo maison taches` dira si une réponse coupée attend encore, et pourrait donc repartir ;
+  - la commande ne modifie rien et marche même avec des comptes reliés. Elle montre l'état, les heures de début et de fin et le code d'erreur de chaque tâche, jamais le texte des messages ;
+  - si la base du salon ne répond pas, elle dit « illisible », jamais « zéro » ;
+  - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il s'arrête sans rien annoncer. La fiche d'essai ne peut donc pas exiger un motif d'arrêt écrit ;
+  - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA.
+
 - **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
   - ce que ça change pour toi : deux séances courtes sont proposées, l'une après l'autre, la seconde seulement si la première réussit et si tu l'acceptes ;
   - chaque séance aura trois issues possibles : réussie, ratée, ou non concluante si l'essai ne prouve rien ;

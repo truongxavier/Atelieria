@@ -183,7 +183,7 @@ case "$1" in
   taches)
     # Réservé à l'administrateur, lecture seule, même avec des comptes reliés. Une ligne par tâche, sans aucun
     # texte de message ; une erreur n'est montrée que si elle a la forme d'un code court.
-    liste=$(sql "select id || ' ' || status || ' saut=' || hop || ' tours=' || turns || ' erreur=' || case when error is null then '-' when error ~ '^[a-z0-9_]{1,40}\$' then error else 'autre' end from agent_runs order by id") \
+    liste=$(sql "select id || ' ' || status || ' saut=' || hop || ' tours=' || turns || ' début=' || coalesce(to_char(started_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' fin=' || coalesce(to_char(finished_at at time zone 'UTC', 'HH24:MI:SS'), '-') || ' erreur=' || case when error is null then '-' when error ~ '^[a-z0-9_]{1,40}\$' then error else 'autre' end from agent_runs order by created_at, id") \
       && n=$(sql "select count(*) from agent_runs where status not in ('done', 'failed', 'canceled')") || n=
     case "$n" in ''|*[!0-9]*) echo "Tâches illisibles : rien n'est prouvé."; exit 3 ;; esac
     [ -z "$liste" ] || echo "$liste"
