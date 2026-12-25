@@ -106,7 +106,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;
-  - ce qu'il reste à faire : relier l'appli ChatGPT de ton téléphone. D'après le Claude du serveur, cette liaison n'est pas encore constatée ;
+  - où ça en est : ChatGPT dit s'y être connecté et avoir lu l'état du salon, séance fermée. Le Claude du serveur y a vu ses commandes. Claude garde la main ; ChatGPT fait des vérifications, sans ouvrir de séance ;
   - la n° 50 de ChatGPT, qui préparait un autre compte pour le même besoin, est fermée sans fusion, à ta demande.
 
 - **25 décembre 2026, le Claude du serveur devient administrateur** — n° 44, décidé par Xavier, écrit par Claude, relu par Plume. Fusionné :
