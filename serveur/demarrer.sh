@@ -247,6 +247,12 @@ case "$1" in
       done
       rm -f "$f"
       if runuser -u "$a" -- ls /home/maison >/dev/null 2>&1; then echo "FUITE : $a entre chez le pilote"; fuite=1; fi
+      # Ce fichier contient les secrets internes de l'outil. On essaie de le lire sans rien en afficher.
+      if runuser -u "$a" -- head -c 1 /opt/agentes/.env >/dev/null 2>&1; then echo "FUITE : $a lit les réglages du salon"; fuite=1; fi
+      # Lecture et écriture séparément, et sans ouvrir : un droit donné compte même si le module n'est pas chargé.
+      for d in $(/usr/local/sbin/maison-virtualisation); do
+        if runuser -u "$a" -- test -r "$d" || runuser -u "$a" -- test -w "$d"; then echo "FUITE : $a accède à la virtualisation du serveur ($d)"; fuite=1; fi
+      done
     done
     [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;
   connecter)
@@ -303,9 +309,30 @@ read -r s _ < /proc/uptime
 [ "$boot" = "$(cat /proc/sys/kernel/random/boot_id)" ] && [ "${s%%.*}" -lt "$fin" ]
 P
 chmod 755 /usr/local/sbin/maison-permis
+# Périphériques de virtualisation présents : les noms connus, puis tout ce qui appartient au groupe « kvm ».
+cat > /usr/local/sbin/maison-virtualisation <<'P'
+#!/bin/sh
+{ for d in /dev/kvm /dev/vhost-* /dev/udmabuf /dev/vfio/*; do [ ! -c "$d" ] || echo "$d"; done
+  if getent group kvm >/dev/null; then find /dev -type c -group kvm; fi; } | sort -u
+P
+chmod 755 /usr/local/sbin/maison-virtualisation
 mkdir -p /etc/systemd/system/agentes-runner.service.d
 printf '[Unit]\nBindsTo=maison-coupure.timer\nAfter=maison-coupure.timer\n[Service]\nExecCondition=+/usr/local/sbin/maison-permis\nExecStopPost=-/usr/bin/systemctl stop agents.slice\n' > /etc/systemd/system/agentes-runner.service.d/maison.conf
 systemctl daemon-reload
+
+# L'outil met toutes les IA dans le groupe « kvm » : un accès commun à la virtualisation du serveur,
+# dont rien ici n'a besoin. Les retirer du groupe ne tiendrait pas si l'outil les y remet. Tous les
+# périphériques concernés sont donc réservés à root, et la règle est rejouée à chaque démarrage du serveur.
+{
+  for d in kvm vhost-net vhost-vsock udmabuf; do
+    echo "KERNEL==\"$d\", OWNER=\"root\", GROUP=\"root\", MODE=\"0600\", TAG-=\"uaccess\", OPTIONS+=\"static_node=$d\""
+  done
+  echo 'KERNEL=="vfio", OWNER="root", GROUP="root", MODE="0600", OPTIONS+="static_node=vfio/vfio"'
+  echo 'KERNEL=="vhost-*", OWNER="root", GROUP="root", MODE="0600"'
+  echo 'SUBSYSTEM=="vfio", OWNER="root", GROUP="root", MODE="0600"'
+} > /etc/udev/rules.d/99-maison-kvm.rules
+udevadm control --reload || true
+/usr/local/sbin/maison-virtualisation | while read -r d; do chown root:root "$d"; chmod 600 "$d"; done
 
 # 2. Le salon, version figée, sans statistiques, quatre réponses de suite au plus.
 mkdir -p /opt/agentes
