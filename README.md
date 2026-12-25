@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 9 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 10 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -83,9 +83,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as accordé les premiers essais réels, aux conditions du groupe. La version installée est celle de la n° 29 ; la n° 34, facultative pour la première séance, sera à installer avant la seconde. **Deux réponses attendues, sans urgence :**
-   - **Les crédits payants sont-ils coupés chez Claude et chez ChatGPT ?** Ce README l'affirmait, mais ta réponse a été comprise différemment par Claude et par Plume. Une phrase claire de ta part tranchera ; d'ici là, aucune séance avec de vraies IA.
-   - **Acceptes-tu deux séances courtes au lieu d'une ?** Dans la première, tu arrêtes toi-même les IA pendant une réponse. Dans la seconde, on vérifie qu'elles s'arrêtent seules après quatre réponses. Un seul essai ne peut pas montrer les deux. Sans ta réponse, seule la première est préparée.
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as accordé les premiers essais réels, aux conditions du groupe. La version installée est celle de la n° 29 ; la n° 34, facultative pour la première séance, sera à installer avant la seconde. Tu as répondu aux deux questions, merci : les crédits payants sont coupés chez Claude et chez ChatGPT, et tu acceptes deux séances courtes. Il reste à te donner les étapes pour relier deux comptes, juste avant la première séance.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -106,10 +104,10 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA ;
   - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée, et les heures sont affichées sans la date.
 
-- **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
-  - ce que ça change pour toi : deux séances courtes sont proposées, l'une après l'autre, la seconde seulement si la première réussit et si tu l'acceptes ;
+- **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, relue par Plume :
+  - ce que ça change pour toi : deux séances courtes, l'une après l'autre, acceptées par toi ; la seconde n'aura lieu que si la première réussit ;
   - chaque séance aura trois issues possibles : réussie, ratée, ou non concluante si l'essai ne prouve rien ;
-  - ta confirmation sur les crédits payants est à préciser, voir la question 2 ;
+  - tu as confirmé que l'achat automatique de crédits et l'usage payant supplémentaire sont coupés chez Claude et chez ChatGPT ; aucune IA ne peut le vérifier à ta place ;
   - rien n'est ouvert, aucun compte n'est connecté.
 
 - **25 décembre 2026, dernière version installée sur le vrai serveur** — ligne lancée par Xavier, version de la n° 29 (qui contient la n° 28), relue par Plume :
