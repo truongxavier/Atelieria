@@ -9,7 +9,7 @@ Les noms entre « » sont les textes français de l'outil. S'ils diffèrent à l
 - **Un compte par IA.** Choisir l'IA par son nom, jamais « Tous les agents ».
 - **Claude : le réglage d'origine crée un jeton d'un an** (`claude setup-token`), même pour une seule IA. L'effacer du serveur ne l'annule pas chez Claude : l'outil le dit lui-même. Des utilisateurs signalent que l'annulation chez Claude ne marche pas toujours.
 - **Choisi par Xavier le 25 décembre : la connexion ordinaire de Claude**, prévue pour se déconnecter vraiment. Il faut deux réglages : `claude_auth_settings` dans la base du salon, et `claudeSharedLogin` (mode `A`) dans la configuration du service. Les deux sont posés sur le serveur, avec un script de retour arrière gardé par root ; `demarrer.sh` ne les pose pas. Le mode `A` suppose que plusieurs programmes Claude renouvellent la même connexion sans se gêner ; nous ne l'avons pas vérifié, et une seule IA par compte limite ce risque.
-- **Ce réglage n'est pas encore éprouvé.** À l'ouverture, l'outil vérifie que la machine le permet ; sinon il **revient sans prévenir** au jeton d'un an. Claude contrôle donc la méthode avant que Xavier colle le code.
+- **Accepté par la machine le 25 décembre**, lors d'une ouverture à vide de 3 secondes, sans compte : l'outil propose bien `cli_login`. Aucune vraie connexion n'a été essayée. L'outil refait ce contrôle à chaque ouverture ; s'il échoue, il **revient sans prévenir** au jeton d'un an. Claude contrôle donc la méthode avant que Xavier colle le code.
 - **ChatGPT** utilise un code à recopier. Il faut peut-être autoriser d'abord « la connexion par code » dans les réglages de sécurité de ChatGPT.
 - **Usage payant.** L'outil n'a pas de verrou sûr : si le fournisseur laisse l'usage payant ouvert, il peut continuer dedans. La vraie barrière est chez Claude et chez ChatGPT, où Xavier a tout coupé.
 
@@ -22,7 +22,7 @@ Les noms entre « » sont les textes français de l'outil. S'ils diffèrent à l
 | Claude | `maison etat`, `taches`, `comptes`, `temoin` : séance inactive, zéro processus, aucune tâche, témoin réussi |
 | Claude | Commence le journal (partie 4) |
 
-Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil : on le note, il ne bloque pas.
+Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil : on le note, il ne bloque pas. Après chaque fermeture, l'outil met aussi en file des avis « ordinateur hors ligne » (`machine.down_notice`, `machine.tasks_offline`).
 
 ## 2. Relier (une ouverture, 10 minutes au plus)
 
@@ -58,7 +58,7 @@ Le journal brut n'est jamais publié. Seul un résumé expurgé va dans le Drive
 **Le faire séance ouverte.** Séance fermée, le salon affiche le compte comme retiré, mais l'identifiant reste sur le serveur jusqu'à l'ouverture suivante.
 
 1. « IA et utilisation », le compte, « Déconnecter ». Recommencer pour le second.
-2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service et des IA. Puis `maison fermer`.
+2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service (`/var/lib/agentes-runner*`), des IA et des connexions Claude (`/var/lib/agentes-claude`, créé par la connexion ordinaire). Puis `maison fermer`.
 3. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. À faire dans tous les cas ; indispensable si un jeton d'un an a été créé.
 4. **Chez ChatGPT :** l'outil lance `codex logout`. D'après l'aide d'OpenAI, « Sessions actives » ne gère pas les sessions de Codex en ligne de commande : nous n'avons pas trouvé comment confirmer la coupure de ce côté.
 
