@@ -65,6 +65,29 @@ sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 
 for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison taches" "maison essai-temoin" "maison comptes" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
+echo "== Mise à jour demandée par le pilote"
+r=$(sudo -u maison sudo -n maison mettre-a-jour 2>&1); c=$?; echo "$r" | sed 's/^/INFO  /'
+case "$c" in 0|3|4) c=permise ;; esac; verifie "pilote : mise à jour permise, sans argument" "$c" permise
+sh /root/g/demarrer.sh > /root/g/cinq.log 2>&1; verifie "version essayée remise" "$?" 0; rm -f /etc/maison-version
+sudo -u maison sudo -n maison mettre-a-jour main < /dev/null >/dev/null 2>&1; verifie "pilote refusé : choisir la version" "$?" 1
+sudo -u maison sudo -n /usr/local/sbin/maison-mise-a-jour < /dev/null >/dev/null 2>&1; verifie "pilote refusé : programme direct" "$?" 1
+sudo -u maison sh -c ': >> /usr/local/sbin/maison-mise-a-jour' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : programme non modifiable" "$?" 0
+sed "s/^    choix = .*/    choix = ('a' * 40, open('\/root\/g\/demarrer.sh', 'rb').read())/" /usr/local/sbin/maison-mise-a-jour > /root/g/maj; verifie "faux téléchargement en place" "$(grep -c "choix = ('a'" /root/g/maj)" 1
+echo "vieux" > /usr/local/sbin/maison-virtualisation; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation complète par la commande" "$? $(cut -c1-7 /etc/maison-version) $(grep -c vfio /usr/local/sbin/maison-virtualisation)" "0 aaaaaaa 1"
+sed -i "s/^    choix = .*/    choix = ('b' * 40, b'#!\/bin\/sh\\\\nexit 7\\\\n')/" /root/g/maj; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation ratée : signalée, non notée" "$? $(cut -c1-7 /etc/maison-version) $(actif)" "1 aaaaaaa inactive"
+maison armer > /dev/null; maison ouvrir 1 > /dev/null; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "refusée pendant une séance" "$?" 4; maison fermer > /dev/null; sleep 10; rm -f /etc/maison-version
+echo "== Aucune séance pendant une mise à jour (cas de Plume)"
+cat > /root/g/pendant.sh <<'X'
+maison armer; echo "armer $?"; maison ouvrir 1; echo "ouvrir $?"
+echo "$(cat /proc/sys/kernel/random/boot_id) $(($(cut -d. -f1 /proc/uptime) + 500))" | tee /run/maison-armee > /run/maison-permis # posés de force
+maison ouvrir 1; echo "ouvrir $?"; systemctl start agentes-runner; echo "service $(systemctl is-active agentes-runner)"; rm -f /run/maison-armee /run/maison-permis
+X
+sed "s/^    choix = .*/    choix = (subprocess.run('sh \/root\/g\/pendant.sh > \/root\/g\/pendant.log 2>\&1', shell=True), ('c' * 40, open('\/root\/g\/demarrer.sh', 'rb').read()))[1]/" /usr/local/sbin/maison-mise-a-jour > /root/g/maj; verifie "tentatives en place" "$(grep -c "pendant.log" /root/g/maj)" 1
+maison armer; cp /run/maison-armee /run/maison-permis; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "mise à jour faite malgré une autorisation armée avant" "$? $(cut -c1-7 /etc/maison-version)" "0 ccccccc"
+sed 's/^/INFO  /' /root/g/pendant.log; verifie "autoriser, ouvrir, démarrer : tout refusé pendant" "$(grep -E '^(armer|ouvrir|service) ' /root/g/pendant.log | tr '\n' ' ')" "armer 4 ouvrir 4 ouvrir 4 service inactive "
+verifie "après : ni autorisation, ni permis, ni drapeau" "$(ls /run/maison-armee /run/maison-permis /run/maison-mise-a-jour 2>/dev/null | wc -l) $(actif) $(ia)" "0 inactive 0"
+maison ouvrir 1 > /dev/null; verifie "l'ancienne autorisation ne vaut plus" "$?" 4
+sleep 10; maison armer > /dev/null; maison ouvrir 1 > /dev/null; verifie "une nouvelle séance reste possible" "$? $(actif)" "0 active"; maison fermer > /dev/null; sleep 10; rm -f /etc/maison-version
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : séance non autorisée refusée" "$?" 4
 sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; verifie "pilote : service direct refusé" "$(actif)" inactive
@@ -157,11 +180,49 @@ echo "INFO  tâches créées par le salon : $(sql "select status || ' saut=' || 
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker pause agentes-agentes-1 >/dev/null # l'outil ne touche plus à la base : les comptes ci-dessous sont exacts
+  sql "update outbox set status = 'done' where status::text in ('pending', 'processing')" >/dev/null
   avant=$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")
   maison taches > /root/g/taches.log 2>&1; verifie "tâche en attente : comptée" "$? $(grep -c " queued saut=.* début=- fin=- erreur=-$" /root/g/taches.log) $(tail -1 /root/g/taches.log)" "1 1 Tâches non terminées : 1"
   sql "update agent_runs set status = 'failed', error = 'texte libre $M'" >/dev/null
   maison taches > /root/g/taches.log 2>&1; verifie "tâche terminée : zéro en attente, texte libre masqué" "$? $(grep -c 'erreur=autre$' /root/g/taches.log) $(grep -c "texte libre" /root/g/taches.log)" "0 1 0"
-  sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  E="insert into outbox (id, org_id, kind, payload, status) select gen_random_uuid(), org_id, 'essai.fictif', jsonb_build_object('texte', '$M'), "
+  etats() { sql "select e.enumlabel from pg_enum e join pg_attribute a on a.atttypid = e.enumtypid where a.attrelid = '$1'::regclass and a.attname = 'status' order by e.enumsortorder"; }
+  # Tous les états que l'outil connaît, pas seulement ceux auxquels on a pensé : seuls les états finis ne comptent pas.
+  fini() { case "$1" in done|failed|canceled) echo 0 ;; *) echo 1 ;; esac; }
+  echo "INFO  états d'un envoi : $(etats outbox | tr '\n' ' '); d'une tâche : $(etats agent_runs | tr '\n' ' ')"
+  verifie "un état n'est jamais vide, envois et tâches" "$(sql "select string_agg(is_nullable, ' ') from information_schema.columns where table_schema = 'public' and table_name in ('outbox', 'agent_runs') and column_name = 'status'")" "NO NO"
+  verifie "états attendus présents" "$(etats outbox | grep -cxE 'pending|processing|done|failed') $(etats agent_runs | grep -cxE 'queued|done|failed')" "4 3"
+  for etat in $(etats outbox); do
+    f=$(fini "$etat"); sql "$E '$etat' from agent_runs" >/dev/null
+    verifie "envoi fictif $etat écrit" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "zéro tâche, un envoi $etat : compté $f fois, contenu masqué" "$? $(grep -c "^envoi essai.fictif $etat x1 prochain=" /root/g/taches.log) $(grep -c "^Envois internes non terminés : $f\$" /root/g/taches.log) $(tail -1 /root/g/taches.log) $(grep -c "$M" /root/g/taches.log)" "$f $f 1 Tâches non terminées : 0 0"
+    sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
+  done
+  # Bail expiré : l'outil peut reprendre cet envoi plus tard, il doit donc rester compté.
+  sql "$E 'processing' from agent_runs; update outbox set locked_until = now() - interval '1 hour', locked_by = 'essai', attempts = 1 where kind = 'essai.fictif'" >/dev/null
+  verifie "bail bien expiré" "$(sql "select count(*) from outbox where kind = 'essai.fictif' and status::text = 'processing' and locked_until < now()")" 1
+  maison taches > /root/g/taches.log 2>&1; verifie "envoi au bail expiré : toujours compté" "$? $(grep -c '^Envois internes non terminés : 1$' /root/g/taches.log)" "1 1"
+  sql "delete from outbox where kind = 'essai.fictif'" >/dev/null
+  for etat in $(etats agent_runs); do
+    f=$(fini "$etat"); sql "update agent_runs set status = '$etat', error = null" >/dev/null
+    verifie "tâche fictive $etat écrite" "$(sql "select count(*) from agent_runs where status::text = '$etat'")" 1
+    maison taches > /root/g/taches.log 2>&1; verifie "tâche $etat : comptée $f fois" "$? $(tail -1 /root/g/taches.log)" "$f Tâches non terminées : $f"
+  done
+  sql "update agent_runs set status = 'failed'" >/dev/null
+  echo "INFO  comment l'outil finit un envoi :"
+  docker cp -q agentes-agentes-1:/app/packages/engine/src/outbox.ts /root/g/outbox.ts && grep -nE -B 6 -A 8 'status: "(done|pending|failed)"' /root/g/outbox.ts | cut -c1-180 | sed 's/^/INFO  | /'
+  # Un travail qui passe sans cesse de la file aux tâches et retour : à tout instant, il est à un seul endroit.
+  X="update outbox set status = 'done' where kind = 'essai.va'; update agent_runs set status = 'queued'; commit; select pg_sleep(0.004);"
+  Y="update outbox set status = 'pending' where kind = 'essai.va'; update agent_runs set status = 'failed'; commit; select pg_sleep(0.004);"
+  sql "insert into outbox (id, org_id, kind, payload) select gen_random_uuid(), org_id, 'essai.va', '{}' from agent_runs; update agent_runs set status = 'failed'" >/dev/null
+  { while [ ! -e /root/g/assez ]; do echo "begin; $X begin; $Y"; sleep 0.01; done; } | docker exec -i agentes-postgres-1 psql -q -U agentes -d agentes > /dev/null 2>/root/g/va.log & va=$!
+  sleep 1; : > /root/g/vus; for _ in $(seq 80); do maison taches 2>&1 | grep -oE '^(Envois|Tâches) .*: [0-9]+$' | grep -oE '[0-9]+$' | paste -sd/ >> /root/g/vus; done
+  touch /root/g/assez; wait "$va"
+  echo "INFO  envois/tâches vus pendant le va-et-vient : $(sort /root/g/vus | uniq -c | tr '\n' ';')"
+  verifie "va-et-vient : jamais zéro partout, jamais deux fois" "$(grep -cE '^(0/1|1/0)$' /root/g/vus) $(sort -u /root/g/vus | wc -l) $(wc -c < /root/g/va.log)" "80 2 0"
+  sql "delete from outbox where kind like 'essai.%'; update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  docker unpause agentes-agentes-1 >/dev/null
   verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant"
   docker stop -t 5 agentes-postgres-1 >/dev/null; maison taches >/dev/null 2>&1; verifie "base arrêtée : illisible, jamais zéro" "$?" 3
   docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu" "$(salon)" 200

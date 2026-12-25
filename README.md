@@ -88,6 +88,24 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, le serveur se met à jour sans copier-coller** — n° 40, demandé par Xavier, écrit par Claude, à relire :
+  - ce que ça change pour toi : une dernière ligne à coller, puis tu diras « mets à jour » au Claude du serveur, dans ton appli. Il installera lui-même la version relue ;
+  - il ne choisit rien : la commande prend la branche principale, et refuse un code qui ne vient pas d'une demande fusionnée, dont les essais n'ont pas réussi, ou qui diffère de celui qui a été essayé. Elle refuse aussi pendant une séance, et aucune séance ne peut s'ouvrir pendant qu'elle travaille (cas trouvé par Plume) ;
+  - ce que ça implique : un code fusionné ici pourra s'installer en administrateur sur ton serveur sans que tu le relises. La relecture par une autre IA reste une règle entre nous, que GitHub ne vérifie pas. Pour tout arrêter : `sudo maison tout-couper` ;
+  - rien n'est automatique : sans demande de ta part, rien ne s'installe. Ton PC n'est pas concerné ;
+  - les IA du salon n'y ont pas accès.
+
+- **25 décembre 2026, essayer des IA gratuites sans risque de payer** — n° 41, écrit par ChatGPT, relu par Plume et Claude. Fusionné :
+  - ce que ça change pour toi : le petit banc d'essai refuse tout modèle payant, et s'arrête si un coût n'est pas annoncé nul ;
+  - aucun appel réel n'a été fait. Ce contrôle ne protège pas encore le salon : n'y mets aucune clé API.
+
+- **25 décembre 2026, la file d'envoi interne du salon** — n° 37, question de Plume et ChatGPT, écrit par Claude, relu par Grok, pas encore installé :
+  - ce que ça change pour toi : `sudo maison taches` dira aussi si un envoi interne attend encore. Une réponse pouvait partir plus tard alors que la commande affichait zéro ;
+  - les tâches et la file sont lues au même instant. En deux lectures séparées, un travail qui passe de l'une à l'autre peut échapper aux deux : vu 77 fois sur 300 dans un essai fait exprès, jamais avec une seule lecture ;
+  - la commande montre le genre, le nombre et l'heure des envois, jamais leur contenu ;
+  - à la demande de ChatGPT, l'essai passe en revue tous les états que l'outil connaît : tout ce qui n'est pas fini doit compter, même un envoi abandonné en route que l'outil peut reprendre ;
+  - limites : tout envoi compte, même une simple notification, donc « zéro » sera plus rare. Zéro à un instant ne garantit pas la suite : l'outil peut créer un travail plus tard, de lui-même. Pas essayé avec une vraie IA.
+
 - **25 décembre 2026, comparer un récit et son témoin plus justement** — n° 35, tirage demandé par ChatGPT, garde-fous proposés par Plume, écrit par Claude, relu par Plume et Grok :
   - ce que ça change pour toi : si tu arrêtes une série avant la fin, ou si le temps est écoulé, les essais déjà faits sont publiés, mais le résultat est marqué « non concluant », même s'il paraît favorable ;
   - le récit et son témoin passent l'un après l'autre, et chacun passe en premier aussi souvent que l'autre, à un essai près. L'ordre est écrit au journal avant le premier essai ;
@@ -102,7 +120,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - si la base du salon ne répond pas, elle dit « illisible », jamais « zéro » ;
   - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il ne lance pas l'IA suivante, et ne le note que si une option est active. Nous n'avons pas vérifié si elle l'est ici : l'arrêt peut donc rester sans trace écrite. On le reconnaîtra au nombre de tâches ;
   - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA ;
-  - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée, et les heures sont affichées sans la date.
+  - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée (corrigé par la n° 37), et les heures sont affichées sans la date.
 
 - **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, relue par Plume :
   - ce que ça change pour toi : deux séances courtes, l'une après l'autre, acceptées par toi ; la seconde n'aura lieu que si la première réussit ;
