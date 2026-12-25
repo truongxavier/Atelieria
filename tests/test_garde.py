@@ -1,0 +1,103 @@
+"""La garde d'une séance : ferme quand la consommation s'emballe ou ne se lit plus. Sans base ni réseau."""
+import re, types, unittest
+from pathlib import Path
+
+SCRIPT = (Path(__file__).resolve().parent.parent / "serveur" / "demarrer.sh").read_text(encoding="utf-8")
+G = types.ModuleType("garde")
+exec(compile(re.search(r"maison-garde <<'P'\n(.*?)\nP\n", SCRIPT, re.S)[1], "maison-garde", "exec"), G.__dict__)
+
+
+T = 1_800_000_000
+def date(s): return G.datetime.datetime.fromtimestamp(s, G.datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 3600):
+    fenetres = [{"kind": "five_hour", "usedPercent": cinq, "resetsAt": date(remise)},
+                {"kind": "seven_day", "usedPercent": semaine, "resetsAt": date(T + 90000)}]
+    return {"debut": T - 600, "maintenant": T, "taches": taches,
+            "comptes": [{"id": "x", "genre": "codex", "payant": payant, "faite": faite, "usage": {"windows": fenetres}}]}
+
+
+class Garde(unittest.TestCase):
+    def joue(self, *releves):
+        """Raison dite et nombre de relevés lus avant de fermer ; None si la séance a tenu."""
+        suite, dits, lus = iter(releves), [], []
+
+        class Fin(BaseException): pass
+
+        def lis():
+            r = next(suite, Fin)
+            if r is Fin: raise Fin
+            lus.append(r)
+            if isinstance(r, Exception): raise r
+            return r
+        try:
+            self.assertEqual(G.garde(lis, lambda s: None, dits.append), 1)
+        except Fin:
+            return None
+        return dits[0], len(lus)
+
+    def test_plafond(self):
+        self.assertIsNone(self.joue(releve(semaine=94), releve(semaine=94.9)))
+        self.assertEqual(self.joue(releve(semaine=94), releve(semaine=95)), ("séance fermée par la garde : 95 % atteints (codex, seven_day)", 2))
+        self.assertIsNone(G.avant(lambda: releve(semaine=94.9)))
+        self.assertIn("95 %", G.avant(lambda: releve(cinq=95)))
+        self.assertIn("illisible", G.avant(lambda: 1 / 0))
+
+    def test_chiffre_perime(self):
+        """Arrêté à 96 %, puis remis à zéro : la première tâche peut tourner, mais doit rapporter un chiffre neuf."""
+        self.assertIsNone(G.avant(lambda: releve(cinq=96, remise=T - 60, faite=None)))
+        self.assertIsNone(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 90)] * 5))
+        self.assertEqual(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 30)] * 5)[1], 3)
+
+    def test_tache_reprise(self):
+        """« faite » suit la fin de la tâche : reprise avec un début ancien, elle compte ; jamais démarrée, non."""
+        self.assertIn("max(greatest(r.started_at, r.finished_at))", G.SQL)
+        self.assertIn("r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})", G.SQL)
+
+    def test_hausses(self):
+        self.assertIn("five_hour", self.joue(releve(), releve(cinq=71))[0])
+        self.assertIn("seven_day", self.joue(releve(semaine=20), releve(semaine=31))[0])
+
+    def test_remise_a_zero(self):
+        self.assertIsNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=30)))
+        self.assertIsNotNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=31)))
+
+    def test_remise_pendant_la_seance(self):
+        perime = releve(cinq=90, remise=T - 60, faite=T - 90)
+        self.assertEqual(self.joue(releve(cinq=90), perime, releve(cinq=60))[1], 3)
+        self.assertIsNone(self.joue(releve(cinq=90), perime, releve(cinq=30)))
+        # Remise avant l'ouverture : ce qui a été consommé ailleurs entre-temps n'est pas une hausse de la séance.
+        self.assertIsNone(self.joue(releve(cinq=90, remise=T - 700, faite=None), releve(cinq=60)))
+
+    def test_remise_entre_deux_releves(self):
+        """Cas de ChatGPT : l'échéance passe entre deux relevés et le chiffre est déjà neuf ; on compte depuis zéro."""
+        def suite(neuf, encore):
+            vieux = releve(semaine=70); vieux["comptes"][0]["usage"]["windows"][1]["resetsAt"] = date(T + 10)
+            apres = releve(semaine=neuf); apres["maintenant"] = T + 20
+            return vieux, apres, releve(semaine=encore) | {"maintenant": T + 40}
+        self.assertEqual(self.joue(*suite(14, 14))[1], 2)
+        self.assertEqual(self.joue(*suite(5, 11))[1], 3)
+        self.assertIsNone(self.joue(*suite(5, 10)))
+
+    def test_usage_payant_et_boucle(self):
+        self.assertIn("payant", self.joue(releve(payant=True))[0])
+        self.assertIsNone(self.joue(releve(taches=120)))
+        self.assertIn("120", self.joue(releve(taches=121))[0])
+
+    def test_illisible(self):
+        rate = OSError("base")
+        self.assertIsNone(self.joue(rate, rate, releve(), rate, rate, releve()))
+        self.assertEqual(self.joue(rate, rate, rate)[1], 3)
+        self.assertEqual(self.joue(*[releve(cinq="?")] * 3)[1], 3)
+
+    def test_consommation_absente(self):
+        for usage in (None, {}, {"windows": []}):
+            r = releve(faite=None); r["comptes"][0]["usage"] = usage
+            self.assertIsNone(self.joue(*[r] * 5))   # compte jamais utilisé
+            r = releve(); r["comptes"][0]["usage"] = usage
+            self.assertEqual(self.joue(*[r] * 5)[1], 3)   # une tâche a tourné
+
+
+if __name__ == "__main__":
+    unittest.main()

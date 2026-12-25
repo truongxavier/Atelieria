@@ -32,7 +32,7 @@ cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
 # maison armer | ouvrir [minutes] | fermer | etat | comptes | taches | essai-temoin | preparer-temoin | temoin | connecter | mettre-a-jour | tout-couper
 set -eu
-PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
+PLAFOND=60 # minutes au plus par séance ; 10 si rien n'est précisé
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
 # secondes depuis ce démarrage. Dans /run : un redémarrage l'efface.
 ARMEE=/run/maison-armee
@@ -157,6 +157,8 @@ case "$1" in
     [ -f "$ARMEE" ] || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
     lis
     valide "$boot" "$fin" || { rm -f "$ARMEE"; echo "Autorisation échue ou illisible : l'administrateur doit relancer « maison armer »."; exit 4; }
+    # Avant de consommer l'autorisation : elle reste valable si la consommation fait refuser l'ouverture.
+    /usr/local/sbin/maison-garde avant || exit 4
     arrete
     # Consommée d'un seul geste, avant tout démarrage. Si une fermeture est passée, il n'y a plus rien à prendre.
     mv "$ARMEE" "$PERMIS" 2>/dev/null || { echo "Séance refusée : une fermeture vient de passer."; exit 4; }
@@ -164,11 +166,17 @@ case "$1" in
     printf '[Timer]\nOnActiveSec=\nOnActiveSec=%smin\n' "$m" > /run/systemd/system/maison-coupure.timer.d/duree.conf
     systemctl daemon-reload
     note "démarrage demandé, $m minutes"
+    date +%s > /run/maison-debut
     systemctl start agentes-runner.service || true
     if ! systemctl is-active -q agentes-runner.service; then
       # Une autorisation donnée depuis reste intacte.
       rm -f "$PERMIS"; arrete; note "démarrage non réalisé"
       echo "Séance refusée : une fermeture est passée entre-temps, ou le service n'a pas démarré."; exit 4
+    fi
+    # Pas de séance sans la garde de la consommation.
+    systemctl restart maison-garde.service || true
+    if ! systemctl is-active -q maison-garde.service; then
+      arrete; note "garde non démarrée"; echo "Séance refusée : la garde de la consommation n'a pas démarré."; exit 4
     fi
     note "démarrage réalisé"
     echo "Séance ouverte pour $m minutes." ;;
@@ -320,6 +328,111 @@ Description=Durée maximale d'une séance
 [Timer]
 OnActiveSec=10min
 AccuracySec=1s
+U
+# Relève la consommation des comptes reliés : refuse d'ouvrir, ou ferme, si elle est trop haute ou s'emballe.
+# L'outil ne la met à jour qu'après chaque tâche : c'est un garde-fou, pas un compteur exact, et ce qui est
+# consommé hors du salon n'y paraît pas. Si cette garde tombe, la séance se ferme aussi (OnFailure).
+cat > /usr/local/sbin/maison-garde <<'P'
+#!/usr/bin/python3 -I
+import datetime, json, subprocess, sys, time
+PAS = 20                                     # secondes entre deux relevés
+PLAFOND = 95                                 # décidé par Xavier : 5 points lui restent sur chaque fenêtre
+HAUSSE = {"five_hour": 30, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
+TACHES = 120                                 # tâches au plus par séance ; une tâche peut compter plusieurs appels
+ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
+# « faite » : fin de la dernière tâche de la séance avec ce genre de compte, réussie ou non. Une tâche reprise peut garder
+# un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
+SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
+  'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
+  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage,
+    'faite', (select extract(epoch from max(greatest(r.started_at, r.finished_at))) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
+              and r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
+
+
+def juge(releve, planchers):
+    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur et l'échéance vues de chaque fenêtre."""
+    if releve["taches"] > TACHES:
+        return f"plus de {TACHES} tâches"
+    for c in releve["comptes"]:
+        if c["payant"] is not False:
+            return f"usage payant activé ({c['genre']})"
+        fenetres = (c["usage"] or {}).get("windows") or []
+        if not fenetres and c["faite"] is not None:
+            raise ValueError("une tâche a tourné, aucune consommation")
+        for f in fenetres:
+            nom, vu, cle = f["kind"], f["usedPercent"], (c["id"], f["kind"])
+            if isinstance(vu, bool) or not isinstance(vu, (int, float)):
+                raise ValueError("pourcentage illisible")
+            fin = f.get("resetsAt")
+            fin = None if fin is None else datetime.datetime.fromisoformat(fin).timestamp()
+            # Remise pendant la séance, même entre deux relevés : la hausse repart de zéro, pas du premier chiffre neuf.
+            for echeance in (planchers.get((cle, "fin")), fin):
+                if echeance is not None and releve["debut"] <= echeance <= releve["maintenant"]: planchers[cle] = 0
+            planchers[cle, "fin"] = fin
+            if fin is not None and fin <= releve["maintenant"]:
+                # Remise à zéro passée : le chiffre est périmé. Une tâche peut tourner pour en obtenir un neuf ;
+                # si elle a fini après la remise sans le donner, il est illisible.
+                if c["faite"] is not None and c["faite"] > fin:
+                    raise ValueError("chiffre périmé")
+                continue
+            if vu >= PLAFOND:
+                return f"{PLAFOND} % atteints ({c['genre']}, {nom})"
+            planchers[cle] = min(vu, planchers.get(cle, vu))
+            # Fenêtre inconnue : la limite la plus stricte.
+            if vu - planchers[cle] > HAUSSE.get(nom, min(HAUSSE.values())):
+                return f"consommation trop rapide ({c['genre']}, {nom})"
+    return None
+
+
+def lis(debut):
+    r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc",
+                        SQL.format(debut=int(debut))], capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise OSError("base illisible")
+    return json.loads(r.stdout)
+
+
+def avant(lis):
+    """Un seul relevé avant d'ouvrir : la raison de refuser, ou None."""
+    try:
+        return juge(lis(), {})
+    except Exception:
+        return "consommation illisible"
+
+
+def garde(lis, dors, dis):
+    """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
+    planchers, rates = {}, 0
+    while True:
+        try:
+            raison, rates = juge(lis(), planchers), 0
+        except Exception:
+            rates += 1
+            raison = "consommation illisible" if rates >= ILLISIBLES else None
+        if raison:
+            dis(f"séance fermée par la garde : {raison}")
+            return 1
+        dors(PAS)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["avant"]:
+        raison = avant(lambda: lis(time.time()))
+        if raison: print(f"Séance refusée : {raison}.")
+        sys.exit(1 if raison else 0)
+    # Écrit par « maison ouvrir » avant le démarrage des IA : aucune première tâche n'échappe au compte.
+    with open("/run/maison-debut") as h: debut = int(h.read())
+    sys.exit(garde(lambda: lis(debut), time.sleep, lambda t: subprocess.run(["logger", "-t", "maison", t])))
+P
+chmod 755 /usr/local/sbin/maison-garde
+cat > /etc/systemd/system/maison-garde.service <<'U'
+[Unit]
+Description=Ferme la séance si la consommation s'emballe
+BindsTo=agentes-runner.service
+After=agentes-runner.service
+OnFailure=maison-coupure.service
+[Service]
+ExecStart=/usr/local/sbin/maison-garde
 U
 # Le service des IA ne démarre jamais sans sa minuterie et tombe avec elle. S'il s'arrête,
 # quelle qu'en soit la cause, les processus des IA s'arrêtent aussi, et il ne se relance pas :
@@ -532,7 +645,7 @@ install -m 440 "$t/sudo" /etc/sudoers.d/maison
 sudo -u maison sh -c 'umask 022; rm -f /srv/maison/CLAUDE.md; cat > /srv/maison/CLAUDE.md' <<'T'
 # Claude du serveur
 
-Tu es sur le serveur d'essai de Xavier, avec le compte `maison`, qui n'est pas administrateur.
+Tu es sur le serveur d'essai de Xavier, avec le compte `maison`. Tes droits sont ceux que Xavier t'a donnés lui-même.
 Tes commandes : `sudo maison etat`, `temoin`, `ouvrir`, `fermer`, `mettre-a-jour`, `tout-couper`.
 
 - « Mets à jour » : lance `sudo maison etat`, `sudo maison mettre-a-jour`, `sudo maison etat`, `sudo maison temoin`,
