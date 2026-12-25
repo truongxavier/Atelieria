@@ -31,6 +31,16 @@ def ouverte(debut):
         return False
 
 
+# Liste prudente issue des essais du 25 décembre. Le catalogue et les prix
+# sont encore vérifiés en direct. Ces noms ne créent aucun compte dans le salon.
+MODELES = {
+    "flint": "recursive/flint-v1.1:free",
+    "gemma26": "google/gemma-4-26b-a4b-it:free",
+    "gemma31": "google/gemma-4-31b-it:free",
+    "glm": "z-ai/glm-5.3:free",
+}
+
+
 def traiter(demande, debut, base, cle):
     date = datetime.datetime.fromisoformat(demande["date"])
     if date.tzinfo is None or not debut <= date.timestamp() <= time.time() + 2:
@@ -41,8 +51,11 @@ def traiter(demande, debut, base, cle):
     mots = texte.split(maxsplit=1)
     premier = mots[0] if mots else ""
     catalogue_seul = texte.casefold() == "liste"
-    explicite = "/" in premier
-    if explicite or premier.casefold() == "auto":
+    nom = premier.casefold().rstrip(",.:;!?")    # la dictée met une virgule après le nom
+    if nom == "gemma":
+        nom = "gemma26"
+    explicite = "/" in premier or nom in MODELES
+    if explicite or nom == "auto":
         if len(mots) < 2:
             return "Question absente."
         question = mots[1]
@@ -50,16 +63,33 @@ def traiter(demande, debut, base, cle):
         return "Question absente."
     else:
         question = texte
-    liste = gratuits.gratuits(gratuits.catalogue())
+    gratuits_du_jour = gratuits.gratuits(gratuits.catalogue())
+    liste = [m for m in MODELES.values() if m in gratuits_du_jour]
     if not liste:
-        return "Aucun modèle gratuit disponible."
+        return "Aucun modèle gratuit compatible disponible."
     if catalogue_seul:
         return "\n".join(liste)
-    modele = premier if explicite else secrets.choice(liste)
+    modele = MODELES.get(nom, premier) if explicite else secrets.choice(liste)
     if modele not in liste:
-        return "Modèle indisponible. Écris @openrouter liste."
-    r = gratuits.demander(modele, question, base, seance_ouverte=lambda: ouverte(debut),
-                          lire_cle=lambda: cle.read_text().strip())
+        return "Modèle hors sélection gratuite et confidentielle. Écris @openrouter liste."
+    # Sans modèle nommé, un second essai après un refus HTTP reçu avant toute génération.
+    for essai in range(2):
+        try:
+            r = gratuits.demander(modele, question, base, seance_ouverte=lambda: ouverte(debut),
+                                  lire_cle=lambda: cle.read_text().strip())
+            break
+        except gratuits.Refus as erreur:
+            if essai or explicite or erreur.statut not in (404, 429) or len(liste) < 2:
+                return str(erreur)
+            liste.remove(modele)
+            modele = secrets.choice(liste)
+        except TimeoutError:
+            return "Délai dépassé. Aucun nouvel essai."
+        except ValueError as erreur:
+            if str(erreur) in ("quota local atteint", "séance fermée", "réponse coupée",
+                               "modèle inattendu", "réponse vide", "coût non nul"):
+                return str(erreur).capitalize() + "."
+            return "Réponse non validée par le relais."
     texte = r["texte"]
     if len(texte) > 7500:
         texte = texte[:7500] + "\n[réponse abrégée]"
@@ -71,6 +101,8 @@ def enfant():
     base = sqlite3.connect(Path(os.environ["STATE_DIRECTORY"]) / "quota.db")
     try:
         print(traiter(json.load(sys.stdin), int(sys.argv[2]), base, cle))
+    except TimeoutError:
+        print("Délai dépassé.")
     except Exception:
         print("Réponse indisponible ou refusée. Aucun nouvel essai automatique.")
 

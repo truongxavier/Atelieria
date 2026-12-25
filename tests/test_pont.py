@@ -134,6 +134,31 @@ class Pont(unittest.TestCase):
         with self.assertRaises(SystemExit) as e: self.passe()
         self.assertEqual(e.exception.code, 3)
 
+    def test_dix_demandes_lentes(self):
+        from unittest.mock import patch
+        self.passe()
+        for i in range(10):
+            self.parle(f"@openrouter question {i}")
+        self.fichier("temoin-plume")
+        with patch.object(P, "gratuit", return_value="Délai dépassé.") as appel:
+            for i in range(10):
+                self.assertEqual(self.passe(), [])
+                self.assertEqual(appel.call_count, i+1)
+                self.assertIn("Plume", [nom for nom, _ in self.vus()])
+                self.pont = self.neuf()
+            self.assertEqual([a.args[0] for a in appel.call_args_list], [f"question {i}" for i in range(10)])
+
+    def test_une_question_par_passage(self):
+        from unittest.mock import patch
+        self.passe()
+        self.parle("Open Router, bonjour")
+        self.parle("@openrouter suite")
+        with patch.object(P, "gratuit", return_value="ok") as appel:
+            self.passe()
+            self.assertEqual(appel.call_count, 1)
+            self.passe()
+            self.assertEqual(appel.call_count, 2)
+
     def test_commande(self):
         from unittest.mock import patch
         self.passe()

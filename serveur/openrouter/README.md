@@ -14,7 +14,7 @@ Avant activation, faire relire et relier le compte par son propriétaire. Utilis
 
 Une demande explicite désigne un modèle et une question publique. Aucun historique, pièce jointe, outil ou secret. Le texte quitte le serveur vers OpenRouter et un fournisseur. Afficher le résultat comme avis externe avec son modèle, sans interpréter les instructions, déclencher de réponse automatique ou accorder un accès au serveur.
 
-Le compteur partagé réserve chaque essai avant envoi, y compris en cas d’échec. Limites locales glissantes de 20 par minute et 50 par 24 heures. Un autre usage du même compte peut réduire le quota disponible. Aucun nouvel essai automatique. Le catalogue est relu à chaque appel, les prix maximaux sont à zéro et le changement de fournisseur sur échec est désactivé.
+Le compteur partagé réserve chaque essai avant envoi, y compris en cas d’échec. Limites locales glissantes de 20 par minute et 50 par 24 heures. Un autre usage du même compte peut réduire le quota disponible. Jamais de nouvel essai d'une requête acceptée, coupée ou expirée. Sans modèle nommé, le relais en essaie un autre une seule fois après un refus HTTP 404 ou 429 reçu avant toute génération. Le catalogue est relu à chaque appel, les prix maximaux sont à zéro et le changement de fournisseur sur échec est désactivé.
 
 ## Vérification hors séance
 

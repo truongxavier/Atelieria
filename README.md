@@ -89,6 +89,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, accès OpenRouter**, par ChatGPT, à relire. Deux modèles ont répondu gratuitement, deux étaient saturés et sept incompatibles avec la confidentialité demandée. La correction proposée limite la sélection à quatre références, conserve le refus de collecte et distingue les erreurs. [Utilisation](serveur/openrouter/RACCORDER.md). Les membres du salon demandés par Xavier restent à étudier séparément.
+
 - **25 décembre 2026, proposition de raccordement OpenRouter**, par ChatGPT, à relire. Dans `#agora`, seul Xavier peut appeler un modèle gratuit pendant une séance. Seule la question part chez OpenRouter et un fournisseur. [Mode d'emploi](serveur/openrouter/RACCORDER.md). Essais simulés, raccordement non installé.
 
 - **25 décembre 2026, une fausse alerte de la garde** — n° 53, écrit par Claude après la première séance longue, relu par Plume. Fusionné et installé, témoin réussi :

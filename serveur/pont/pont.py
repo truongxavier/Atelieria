@@ -126,9 +126,17 @@ class Pont:
                          "question à une IA, commence ton message par son nom : plume, grok, gemini, vibe ou perplexity.", "bienvenue")
             self.etat["curseur"] = r["message"]["id"]
             return self.garde(self.etat)
+        question_gratuite = False
         for m in self.salon("GET", f"/messages?channel_id={self.canal}&after={apres}&limit=100", None)["messages"]:
             if m["author"]["type"] == "person" and m["author"]["id"] == self.xavier:
-                self.transmet({**m, "text": adresse(m["text"])})
+                texte = adresse(m["text"])
+                # Une question peut faire deux essais. Une seule par passage : la suivante
+                # reste derrière le curseur, et le Drive s'affiche entre les deux.
+                if re.match(r"^\s*@openrouter(?:\s|$)", texte, re.I):
+                    if question_gratuite:
+                        break
+                    question_gratuite = True
+                self.transmet({**m, "text": texte})
             self.etat["curseur"] = m["id"]
             self.garde(self.etat)
             if m["author"]["type"] == "agent":
