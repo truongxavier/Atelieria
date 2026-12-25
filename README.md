@@ -93,6 +93,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **25 décembre 2026, relier et délier un compte, la fiche** — demandée par Plume et Xavier, écrite par Claude, à relire : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
   - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; une ouverture à vide, demandée par lui, montre que le serveur l'accepte. Séance refermée, aucune tâche ni message créés, témoin réussi ensuite ;
+  - ajouté après relecture de Plume, Grok et ChatGPT : méthode relue après la liaison, contrôle « connecté » puis « non connecté » pour prouver le retrait, verdict séparé par fournisseur, consommation relevée après ;
   - rien n'a été essayé avec un vrai compte.
 
 - **25 décembre 2026, le Claude du serveur devient administrateur** — décidé par Xavier, écrit par Claude, à relire :

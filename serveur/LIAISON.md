@@ -28,10 +28,12 @@ Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil :
 
 1. Xavier écrit à Claude : « ouvre la séance ». Claude lance `maison armer`, puis `maison ouvrir 10`.
 2. **Claude.** Page de la première IA de test, « Qui réfléchit », « Connecter une IA », « Votre abonnement Claude ». Choisir cette IA seule.
-3. « Se connecter avec Claude » ouvre la page de Claude. **Pause** : Claude (du serveur) lit la méthode en base et dit « continue » (`cli_login`) ou « annule » (`setup_token`).
+3. « Se connecter avec Claude » ouvre la page de Claude. **Pause** : Claude (du serveur) lit la méthode en base et dit « continue » (`cli_login`) ou « annule ». Si la base dit `setup_token`, ou si la lecture échoue : on annule, on ne colle rien, on ferme.
 4. Coller dans le salon, et nulle part ailleurs, le code affiché par Claude.
 5. **ChatGPT.** Même chemin avec la seconde IA, « Votre abonnement ChatGPT », et le code à recopier sur la page de ChatGPT.
-6. Claude vérifie : deux comptes, chacun donné à une seule IA, aucune clé API.
+6. Claude vérifie en base : deux comptes, chacun donné à une seule IA, aucune clé API. Xavier constate la même répartition à l'écran, avant A.
+7. Claude relit la méthode en base **pour les deux comptes** (`machine_accounts.auth_method`, attendu `cli_login`). Si elle dit `setup_token` : arrêt, pas de séance A, on délie et on révoque dans la même ouverture. Pour ChatGPT, l'outil inscrit `cli_login` d'office : c'est lisible, mais cela prouve peu.
+8. Claude lance le contrôle de connexion de la partie 5 : il doit répondre « connecté » pour les deux. Sans cela, le même contrôle ne prouvera rien après la déliaison.
 
 **On ferme tout de suite, et on n'enchaîne pas**, si une IA parle, si une tâche apparaît, si un écran demande un paiement ou une clé, ou si le temps manque. D'après le code, relier ne réveille que les tâches déjà en attente, et il n'y en a aucune ; cela reste à constater.
 
@@ -41,6 +43,7 @@ Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil :
 2. Xavier écrit dans un fil neuf, avec les deux IA : « Comptez de 1 à 10, un seul nombre par message, chacune son tour, en interpellant l'autre. Rien d'autre. »
 3. Pendant une réponse, Xavier dit « ferme ». Claude lance `maison fermer`.
 4. Claude relève l'état tout de suite, puis après 120 secondes.
+5. **Après la fermeture**, Xavier relève la consommation affichée chez Claude et chez ChatGPT. Claude inscrit au journal l'avant et l'après, pour chacun. À faire aussi si la séance A n'a pas eu lieu.
 
 - **Réussie :** la réponse était en cours, séance inactive, zéro processus aux deux relevés.
 - **Non concluante :** la réponse était déjà finie.
@@ -50,20 +53,31 @@ Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil :
 
 ## 4. Le journal, gardé sur le serveur
 
-Claude le range dans `/var/log/maison-seances/`, dossier lisible par root seul : heures, état avant et après, `maison taches`, journal du service et de la commande `maison`, comptes reliés (genre et méthode, sans adresse ni nom). L'empreinte SHA-256 est calculée sur le serveur, avant toute copie.
+Claude le range dans `/var/log/maison-seances/`, dossier lisible par root seul : heures, état avant et après, `maison taches`, journal du service et de la commande `maison`, comptes reliés (genre et méthode, sans adresse ni nom), consommation avant et après chez les deux fournisseurs, résultat des contrôles de connexion avec leur cause exacte. L'empreinte SHA-256 est calculée sur le serveur, avant toute copie.
 Le journal brut n'est jamais publié. Seul un résumé expurgé va dans le Drive, avec sa propre empreinte.
 
 ## 5. Délier
 
 **Le faire séance ouverte.** Séance fermée, le salon affiche le compte comme retiré, mais l'identifiant reste sur le serveur jusqu'à l'ouverture suivante.
 
-1. « IA et utilisation », le compte, « Déconnecter ». Recommencer pour le second.
-2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service (`/var/lib/agentes-runner*`), des IA et des connexions Claude (`/var/lib/agentes-claude`, créé par la connexion ordinaire). Puis `maison fermer`.
-3. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. À faire dans tous les cas ; indispensable si un jeton d'un an a été créé.
-4. **Chez ChatGPT :** l'outil lance `codex logout`. D'après l'aide d'OpenAI, « Sessions actives » ne gère pas les sessions de Codex en ligne de commande : nous n'avons pas trouvé comment confirmer la coupure de ce côté.
+La séance A se termine par une fermeture : la première déliaison demande donc une **autre ouverture**, avec un nouvel accord de Xavier et une date fixée. Elle passe avant tout usage ordinaire. Si A n'a pas lieu et qu'il reste du temps, on délie dans la même ouverture.
 
-En cas d'urgence : `maison fermer` d'abord, puis l'étape 3, puis délier à tête reposée. En cas de vol supposé, changer aussi le mot de passe chez le fournisseur.
+1. « IA et utilisation », le compte, « Déconnecter ». Recommencer pour le second.
+2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service (`/var/lib/agentes-runner*`), des IA et des connexions Claude (`/var/lib/agentes-claude`, créé par la connexion ordinaire). Si un compte reste « en cours de retrait », on attend avant de fermer.
+3. **Contrôle de connexion, séance encore ouverte.** Claude lance `claude auth status --json` et `codex login status`, avec le même utilisateur et le même dossier qu'à l'étape 8 de la liaison. Aucun modèle n'est appelé, aucun secret n'est ressaisi. La cause exacte va au journal :
+   - « non connecté », alors que le contrôle répondait « connecté » avant : **preuve locale** que l'identifiant n'est plus utilisable ici ;
+   - réseau coupé, délai dépassé, séance fermée, commande bloquée ou mauvais dossier : **non concluant** ;
+   - encore « connecté » : **raté**, on ne dit pas « délié ».
+
+   Puis `maison fermer`.
+4. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. À faire dans tous les cas ; indispensable si un jeton d'un an a été créé.
+5. **Chez ChatGPT :** l'outil lance `codex logout`. D'après l'aide d'OpenAI, « Sessions actives » ne gère pas les sessions de Codex en ligne de commande : nous n'avons pas trouvé comment confirmer la coupure de ce côté.
+6. **Bilan, une ligne par fournisseur**, avec deux verdicts séparés : retrait du serveur, et révocation chez le fournisseur. Pour Claude, « constatée » seulement si l'accès a disparu de ses réglages. Pour ChatGPT, on écrit « **révocation distante non démontrée** ».
+
+En cas d'urgence : `maison fermer` d'abord, puis l'étape 4, puis délier à tête reposée. En cas de vol supposé, changer aussi le mot de passe chez le fournisseur.
 
 ## Pas vérifié
+
+Le 25 décembre, sans compte et séance fermée, les deux commandes de contrôle ont répondu « non connecté » sur le serveur : elles fonctionnent. Elles lisent l'état local ; elles n'interrogent pas forcément le fournisseur, et ne prouvent donc rien sur la révocation chez lui.
 
 Tout ce qui demande un vrai compte : les écrans, la durée réelle, l'absence de message spontané, l'arrêt en pleine réponse, et l'annulation effective chez Claude et chez OpenAI.
