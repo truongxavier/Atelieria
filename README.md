@@ -83,7 +83,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. La réserve de 5 points n'est **pas encore en place** : elle est attendue dans la n° 47. D'ici là, rien ne ferme la séance à 95 % ; seules la durée de 10 minutes et une fermeture à la main la bornent.
+2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. La réserve de 5 points est écrite dans la n° 47 ; elle protégera tes abonnements **une fois installée**. D'ici là, seules la durée de 10 minutes et une fermeture à la main bornent la séance.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -91,7 +91,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
   - elle garde 5 points pour toi : à 95 % sur les 5 heures ou sur la semaine, chez Claude ou ChatGPT, elle refuse d'ouvrir ou se ferme. Elle se ferme aussi après une hausse de plus de 30 points sur 5 heures ou 10 points sur la semaine, si l'usage payant est activé dans le salon, après 120 tâches, ou si la consommation devient illisible ;
-  - la limite : l'outil ne met ces chiffres à jour qu'après chaque tâche. Ce que tu consommes ailleurs n'y paraît pas tout de suite, donc un chiffre trop bas peut laisser passer. C'est un garde-fou, pas un compteur exact. Elle ferme toute la séance, pas une seule IA. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
+  - la limite : l'outil ne met ces chiffres à jour qu'après chaque tâche. Ce que tu consommes ailleurs n'y paraît pas tout de suite, donc un chiffre trop bas peut laisser passer. C'est un garde-fou, pas un compteur exact. Elle ferme toute la séance, pas une seule IA. Elle ne peut pas empêcher deux tâches de partir en même temps, juste après une remise à zéro. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
   - la consigne réécrite à chaque mise à jour ne dit plus que Claude n'est pas administrateur : elle renvoie à ce que Xavier lui a donné lui-même.
 
 - **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :

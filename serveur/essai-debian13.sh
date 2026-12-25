@@ -254,8 +254,8 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   usage 94 1; maison ouvrir 5; usage 94; verifie "94 % : séance gardée" "$(actif)" active
   usage 95; sleep 5; verifie "95 % en séance : fermée" "$(actif) $(ia)" "inactive 0"
   sql "update machine_accounts set usage = null where id = '$F'" >/dev/null; maison armer; maison ouvrir 5
-  # Une tâche finie pendant la séance, sans qu'aucune consommation n'apparaisse.
-  sql "update agent_runs set status = 'done', brain = 'codex', created_at = now(), started_at = now(), finished_at = now() where id = (select id from agent_runs limit 1)" >/dev/null
+  # Une tâche échouée pendant la séance, sans qu'aucune consommation n'apparaisse.
+  sql "update agent_runs set status = 'failed', brain = 'codex', created_at = now(), started_at = now(), finished_at = now() where id = (select id from agent_runs limit 1)" >/dev/null
   for _ in $(seq 40); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label) select '$F', org_id, id, 'codex', 'factice' from machines limit 1 on conflict (org_id, id) do update set usage = null" >/dev/null; sleep 2; done
   verifie "consommation absente après une tâche : fermée" "$(actif) $(ia)" "inactive 0"
   verifie "raison du plafond au journal" "$(journalctl -t maison -o cat | grep -c 'garde : 95 % atteints (codex, five_hour)')" 1

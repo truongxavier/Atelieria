@@ -340,11 +340,11 @@ PLAFOND = 95                                 # décidé par Xavier : 5 points lu
 HAUSSE = {"five_hour": 30, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
 TACHES = 120                                 # tâches au plus par séance ; une tâche peut compter plusieurs appels
 ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
-# « faite » : début de la dernière tâche finie de la séance avec ce genre de compte.
-SQL = """select json_build_object('maintenant', extract(epoch from now()),
+# « faite » : début de la dernière tâche terminée de la séance avec ce genre de compte, réussie ou non.
+SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
   'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut})),
   'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage,
-    'faite', (select extract(epoch from max(r.started_at)) from agent_runs r where r.brain = a.kind and r.status::text = 'done'
+    'faite', (select extract(epoch from max(r.started_at)) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
               and r.created_at >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
 
 
@@ -368,7 +368,8 @@ def juge(releve, planchers):
                 # si elle a commencé après la remise et fini sans le donner, il est illisible.
                 if c["faite"] is not None and c["faite"] > fin:
                     raise ValueError("chiffre périmé")
-                planchers.pop(cle, None)
+                # Remise pendant la séance : la hausse repart de zéro, pas du premier chiffre neuf.
+                if fin >= releve["debut"]: planchers[cle] = 0
                 continue
             if vu >= PLAFOND:
                 return f"{PLAFOND} % atteints ({c['genre']}, {nom})"

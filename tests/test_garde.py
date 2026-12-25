@@ -14,7 +14,7 @@ def date(s): return G.datetime.datetime.fromtimestamp(s, G.datetime.timezone.utc
 def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 3600):
     fenetres = [{"kind": "five_hour", "usedPercent": cinq, "resetsAt": date(remise)},
                 {"kind": "seven_day", "usedPercent": semaine, "resetsAt": date(T + 90000)}]
-    return {"maintenant": T, "taches": taches,
+    return {"debut": T - 600, "maintenant": T, "taches": taches,
             "comptes": [{"id": "x", "genre": "codex", "payant": payant, "faite": faite, "usage": {"windows": fenetres}}]}
 
 
@@ -57,6 +57,13 @@ class Garde(unittest.TestCase):
     def test_remise_a_zero(self):
         self.assertIsNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=30)))
         self.assertIsNotNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=31)))
+
+    def test_remise_pendant_la_seance(self):
+        perime = releve(cinq=90, remise=T - 60, faite=T - 90)
+        self.assertEqual(self.joue(releve(cinq=90), perime, releve(cinq=60))[1], 3)
+        self.assertIsNone(self.joue(releve(cinq=90), perime, releve(cinq=30)))
+        # Remise avant l'ouverture : ce qui a été consommé ailleurs entre-temps n'est pas une hausse de la séance.
+        self.assertIsNone(self.joue(releve(cinq=90, remise=T - 700, faite=None), releve(cinq=60)))
 
     def test_usage_payant_et_boucle(self):
         self.assertIn("payant", self.joue(releve(payant=True))[0])
