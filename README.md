@@ -94,7 +94,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : entre les deux séances, `sudo maison taches` dira si une réponse coupée attend encore, et pourrait donc repartir ;
   - la commande ne modifie rien et marche même avec des comptes reliés. Elle montre l'état, les heures de début et de fin et le code d'erreur de chaque tâche, jamais le texte des messages ;
   - si la base du salon ne répond pas, elle dit « illisible », jamais « zéro » ;
-  - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il note un événement interne au lieu de lancer l'IA suivante. `maison taches` ne montre pas encore cet événement ;
+  - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il ne lance pas l'IA suivante, et ne le note que si une option est active. Nous n'avons pas vérifié si elle l'est ici : l'arrêt peut donc rester sans trace écrite. On le reconnaîtra au nombre de tâches ;
   - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA.
 
 - **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
