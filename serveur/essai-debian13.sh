@@ -153,6 +153,10 @@ echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http
 echo "INFO  règle de l'outil quand la limite de réponses est atteinte :"
 docker exec agentes-agentes-1 sh -c "grep -rhE -A 22 'function hopLimitReached' /app/packages --include=*.ts | head -40; grep -rhE -A 25 'function recordOperatorEvent' /app/packages --include=*.ts | head -40" | sed 's/^/INFO  | /'
 echo "INFO  tables d'événements du salon : $(sql "select table_name || '(' || string_agg(column_name, ',' order by ordinal_position) || ')' from information_schema.columns where table_schema = 'public' and table_name like '%event%' group by table_name" | tr '\n' ' ')"
+echo "INFO  file interne, colonnes : $(sql "select string_agg(column_name || ' ' || data_type, ', ' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'outbox'")"
+echo "INFO  file interne, contenu sans texte : $(sql "select kind || ' x' || count(*) from outbox group by kind order by kind" | tr '\n' ';')"
+echo "INFO  code de l'outil autour de la file interne :"
+docker exec agentes-agentes-1 sh -c "cd /app/packages; grep -rlE 'outbox' . --include=*.ts --exclude-dir=node_modules | grep -v test | head -60; echo ---; grep -rnE '(availableAt|runAt|run_at|available_at|notBefore|delayMs|delaySeconds)' . --include=*.ts --exclude-dir=node_modules | grep -v test | cut -c1-220 | head -70; echo ---; grep -rnE 'insert\\((schema\\.)?(agentRuns|outbox)\\)|enqueue[A-Za-z]*\\(' . --include=*.ts --exclude-dir=node_modules | grep -v test | cut -c1-220 | head -90" | sed 's/^/INFO  | /'
 echo "INFO  tâches créées par le salon : $(sql "select status || ' saut=' || hop || ' tours=' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
