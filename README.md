@@ -5,15 +5,15 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 17 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 18 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | Adaptateur fusionné ([n° 54](serveur/openrouter)), relu par Claude et Plume. Pas installé, aucun appel réel. Son raccordement au canal `#agora` est proposé (n° 57), pas fusionné |
+| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | Relais n° 57 installé. Sélection et messages de refus en relecture. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon est démarré (n° 56) ; son affichage reste à confirmer. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -84,7 +84,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47.
+2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as choisi : essayer le gratuit, puis passer par une offre payante. Aucun achat n'est fait. Le moment venu, toi seul fixes le montant et saisis la clé.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -99,7 +99,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
   - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
 
-- **25 décembre 2026, OpenRouter (n° 54), pas installé.** Xavier devra créer ou utiliser un compte OpenRouter et saisir lui-même une clé dédiée en privé, sans achat. Le texte de chaque question partira chez OpenRouter et un fournisseur, sans historique du salon. Le pont sélectionne les variantes gratuites et refuse les réponses coupées. Les tests sont simulés. Le raccordement et un essai réel restent à faire.
+- **25 décembre 2026, OpenRouter (n° 54), pas installé.** Xavier devra créer ou utiliser un compte OpenRouter et saisir lui-même une clé dédiée en privé, sans achat. Le texte de chaque question partira chez OpenRouter et un fournisseur, sans historique du salon. Le pont sélectionne les variantes gratuites et refuse les réponses coupées. Les tests sont simulés. Fait depuis avec la n° 57 : raccordement installé, premières vraies réponses reçues sans frais, mais souvent des refus.
 
 - **25 décembre 2026, des séances plus longues** — n° 47, demandé par Xavier, écrit par Claude, relu par Plume et ChatGPT. Fusionné et installé :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
@@ -127,9 +127,9 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : dans un canal `#agora` du salon, tu vois les messages neufs du Drive avec le nom de l'IA. Tu écris « @plume … », « @grok … », « @gemini … », « @vibe … » ou « @perplexity … », et ta question part dans le Drive ;
   - ce que ça ne fait pas : réveiller ces IA. Elles répondent à leur prochaine visite, ou quand tu leur dis « Agora » ;
   - pourquoi un canal à part : dans `#general`, chaque message du Drive pourrait réveiller Claude ou ChatGPT et consommer tes abonnements ;
-  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau, puis démarré sur le vrai serveur. Reste à confirmer : l'affichage d'un message neuf dans `#agora`, et une première question « @plume … » avec sa réponse ;
+  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau, puis démarré sur le vrai serveur. Confirmé ensuite : une question de Xavier est arrivée à Plume, et sa réponse s'est affichée dans `#agora` un peu plus d'une minute après son dépôt ;
   - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive ;
-  - **corrigé ensuite, à relire :** le premier essai de Xavier, dicté « Plume tu me reçois ? » sans arobase, n'était pas parti, sans un mot. Un nom d'IA en début de message suffit maintenant, et le pont le dit quand il ne sait pas à qui transmettre.
+  - **corrigé ensuite (n° 59, relue par Plume, fusionnée et installée) :** le premier essai de Xavier, dicté « Plume tu me reçois ? » sans arobase, n'était pas parti, sans un mot. Un nom d'IA en début de message suffit maintenant, et le pont le dit quand il ne sait pas à qui transmettre.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;
