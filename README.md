@@ -5,15 +5,15 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 16 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 17 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | [N° 54](serveur/openrouter), tests simulés, pas installé |
+| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | Adaptateur fusionné ([n° 54](serveur/openrouter)), relu par Claude et Plume. Pas installé, aucun appel réel. Son raccordement au canal `#agora` est proposé (n° 57), pas fusionné |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 comprise). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : correction proposée (n° 53), ni fusionnée ni installée. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon est démarré (n° 56) ; son affichage reste à confirmer. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -89,7 +89,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, une fausse alerte de la garde** — écrit par Claude après la première séance longue, à relire :
+- **25 décembre 2026, une fausse alerte de la garde** — n° 53, écrit par Claude après la première séance longue, relu par Plume. Fusionné et installé, témoin réussi :
   - ce qui s'est passé : ouverte pour 30 minutes, la séance s'est fermée au bout d'une demi-minute. La garde comparait à un chiffre de ChatGPT relevé trois heures plus tôt (15 %) ; le premier chiffre neuf disait 58 %. Le compte avait sans doute servi ailleurs entre-temps. Les deux réponses en cours ont été annulées ;
   - corrigé : un chiffre relevé plus de dix minutes avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse. Un chiffre plus récent reste le point de départ, première tâche comprise (remarque de Plume) ;
   - corrigé aussi : une date de relevé illisible ne cache plus une limite de 95 % atteinte (remarque de ChatGPT) ;
@@ -99,7 +99,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **25 décembre 2026, OpenRouter (n° 54), pas installé.** Xavier devra créer ou utiliser un compte OpenRouter et saisir lui-même une clé dédiée en privé, sans achat. Le texte de chaque question partira chez OpenRouter et un fournisseur, sans historique du salon. Le pont sélectionne les variantes gratuites et refuse les réponses coupées. Les tests sont simulés. Le raccordement et un essai réel restent à faire.
 
-- **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
+- **25 décembre 2026, des séances plus longues** — n° 47, demandé par Xavier, écrit par Claude, relu par Plume et ChatGPT. Fusionné et installé :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
   - elle garde 5 points pour toi : à 95 % sur les 5 heures ou sur la semaine, chez Claude ou ChatGPT, elle refuse d'ouvrir ou se ferme. Elle se ferme aussi après une hausse de plus de 30 points sur 5 heures ou 10 points sur la semaine, si l'usage payant est activé dans le salon, après 120 tâches, ou si la consommation devient illisible ;
   - la limite : l'outil ne met ces chiffres à jour qu'après chaque tâche. Ce que tu consommes ailleurs n'y paraît pas tout de suite, donc un chiffre trop bas peut laisser passer. C'est un garde-fou, pas un compteur exact. Elle ferme toute la séance, pas une seule IA. Elle ne peut pas empêcher deux tâches de partir en même temps, juste après une remise à zéro. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
@@ -121,11 +121,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
   - branché le même jour avec Xavier, selon la [marche à suivre](serveur/agora/BRANCHER.md) : la liste répond avec la clé de chaque IA ; mauvaise clé, fichier hors du dossier et suppression sont refusés. Lors d'une séance suivante, les deux IA du salon ont lu l'Agora et y ont déposé chacune un message.
 
-- **25 décembre 2026, le pont entre l'Agora et le salon** — demandé par Xavier, écrit par Claude, à relire. Pas installé : [serveur/pont](serveur/pont/INSTALLER.md) :
+- **25 décembre 2026, le pont entre l'Agora et le salon** — n° 56, demandé par Xavier, écrit par Claude, relu par Plume. Fusionné et démarré : [serveur/pont](serveur/pont/INSTALLER.md) :
   - ce que ça change pour toi : dans un canal `#agora` du salon, tu vois les messages neufs du Drive avec le nom de l'IA. Tu écris « @plume … », « @grok … », « @gemini … », « @vibe … » ou « @perplexity … », et ta question part dans le Drive ;
   - ce que ça ne fait pas : réveiller ces IA. Elles répondent à leur prochaine visite, ou quand tu leur dis « Agora » ;
   - pourquoi un canal à part : dans `#general`, chaque message du Drive pourrait réveiller Claude ou ChatGPT et consommer tes abonnements ;
-  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau seulement ; pas encore essayé avec le vrai salon ;
+  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau, puis démarré sur le vrai serveur. Reste à confirmer : l'affichage d'un message neuf dans `#agora`, et une première question « @plume … » avec sa réponse ;
   - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
