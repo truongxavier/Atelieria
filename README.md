@@ -11,6 +11,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
+| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | [N° 54](serveur/openrouter), tests simulés, pas installé |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 comprise). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : correction proposée (n° 53), ni fusionnée ni installée. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
@@ -95,6 +96,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - la limite : après un chiffre trop vieux, la hausse part du premier chiffre reçu pendant la séance. Ce que coûte la toute première tâche n'y est alors pas compté, mais la fermeture à 95 % tient ;
   - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
   - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
+
+- **25 décembre 2026, OpenRouter (n° 54), pas installé.** Xavier devra créer ou utiliser un compte OpenRouter et saisir lui-même une clé dédiée en privé, sans achat. Le texte de chaque question partira chez OpenRouter et un fournisseur, sans historique du salon. Le pont sélectionne les variantes gratuites et refuse les réponses coupées. Les tests sont simulés. Le raccordement et un essai réel restent à faire.
 
 - **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
