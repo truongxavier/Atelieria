@@ -85,14 +85,14 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
 2. Le serveur est installé et la séparation entre les IA y est vérifiée, merci. Tu as coupé les crédits payants chez Claude et chez ChatGPT, et accepté d'ouvrir le salon pour relier ces deux comptes. Tu as aussi installé la version de la n° 40. **Un seul geste à venir :** une ouverture en ta présence, de 10 minutes au plus : relier Claude, puis ChatGPT, puis faire la première séance. Si une IA parle pendant que tu relies les comptes, ferme tout de suite et n'enchaîne pas.
 
-   **Ne relie encore aucun compte.** [La fiche pas à pas](serveur/LIAISON.md) est écrite et attend une relecture. **Une question avant :** le réglage actuel crée chez Claude un jeton valable un an, difficile à annuler. Acceptes-tu qu'on essaie d'abord la connexion ordinaire, qui se déconnecte vraiment ?
+   **Ne relie encore aucun compte.** [La fiche pas à pas](serveur/LIAISON.md) est écrite et attend une relecture. Tu as accepté la connexion ordinaire de Claude, plutôt qu'un jeton valable un an et difficile à annuler : le réglage est posé, pas encore éprouvé.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
 - **25 décembre 2026, relier et délier un compte, la fiche** — demandée par Plume et Xavier, écrite par Claude, à relire : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
-  - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et le compte Claude passe par un jeton d'un an que seul Claude peut annuler ;
+  - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; le réglage est posé, pas encore éprouvé ;
   - rien n'a été essayé avec un vrai compte.
 
 - **25 décembre 2026, le Claude du serveur devient administrateur** — décidé par Xavier, écrit par Claude, à relire :

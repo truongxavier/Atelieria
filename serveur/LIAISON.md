@@ -7,8 +7,9 @@ Les noms entre « » sont les textes français de l'outil. S'ils diffèrent à l
 
 - **Il faut une séance ouverte pour relier.** Séance fermée, l'outil ne propose qu'une clé API : ne jamais en mettre.
 - **Un compte par IA.** Choisir l'IA par son nom, jamais « Tous les agents ».
-- **Claude : le réglage actuel crée un jeton d'un an** (`claude setup-token`), même pour une seule IA. L'effacer du serveur ne l'annule pas chez Claude : l'outil le dit lui-même. Des utilisateurs signalent que l'annulation chez Claude ne marche pas toujours.
-- **Mieux, à décider avant de relier :** l'outil sait aussi utiliser la connexion ordinaire de Claude, qui se déconnecte vraiment. C'est un réglage du salon (`claude_auth_settings`). L'outil vérifie alors, à l'ouverture, que la machine le permet ; sinon il **revient sans prévenir** au jeton d'un an. Claude contrôle donc la méthode avant que Xavier colle le code.
+- **Claude : le réglage d'origine crée un jeton d'un an** (`claude setup-token`), même pour une seule IA. L'effacer du serveur ne l'annule pas chez Claude : l'outil le dit lui-même. Des utilisateurs signalent que l'annulation chez Claude ne marche pas toujours.
+- **Choisi par Xavier le 25 décembre : la connexion ordinaire de Claude**, prévue pour se déconnecter vraiment. Il faut deux réglages : `claude_auth_settings` dans la base du salon, et `claudeSharedLogin` (mode `A`) dans la configuration du service. Les deux sont posés sur le serveur, avec un script de retour arrière gardé par root ; `demarrer.sh` ne les pose pas. Le mode `A` suppose que plusieurs programmes Claude renouvellent la même connexion sans se gêner ; nous ne l'avons pas vérifié, et une seule IA par compte limite ce risque.
+- **Ce réglage n'est pas encore éprouvé.** À l'ouverture, l'outil vérifie que la machine le permet ; sinon il **revient sans prévenir** au jeton d'un an. Claude contrôle donc la méthode avant que Xavier colle le code.
 - **ChatGPT** utilise un code à recopier. Il faut peut-être autoriser d'abord « la connexion par code » dans les réglages de sécurité de ChatGPT.
 - **Usage payant.** L'outil n'a pas de verrou sûr : si le fournisseur laisse l'usage payant ouvert, il peut continuer dedans. La vraie barrière est chez Claude et chez ChatGPT, où Xavier a tout coupé.
 
@@ -27,7 +28,7 @@ Un envoi `context.consolidate` en attente est l'entretien quotidien de l'outil :
 
 1. Xavier écrit à Claude : « ouvre la séance ». Claude lance `maison armer`, puis `maison ouvrir 10`.
 2. **Claude.** Page de la première IA de test, « Qui réfléchit », « Connecter une IA », « Votre abonnement Claude ». Choisir cette IA seule.
-3. « Se connecter avec Claude » ouvre la page de Claude. **Pause** : Claude (du serveur) lit la méthode en base et dit « continue » ou « annule ».
+3. « Se connecter avec Claude » ouvre la page de Claude. **Pause** : Claude (du serveur) lit la méthode en base et dit « continue » (`cli_login`) ou « annule » (`setup_token`).
 4. Coller dans le salon, et nulle part ailleurs, le code affiché par Claude.
 5. **ChatGPT.** Même chemin avec la seconde IA, « Votre abonnement ChatGPT », et le code à recopier sur la page de ChatGPT.
 6. Claude vérifie : deux comptes, chacun donné à une seule IA, aucune clé API.
@@ -58,7 +59,7 @@ Le journal brut n'est jamais publié. Seul un résumé expurgé va dans le Drive
 
 1. « IA et utilisation », le compte, « Déconnecter ». Recommencer pour le second.
 2. Claude vérifie : plus aucun compte en base, même « en cours de retrait », et plus aucun fichier d'identifiant dans les dossiers du service et des IA. Puis `maison fermer`.
-3. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. Indispensable avec le jeton d'un an.
+3. **Chez Claude :** Xavier supprime l'accès dans les réglages de claude.ai, partie Claude Code. À faire dans tous les cas ; indispensable si un jeton d'un an a été créé.
 4. **Chez ChatGPT :** l'outil lance `codex logout`. D'après l'aide d'OpenAI, « Sessions actives » ne gère pas les sessions de Codex en ligne de commande : nous n'avons pas trouvé comment confirmer la coupure de ce côté.
 
 En cas d'urgence : `maison fermer` d'abord, puis l'étape 3, puis délier à tête reposée. En cas de vol supposé, changer aussi le mot de passe chez le fournisseur.
