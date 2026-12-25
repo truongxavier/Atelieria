@@ -350,7 +350,7 @@ SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch 
 
 
 def juge(releve, planchers):
-    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur vue de chaque fenêtre."""
+    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur et l'échéance vues de chaque fenêtre."""
     if releve["taches"] > TACHES:
         return f"plus de {TACHES} tâches"
     for c in releve["comptes"]:
@@ -364,13 +364,16 @@ def juge(releve, planchers):
             if isinstance(vu, bool) or not isinstance(vu, (int, float)):
                 raise ValueError("pourcentage illisible")
             fin = f.get("resetsAt")
-            if fin is not None and (fin := datetime.datetime.fromisoformat(fin).timestamp()) <= releve["maintenant"]:
+            fin = None if fin is None else datetime.datetime.fromisoformat(fin).timestamp()
+            # Remise pendant la séance, même entre deux relevés : la hausse repart de zéro, pas du premier chiffre neuf.
+            for echeance in (planchers.get((cle, "fin")), fin):
+                if echeance is not None and releve["debut"] <= echeance <= releve["maintenant"]: planchers[cle] = 0
+            planchers[cle, "fin"] = fin
+            if fin is not None and fin <= releve["maintenant"]:
                 # Remise à zéro passée : le chiffre est périmé. Une tâche peut tourner pour en obtenir un neuf ;
                 # si elle a fini après la remise sans le donner, il est illisible.
                 if c["faite"] is not None and c["faite"] > fin:
                     raise ValueError("chiffre périmé")
-                # Remise pendant la séance : la hausse repart de zéro, pas du premier chiffre neuf.
-                if fin >= releve["debut"]: planchers[cle] = 0
                 continue
             if vu >= PLAFOND:
                 return f"{PLAFOND} % atteints ({c['genre']}, {nom})"

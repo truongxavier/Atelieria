@@ -70,6 +70,16 @@ class Garde(unittest.TestCase):
         # Remise avant l'ouverture : ce qui a été consommé ailleurs entre-temps n'est pas une hausse de la séance.
         self.assertIsNone(self.joue(releve(cinq=90, remise=T - 700, faite=None), releve(cinq=60)))
 
+    def test_remise_entre_deux_releves(self):
+        """Cas de ChatGPT : l'échéance passe entre deux relevés et le chiffre est déjà neuf ; on compte depuis zéro."""
+        def suite(neuf, encore):
+            vieux = releve(semaine=70); vieux["comptes"][0]["usage"]["windows"][1]["resetsAt"] = date(T + 10)
+            apres = releve(semaine=neuf); apres["maintenant"] = T + 20
+            return vieux, apres, releve(semaine=encore) | {"maintenant": T + 40}
+        self.assertEqual(self.joue(*suite(14, 14))[1], 2)
+        self.assertEqual(self.joue(*suite(5, 11))[1], 3)
+        self.assertIsNone(self.joue(*suite(5, 10)))
+
     def test_usage_payant_et_boucle(self):
         self.assertIn("payant", self.joue(releve(payant=True))[0])
         self.assertIsNone(self.joue(releve(taches=120)))
