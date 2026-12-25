@@ -1,6 +1,7 @@
 // Fait entrer les membres OpenRouter dans le salon. Se lance dans le conteneur du salon, la clé locale du relais sur
 // l'entrée, avec trois identifiants : organisation, Xavier, canal ; puis, facultatif, ceux des membres à archiver.
-// Relançable : ce qui existe est gardé.
+// Relançable : l'accès des membres déjà là est réutilisé, avec sa clé, et chacun est remis sur le bon modèle.
+// Clé locale changée : ajouter --nouvel-acces. Un accès neuf est créé et tous les membres passent dessus.
 import { and, eq, isNull } from "/app/packages/db/node_modules/drizzle-orm";
 import * as dbm from "/app/packages/db/src/client.ts";
 import * as schema from "/app/packages/db/src/schema/index.ts";
@@ -10,7 +11,8 @@ import { createCredential } from "/app/packages/engine/src/credentials.ts";
 import { createLocalKeyWrapper } from "/app/packages/engine/src/crypto.ts";
 import { updateEndpointModels } from "/app/packages/engine/src/endpoints.ts";
 
-const [orgId, actorId, canal, ...anciens] = process.argv.slice(2) as [string, string, string, ...string[]];
+const neuf = process.argv.includes("--nouvel-acces");
+const [orgId, actorId, canal, ...anciens] = process.argv.slice(2).filter((x) => x !== "--nouvel-acces") as [string, string, string, ...string[]];
 const cle = (await Bun.stdin.text()).trim();
 if (!canal || cle.length < 40) throw new Error("identifiants ou clé absents");
 const r = await (dbm as any).createDatabase({ url: process.env.DATABASE_URL }); const db = r.db ?? r;
@@ -25,20 +27,25 @@ const MEMBRES = [
 ] as const;
 const models = MEMBRES.map(([, , id, label, input, output]) =>
   ({ id, label, prices: { input, output, cacheRead: input, cacheWrite: input } }));
-const c = await createCredential(db, createLocalKeyWrapper(process.env.AGENTES_SECRET!), actorId, orgId, {
+const la = await db.select().from(schema.agents).where(and(eq(schema.agents.orgId, orgId), isNull(schema.agents.archivedAt)));
+// Un accès déjà utilisé par l'un des membres, reconnu à son modèle « custom:<accès>:… ».
+const deja = neuf ? undefined : la.find((x: any) => x.credentialId && MEMBRES.some(([, handle]) =>
+  x.handle === handle && x.model?.startsWith(`custom:${x.credentialId}:`)))?.credentialId;
+const acces: string = deja ?? (await createCredential(db, createLocalKeyWrapper(process.env.AGENTES_SECRET!), actorId, orgId, {
   provider: "custom", label: "OpenRouter (relais local)", apiKey: cle,
   endpoint: { style: "openai", baseURL: "http://172.18.0.1:8766/v1", models },
-}, { net: { allowPrivate: true } });
-await updateEndpointModels(db, actorId, orgId, c.id, models as any);
+}, { net: { allowPrivate: true } })).id;
+await updateEndpointModels(db, actorId, orgId, acces, models as any);
+console.log(deja ? "accès réutilisé, clé inchangée" : "accès créé", acces);
 
-const la = await db.select().from(schema.agents).where(and(eq(schema.agents.orgId, orgId), isNull(schema.agents.archivedAt)));
 for (const [name, handle, id, label] of MEMBRES) {
   // La vraie consigne est dans membres.py : le relais remplace celle du salon.
+  const model = `custom:${acces}:${id}`;
   const a = la.find((x: any) => x.handle === handle) ?? await createAgent(db, actorId, orgId, {
     name, handle, role: label, instructions: `Tu es ${name}, membre du salon de Xavier. Réponds en français simple.`,
-    model: `custom:${c.id}:${id}`, credentialId: c.id,
+    model, credentialId: acces,
   } as any, {}, { noApps: true } as any);
-  await db.update(schema.agents).set({ machineId: null, learnsSkills: false, mediaReplies: false, setup: null }).where(eq(schema.agents.id, a.id));
+  await db.update(schema.agents).set({ model, credentialId: acces, machineId: null, learnsSkills: false, mediaReplies: false, setup: null }).where(eq(schema.agents.id, a.id));
   await addChannelMember(db, actorId, orgId, canal, { agentId: a.id, autoReply: false });
   console.log("membre", name);
 }
@@ -46,4 +53,5 @@ for (const id of anciens) {
   await archiveAgent(db, actorId, orgId, id);
   console.log("archivé", la.find((x: any) => x.id === id)?.name);
 }
+if (!deja) console.log("à régler, router_model :", `custom:${acces}:${MEMBRES[0][2]}`);
 process.exit(0);

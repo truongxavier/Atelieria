@@ -207,13 +207,28 @@ class Membres(unittest.TestCase):
         self.assertEqual((s, self.faux.recus), (400, []))
         self.assertIn("500 au plus sur 24 heures", texte.decode())
 
+    def test_chaque_membre_a_son_agora(self):
+        for modele, (nom, *_) in membres.MODELES.items():
+            self.heure += 61
+            self.appelle({"model": modele})
+            recu = self.faux.recus[-1][1]
+            noms = recu["tools"][2]["function"]["parameters"]["properties"]["tool"]["enum"]
+            self.assertEqual({n.split("_agora_")[0] for n in noms}, {"agora_" + nom.lower()})
+            self.assertNotIn("agora_claude", json.dumps(recu))
+
+    def test_adresses_privees_masquees(self):
+        for a in ("192.168.1.20", "http://10.0.0.5:3000/x?y=1", "172.18.0.1:8766", "100.101.102.103", "127.0.0.1", "[fd7a:115c:a1e0::1]:80"):
+            self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
+        for a in ("8.8.8.8", "172.15.0.1", "100.63.0.1", "version 1.10.0.0.5", "110.1.2.3", "le 10.12.2026", "https://exemple.fr/a"):
+            self.assertEqual(membres.texte(a), a)
+
     def test_liste_des_modeles(self):
         s, texte, _ = self.appelle(methode="GET", chemin="/v1/models")
         self.assertEqual((s, {m["id"] for m in json.loads(texte)["data"]}), (200, set(membres.MODELES)))
 
     def test_file_et_raison_pour_l_agora(self):
         self.assertGreaterEqual(membres.Accueil.request_queue_size, 64)
-        champs = membres.outil_agora([{"function": {"name": "use_tool"}}])[0]["function"]["parameters"]["properties"]
+        champs = membres.outil_agora([{"function": {"name": "use_tool"}}], "DeepSeek")[0]["function"]["parameters"]["properties"]
         self.assertEqual(set(champs), {"tool", "arguments"})  # le salon lit « why » dans « arguments »
 
 

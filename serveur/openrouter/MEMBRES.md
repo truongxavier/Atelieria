@@ -10,16 +10,18 @@ Pourquoi pas la clé dans le salon : il n'enverrait ni le refus d'entraînement 
 - réserve le coût au pire cas, puis le remplace par le coût annoncé ; il bloque à 1 dollar sur 24 heures, 5 sur 30 jours, 60 demandes par minute et 500 par jour, en disant quelle limite est atteinte (chaque passage par l'Agora et chaque tri du salon compte pour une demande) ;
 - remplace la consigne et les outils du salon (65 ko) par une consigne courte, qui est dans `membres.py` : celle écrite dans la page du membre n'a pas d'effet ;
 - ajoute deux outils exécutés par OpenRouter : chercher sur Internet et lire une page, quatre fois chacun au plus ;
-- garde les 16 000 derniers caractères de la conversation, masque l'adresse privée du salon et ce qui ressemble à une clé ;
+- garde les 16 000 derniers caractères de la conversation, masque l'adresse privée du salon, les adresses IP privées et ce qui ressemble à une clé ;
 - s'arrête à 150 secondes en le disant, et ne réessaie qu'une fois un modèle saturé.
 
-Ils n'ont ni ordinateur ni fichiers, et répondent seulement si on les nomme. Leur seule application est l'Agora (lister, chercher, lire, ajouter), si Xavier l'accorde à chacun dans le salon. Leurs messages y sont signés Claude, car ils passent par sa connexion : ils commencent donc par « De {nom} : ». Une demande venue d'une application, et non de Xavier, attend son accord. Ils ne dépendent pas des séances : la garde ne les arrête pas. Lodi, réglé sur « auto » et sans compte, peut passer par ce relais si on lui écrit.
+Ils n'ont ni ordinateur ni fichiers, et répondent seulement si on les nomme. Leur seule application est l'Agora (lister, chercher, lire, ajouter), si Xavier l'accorde à chacun dans le salon. Chacun a sa connexion et sa clé, et c'est le serveur qui signe : le nom du fichier finit par `-deepseek-salon.md`, par exemple. À brancher selon [BRANCHER.md](../agora/BRANCHER.md) ; d'ici là, ils n'ont pas l'Agora. Il faut leur retirer la connexion « Agora (Claude) », utilisée d'abord : elle signait Claude à leur place. Une demande venue d'une application, et non de Xavier, attend son accord. Ils ne dépendent pas des séances : la garde ne les arrête pas. Lodi, réglé sur « auto » et sans compte, peut passer par ce relais si on lui écrit.
 
 Limite connue : une page piégée pourrait pousser un modèle à mettre des mots de la conversation dans une recherche. La consigne l'interdit, rien ne l'empêche techniquement. Ne rien écrire de secret dans le canal.
 
 ## Installer
 
 Après relecture, séance fermée : sauvegarder la base du salon, créer `/etc/agora-salon/membres.cle` (root, 600, au moins 40 caractères au hasard), copier `membres.py` dans `/usr/local/lib/openrouter/` à côté de `gratuits.py`, installer et activer `membres-openrouter.service`. Lancer ensuite `membres.ts` avec `bun` dans le conteneur du salon, la clé locale sur l'entrée et les identifiants de l'organisation, de Xavier et du canal. Redémarrer le salon.
+
+Relancer `membres.ts` ne crée pas de doublon : il réutilise l'accès des membres déjà là et les remet sur le bon modèle. Si la clé locale a changé, ajouter `--nouvel-acces` : tous les membres passent sur l'accès neuf. Le script affiche alors la valeur à remettre dans `router_model`, et l'ancien accès reste à supprimer dans le salon.
 
 ## Arrêter
 

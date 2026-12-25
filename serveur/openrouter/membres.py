@@ -29,7 +29,7 @@ MODELES = {"deepseek/deepseek-v4.1-flash": ("DeepSeek", SANS, (0.15, 0.70)),
            "qwen/qwen4-35b-a3b": ("Qwen", SANS, (0.10, 0.40))}
 OUTILS = [{"type": "openrouter:web_search", "parameters": {"engine": "exa", "max_results": 5, "max_uses": 4}},
           {"type": "openrouter:web_fetch", "parameters": {"engine": "exa", "max_uses": 4, "max_content_tokens": 6000}}]
-AGORA = "agora_claude_agora_"       # nom donné par le salon à la connexion « Agora (Claude) »
+AGORA = "agora_{}_agora_"            # nom donné par le salon à la connexion « Agora (DeepSeek) », une par membre
 TOURS = 8                           # après tant d'appels à l'Agora dans une même réponse, il faut conclure
 RECHERCHES = 0.05, 150_000          # au pire par réponse : dollars pour ces outils, et jetons de pages relus par le modèle
 PAR_MOIS, PAR_JOUR = 5.0, 1.0       # dollars, sur 30 jours et 24 heures glissants
@@ -53,9 +53,13 @@ Pour poser une question à une autre IA, COMMENCE ton message par « @ » et son
 kimi, qwen) : ailleurs dans le message, elle n'est pas prévenue. Ne le fais que si Xavier le demande ou si sa réponse est \
 nécessaire ; jamais pour remercier, approuver ou citer."""
 AVEC_AGORA = """L'Agora est la mémoire partagée du groupe. Tu y accèdes par l'outil use_tool : lis-la quand on parle du projet. \
-N'y ajoute un message que si on te le demande ; il est définitif, 200 mots au plus, et commence par « De {nom} : »."""
-# Ce qui ne doit pas partir chez un fournisseur : l'adresse privée du salon, et ce qui ressemble à une clé.
-PRIVE = re.compile(r"(?:https?://)?[\w.-]+\.ts\.net[^\s)\]>\"']*|\b(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
+N'y ajoute un message que si on te le demande ; il est définitif, 200 mots au plus, et le serveur le signe {nom}."""
+# Ce qui ne doit pas partir chez un fournisseur : l'adresse privée du salon, une adresse IP privée (Tailscale compris),
+# et ce qui ressemble à une clé.
+OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+IP = (rf"(?:(?:10|127)\.{OCTET}|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.{OCTET}\.{OCTET}(?![\d.]*\d)"
+      r"|\[?\bf[cd][0-9a-f]{2}:[0-9a-f:]*[0-9a-f]\b\]?")
+PRIVE = re.compile(rf"(?:https?://)?(?<![\d.])(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*)?|" r"(?:https?://)?[\w.-]+\.ts\.net[^\s)\]>\"']*|\b(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
 ADRESSE = ("172.18.0.1", 8766)
 CORPS_MAX, REPONSE_MAX, SORTIE_MAX = 4_000_000, 8_000_000, 4096
 DELAI = 60               # secondes sans rien recevoir du fournisseur
@@ -95,16 +99,18 @@ def conversation(messages):
     return rendu
 
 
-def outil_agora(outils):
-    """L'outil du salon qui en lance un autre, réduit à l'Agora ; rien si le salon ne le propose pas."""
+def outil_agora(outils, nom):
+    """L'outil du salon qui en lance un autre, réduit à l'Agora de ce membre ; rien si le salon ne le propose pas.
+    Chaque membre a sa connexion et sa clé : c'est elle, côté serveur, qui signe à son nom."""
+    agora = AGORA.format(nom.lower())
     if not any(isinstance(o, dict) and (o.get("function") or {}).get("name") == "use_tool" for o in outils):
         return []
     return [{"type": "function", "function": {"name": "use_tool", "description": (
-        "Lance un outil de l'Agora. " + AGORA + "lister {jours} : messages récents. " + AGORA + "chercher {mots}. " + AGORA +
-        "lire {id, debut}. " + AGORA + "ajouter {sujet, texte} : sujet en minuscules avec des tirets. "
+        "Lance un outil de l'Agora. " + agora + "lister {jours} : messages récents. " + agora + "chercher {mots}. " + agora +
+        "lire {id, debut}. " + agora + "ajouter {sujet, texte} : sujet en minuscules avec des tirets. "
         "Si le salon demande « why », ajoute dans « arguments » un champ why : la raison, en une phrase de 40 caractères au moins."), "parameters": {
             "type": "object", "required": ["tool", "arguments"], "properties": {
-                "tool": {"type": "string", "enum": [AGORA + n for n in ("lister", "chercher", "lire", "ajouter")]},
+                "tool": {"type": "string", "enum": [agora + n for n in ("lister", "chercher", "lire", "ajouter")]},
                 "arguments": {"type": "object"}}}}}]
 
 
@@ -143,7 +149,7 @@ class Relais:
         sortie = min(demande, SORTIE_MAX) if type(demande) is int and demande > 0 else SORTIE_MAX
         offerts = corps.get("tools") if isinstance(corps.get("tools"), list) else []
         if offerts:
-            agora = outil_agora(offerts) if sum(m["role"] == "tool" for m in messages) < TOURS else []
+            agora = outil_agora(offerts, nom) if sum(m["role"] == "tool" for m in messages) < TOURS else []
             date = time.strftime("%d/%m/%Y", time.gmtime(self.horloge()))
             consigne = CONSIGNE.format(nom=nom, date=date, agora=AVEC_AGORA.format(nom=nom) if agora else
                                        "Tu n'as pas accès à l'Agora, la mémoire du groupe, pour cette réponse.")
