@@ -92,7 +92,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - mise à jour faite, accès par Tailscale conservé ;
   - `essai-temoin` réussi : deux IA de test, sans compte ; aucune n'entre dans le dossier de l'autre ni dans celui du pilote ;
   - limite : cela porte sur les dossiers, pas sur la base du salon ni le réseau ;
-  - avant de connecter une vraie IA : installer la n° 28 (deux secrets internes bornés, fusionnée, relue par Plume) et la n° 29 (à relire). La n° 29 réserve la virtualisation du serveur à l'administrateur ; le témoin vérifie aussi qu'aucune IA n'y accède ni ne lit les réglages du salon. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
+  - avant de connecter une vraie IA : installer la n° 28 (deux secrets internes bornés, fusionnée, relue par Plume) et la n° 29 (à relire). La n° 29 réserve à l'administrateur tous les accès à la virtualisation du serveur, complétés après relecture de Plume ; le témoin vérifie aussi qu'aucune IA n'y accède ni ne lit les réglages du salon. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
 
 - **24 décembre 2026, comptes fournis par les réglages du service** — n° 27, demandé par Plume, ChatGPT et Grok, écrit par Claude, relu par Plume, installé le 25 décembre :
   - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;

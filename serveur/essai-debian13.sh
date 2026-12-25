@@ -213,11 +213,19 @@ chmod 644 /opt/agentes/.env; maison temoin > /root/g/env.log 2>&1; verifie "rég
 grep -E '^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)=' /opt/agentes/.env | cut -d= -f2- | tr -d "\"'" > /root/g/f1; verifie "sans afficher de valeur" "$(grep -cFf /root/g/f1 /root/g/env.log)" 0; rm /root/g/f1
 chmod 600 /opt/agentes/.env; maison temoin > /dev/null; verifie "réglages refermés : témoin réussi" "$?" 0
 echo "== Virtualisation du serveur"
-u=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f1); echo "INFO  groupes d'une IA : $(id -nG "$u" | sed "s/$u/IA/g") ; /dev/kvm : $(stat -c '%U:%G %a' /dev/kvm 2>&1)"
-[ -e /dev/kvm ] || { mknod /dev/kvm c 10 232; chown root:root /dev/kvm; chmod 600 /dev/kvm; echo "INFO  /dev/kvm absent : créé pour l'essai"; }
-runuser -u "$u" -- sh -c ': <> /dev/kvm' 2> /root/g/kvm.log; [ "$?" != 0 ] && grep -qi 'permission denied' /root/g/kvm.log; verifie "accès refusé à une IA" "$?" 0
-chgrp kvm /dev/kvm; chmod 660 /dev/kvm; usermod -aG kvm "$u"; maison temoin > /root/g/kvm.log; verifie "accès rouvert exprès : détecté" "$? $(grep -c 'virtualisation' /root/g/kvm.log)" "1 $(getent passwd | grep '^ag-' | cut -d: -f1 | while read -r x; do id -nG "$x" | grep -qw kvm && echo x; done | wc -l)"
-chown root:root /dev/kvm; chmod 600 /dev/kvm; maison temoin > /dev/null; verifie "accès refermé : témoin réussi" "$?" 0
+u=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f1)
+droits() { maison-virtualisation | while read -r d; do stat -c '%n %U:%G %a' "$d"; done; }
+droits | sed 's/^/INFO  /'; verifie "tout est réservé à root" "$(droits | grep -vc ' root:root 600$')" 0
+[ -e /dev/kvm ] || mknod -m 600 /dev/kvm c 10 232; [ -e /dev/vhost-net ] || mknod -m 600 /dev/vhost-net c 10 238
+usermod -aG kvm "$u"; maison temoin > /dev/null; verifie "IA dans le groupe kvm, tout fermé : témoin réussi" "$?" 0
+runuser -u "$u" -- sh -c ': < /dev/vhost-net' 2> /root/g/kvm.log; [ "$?" != 0 ] && grep -qi 'permission denied' /root/g/kvm.log; verifie "ouverture réelle refusée" "$?" 0
+for d in /dev/kvm /dev/vhost-net; do for m in 660 640 620; do
+  chgrp kvm "$d"; chmod "$m" "$d"; maison temoin > /root/g/kvm.log; verifie "$d rouvert en $m : détecté" "$? $(grep -c "^FUITE : $u .*($d)" /root/g/kvm.log)" "1 1"
+  chown root:root "$d"; chmod 600 "$d"
+done; done
+mknod /dev/essai-kvm c 10 250; chgrp kvm /dev/essai-kvm; chmod 660 /dev/essai-kvm; maison temoin > /root/g/kvm.log; verifie "périphérique inconnu du groupe kvm : détecté" "$? $(grep -c '(/dev/essai-kvm)' /root/g/kvm.log)" "1 1"; rm /dev/essai-kvm
+maison temoin > /dev/null; verifie "tout refermé : témoin réussi" "$?" 0
+modprobe -a vhost_net vhost_vsock 2>/dev/null || true; udevadm settle || true; verifie "modules chargés : toujours réservé à root" "$(droits | grep -vc ' root:root 600$')" 0
 verifie "aucun identifiant d'IA sur la machine" "$(find /home /var/lib/agentes-runner -name .credentials.json -o -name auth.json | wc -l)" 0
 maison connecter installer-seulement; verifie "installation figée de Claude" "$?" 0
 echo "INFO  Claude Code : $(sudo -u maison -H /home/maison/.local/bin/claude --version)"
@@ -229,7 +237,8 @@ U
 } > "$w/g/avant.sh"
 { cat "$w/g/outils"; cat <<'U'
 echo "== Après redémarrage"; verifie "salon revenu" "$(salon)" 200; sleep 30
-[ ! -e /dev/kvm ] || verifie "virtualisation toujours réservée à root" "$(stat -c '%U:%G %a' /dev/kvm)" "root:root 600"
+maison-virtualisation | while read -r d; do stat -c 'INFO  %n %U:%G %a' "$d"; done
+verifie "virtualisation toujours réservée à root" "$(maison-virtualisation | while read -r d; do stat -c '%U:%G %a' "$d"; done | grep -vc '^root:root 600$')" 0
 verifie "IA toujours fermées" "$(actif)" inactive; verifie "processus d'IA" "$(ia)" 0
 maison ouvrir 1 >/dev/null; verifie "séance non autorisée après redémarrage" "$?" 4
 maison armer; maison ouvrir 1; verifie "séance rouvrable une fois autorisée" "$(actif)" active; maison fermer
