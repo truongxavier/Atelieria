@@ -19,6 +19,33 @@ APPELS = set(IAS) - {"claude", "chatgpt"}    # celles qu'on appelle par le pont 
 SECRET = re.compile(r"agi_|sk-[\w-]{16}|gh[pousr]_\w{16}|github_pat_|AIza[\w-]{20}|xox[a-z]-|PRIVATE KEY|tskey-|eyJ[\w-]{20}")
 
 
+# Seul le relais vérifie la disponibilité et les tarifs au moment de l'appel.
+AGENTS = {
+    "Gemma26": "google/gemma-4-26b-a4b-it:free",
+    "Gemma31": "google/gemma-4-31b-it:free",
+    "Liquid": "liquid/lfm-3-1.7b:free",
+    "Nano": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "Ultra": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "Lightning": "nvidia/nemotron-3.5-lightning:free",
+    "Vision": "nvidia/nemotron-3.5-super-vl:free",
+    "Particle": "particle-ai/particle-1:free",
+    "Intellect": "prime-intellect/intellect-4:free",
+    "Flint": "recursive/flint-v1.1:free",
+    "GLM": "z-ai/glm-5.3:free"
+}
+PAR_NOM = {nom.casefold(): nom for nom in AGENTS}
+PAR_MODELE = {modele: nom for nom, modele in AGENTS.items()}
+
+
+def agent(texte):
+    """Une adresse explicite au début, même si le téléphone ajoute une virgule."""
+    m = re.fullmatch(r"@([a-zA-Z0-9]+)(?:[:,]|\s|$)(.*)", texte.strip(), re.S)
+    if not m:
+        return None, ""
+    nom = PAR_NOM.get(m[1].casefold())
+    return nom, m[2].strip()
+
+
 class Panne(Exception):
     """Une raison sans adresse ni clé, bonne pour le journal."""
 
@@ -126,16 +153,32 @@ class Pont:
 
     def transmet(self, m):
         commande = m["text"].strip().split(maxsplit=1)
-        if commande and commande[0].lower() == "@openrouter":
+        if m["text"].strip().casefold() == "@agents":
+            annuaire = "\n".join(f"{nom} — {modele}" for nom, modele in AGENTS.items())
+            return self.dit("Exemple : arobase puis Flint et ta question. Modèles configurés :\n" + annuaire,
+                            m["id"], "OpenRouter")
+        nom, question = agent(m["text"])
+        if nom or (commande and commande[0].lower() == "@openrouter"):
             # Avancer avant l'appel pour éviter une seconde consommation après un redémarrage.
             self.etat["curseur"] = m["id"]
             self.garde(self.etat)
-            if len(commande) != 2 or len(commande[1]) > 4000 or SECRET.search(m["text"]):
+            if not nom:
+                question = commande[1] if len(commande) == 2 else ""
+            if not question or len(question) > 4000 or SECRET.search(m["text"]):
                 return self.dit("Question absente, trop longue ou sensible. Envoi refusé.", m["id"])
-            retour = gratuit(commande[1], m["created_at"])
+            demande = f"{AGENTS[nom]} {question}" if nom else question
+            retour = gratuit(demande, m["created_at"])
             if SECRET.search(retour):
-                retour = "Réponse masquée par précaution."
-            return self.dit(retour, m["id"], "OpenRouter")
+                return self.dit("Réponse masquée par précaution.", m["id"], "OpenRouter")
+            modele, separation, contenu = retour.partition("\n\n")
+            if nom and (modele != AGENTS[nom] or not separation or not contenu.strip()):
+                erreur = "Réponse inattendue." if separation else retour
+                return self.dit(f"{nom} — {erreur}", m["id"], "OpenRouter")
+            auteur = PAR_MODELE.get(modele) if separation else None
+            if not nom and question.casefold() == "liste":
+                retour = "\n".join(f"{PAR_MODELE[ref]} — {ref}" if ref in PAR_MODELE else ref
+                                   for ref in retour.splitlines())
+            return self.dit(retour, m["id"], auteur or "OpenRouter")
         ias = appelees(m["text"])
         if not ias:
             return
