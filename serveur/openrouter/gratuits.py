@@ -24,6 +24,8 @@ def gratuits(modeles):
     """Une référence stable par modèle. Refuser toute tarification ambiguë."""
     selection, vus = set(), set()
     for m in modeles:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+            continue
         ident = m["id"]
         if not re.fullmatch(r"[a-z0-9._-]+/[a-z0-9._-]+:free", ident):
             continue
@@ -32,11 +34,14 @@ def gratuits(modeles):
         vus.add(ident)
         if ident == "scaledown/toolcall:free":  # réponses limitées aux appels d'outils
             continue
-        architecture = m["architecture"]
+        architecture = m.get("architecture")
+        if not isinstance(architecture, dict) or not all(
+                isinstance(architecture.get(k), list) for k in ("input_modalities", "output_modalities")):
+            continue
         if "text" not in architecture["input_modalities"] or "text" not in architecture["output_modalities"]:
             continue
-        prix = m["pricing"]
-        if not {"prompt", "completion"} <= prix.keys():
+        prix = m.get("pricing")
+        if not isinstance(prix, dict) or not {"prompt", "completion"} <= prix.keys():
             continue
         try:
             if all(Decimal(str(v)).is_zero() for v in prix.values()):
@@ -52,7 +57,7 @@ def preparer(modele, question, modeles):
     if not isinstance(question, str) or not question.strip() or len(question) > 4000:
         raise ValueError("question invalide")
     return {"model": modele, "messages": [{"role": "user", "content": question}],
-            "max_tokens": 512, "stream": False,
+            "max_tokens": 4096, "stream": False,
             "provider": {"allow_fallbacks": False, "data_collection": "deny",
                          "max_price": {"prompt": 0, "completion": 0, "request": 0}}}
 
@@ -75,20 +80,51 @@ def consulter(modele, question, base, *, transport, seance_ouverte, lire=catalog
     import time
     if seance_ouverte() is not True:
         raise ValueError("séance fermée")
-    requete = preparer(modele, question, lire())
+    modeles = list(lire())
+    requete = preparer(modele, question, modeles)
+    fiche = next(m for m in modeles if isinstance(m, dict) and m.get("id") == modele)
     reserver(base, int(time.time()))
     if seance_ouverte() is not True:
         raise ValueError("séance fermée")
     reponse = transport(requete)
     if seance_ouverte() is not True:
         raise ValueError("séance fermée")
-    if reponse.get("model") != modele or "error" in reponse:
+    return verifier(modele, fiche.get("canonical_slug"), reponse)
+
+
+def verifier(modele, canonique, reponse):
+    """Le nom canonique est accepté en retour uniquement, jamais pour l'envoi."""
+    if not isinstance(reponse, dict) or "error" in reponse:
         raise ValueError("réponse inattendue")
-    message = reponse["choices"][0]["message"]
-    texte = message.get("content")
-    if message.get("tool_calls") or not isinstance(texte, str) or not texte.strip():
+    nom = reponse.get("model")
+    if not isinstance(nom, str) or not nom or nom not in (modele, canonique):
+        raise ValueError("modèle inattendu")
+    usage = reponse.get("usage", {})
+    if not isinstance(usage, dict):
+        raise ValueError("consommation illisible")
+    if "cost" in usage:
+        try:
+            if not Decimal(str(usage["cost"])).is_zero():
+                raise ValueError("coût non nul")
+        except InvalidOperation:
+            raise ValueError("coût illisible") from None
+    choix = reponse.get("choices")
+    if not isinstance(choix, list) or len(choix) != 1 or not isinstance(choix[0], dict):
+        raise ValueError("choix illisible")
+    fin = choix[0].get("finish_reason")
+    if fin == "length":
+        raise ValueError("réponse coupée")
+    if fin != "stop":
+        raise ValueError("fin de réponse inattendue")
+    message = choix[0].get("message")
+    if not isinstance(message, dict) or message.get("tool_calls"):
         raise ValueError("réponse non textuelle")
-    return {"modele": modele, "texte": texte[:8000]}
+    texte = message.get("content")
+    if not isinstance(texte, str) or not texte.strip():
+        raise ValueError("réponse vide")
+    if len(texte) > 8000:
+        raise ValueError("réponse trop longue")
+    return {"modele": modele, "texte": texte}
 
 
 def _envoyer(requete, cle):
