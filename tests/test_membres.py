@@ -1,5 +1,5 @@
 """Relais des membres économiques, devant un faux fournisseur. Aucun appel à Internet."""
-import contextlib, http.client, importlib.util, io, json, sys, tempfile, threading, unittest
+import contextlib, http.client, importlib.util, io, json, sys, tempfile, threading, time, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -222,9 +222,91 @@ class Membres(unittest.TestCase):
         for a in ("8.8.8.8", "172.15.0.1", "100.63.0.1", "version 1.10.0.0.5", "110.1.2.3", "le 10.12.2026", "https://exemple.fr/a"):
             self.assertEqual(membres.texte(a), a)
 
+    def test_masquage_rapide_sur_un_texte_sans_espace(self):
+        debut = time.monotonic()
+        for t in ("x" * 1_000_000, "a." * 500_000, "10." * 300_000, "fd00:" * 200_000):
+            membres.texte(t)
+        self.assertLess(time.monotonic() - debut, 5)
+        self.assertEqual(membres.texte("x" * 50 + ".b.ts.net/a _c.ts.net"), "[masqué] [masqué]")
+
     def test_liste_des_modeles(self):
         s, texte, _ = self.appelle(methode="GET", chemin="/v1/models")
         self.assertEqual((s, {m["id"] for m in json.loads(texte)["data"]}), (200, set(membres.MODELES)))
+
+    @staticmethod
+    def aller_retour(n, contenu="lu", arguments="{}", **plus):
+        return [{"role": "assistant", "content": None, "tool_calls": [
+                    {"id": f"a{n}", "type": "function", "function": {"name": "use_tool", "arguments": arguments}}], **plus},
+                {"role": "tool", "tool_call_id": f"a{n}", "content": contenu}]
+
+    def test_rien_de_prive_dans_la_demande_finale(self):
+        cle = "sk-" + "a" * 30
+        donnees = json.dumps({"tool": "x", "arguments": {"texte": f'il dit "https://a.b1.ts.net/x" et {cle}', cle: ["10.0.0.5"]}})
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + self.aller_retour(
+            1, f"lu {cle}", donnees, reasoning_details=[{"type": "reasoning.text", "text": cle}])})
+        recu = self.faux.recus[0][1]
+        self.assertNotRegex(json.dumps(recu), "aaaa|ts[.]net|10[.]0")
+        envoye = json.loads(recu["messages"][2]["tool_calls"][0]["function"]["arguments"])
+        self.assertEqual(envoye["arguments"], {"texte": 'il dit "[masqué]" et [masqué]', "[masqué]": ["[masqué]"]})
+        self.assertNotIn("reasoning_details", recu["messages"][2])
+        pensee = [{"type": "reasoning.text", "text": "simple", "signature": "abc"}]
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + self.aller_retour(1, reasoning_details=pensee)})
+        self.assertEqual(self.faux.recus[1][1]["messages"][2]["reasoning_details"], pensee)
+
+    def test_champs_prives_ou_illisibles_refuses(self):
+        cle = "sk-" + "a" * 30
+        illisible = self.aller_retour(1, arguments="{coupé")
+        prive = self.aller_retour(1)
+        prive[0]["tool_calls"][0]["id"] = prive[1]["tool_call_id"] = cle
+        for corps in ({"messages": illisible}, {"messages": prive},
+                      {"tools": [], "response_format": {"type": "json_schema", "json_schema": {"schema": {"description": cle}}}},
+                      {"tools": [], "response_format": {"type": "json_schema", "json_schema": {"schema": {"description": "x" * 240_000}}}},
+                      {"tools": [], "messages": [{"role": "system", "content": "x" * 240_000}, {"role": "user", "content": "q"}]}):
+            self.assertEqual(self.appelle(corps)[0], 400)
+        self.assertEqual((self.faux.recus, self.journal.getvalue()), ([], ""))
+
+    def test_historique_borne_en_tout(self):
+        self.appelle({"messages": [{"role": "user", "content": "a" * 16000}, {"role": "user", "content": "b" * 10000}]})
+        m = self.faux.recus[0][1]["messages"][1:]
+        self.assertEqual([x["content"] for x in m], ["a" * 6000, "b" * 10000])
+        tours = [x for n in range(6) for x in self.aller_retour(n, 'dit "oui"\n' * 900)]
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + tours})
+        m = self.faux.recus[1][1]["messages"][2:]
+        self.assertLessEqual(membres.long(m), membres.LECTURES + 10)
+        self.assertEqual([x["role"] for x in m], ["assistant", "tool"] * (len(m) // 2))
+        self.assertEqual([x["tool_calls"][0]["id"] for x in m[::2]], [x["tool_call_id"] for x in m[1::2]])
+        self.assertEqual(m[-1]["tool_call_id"], "a5")
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + tours + self.aller_retour(6) + self.aller_retour(7)})
+        self.assertEqual(len(self.faux.recus[2][1]["tools"]), 2)      # huit tours reçus, même si tous ne partent pas
+
+    def test_appel_sans_reponse_retire(self):
+        a = self.aller_retour(1)
+        self.appelle({"messages": [{"role": "user", "content": "q"}, a[0], *self.aller_retour(2), a[1]]})
+        self.assertEqual([m.get("tool_call_id") for m in self.faux.recus[0][1]["messages"]], [None, None, None, "a2"])
+
+    def reservee(self, corps):
+        self.relais.reserve(self.relais.requete({"model": DEEPSEEK, "messages": [{"role": "user", "content": "q"}]} | corps))
+        return self.livre()[-1]
+
+    def test_reserve_compte_tout_ce_qui_part(self):
+        def schema(n):
+            return {"max_tokens": 10, "response_format": {"type": "json_schema", "json_schema": {"schema": {"description": "x" * n}}}}
+        petit, grand = self.reservee(schema(10)), self.reservee(schema(30_010))
+        self.assertAlmostEqual(grand - petit, 30_000 * 0.15 / 1e6)
+        court, long = (self.reservee({"tools": OUTILS, "messages": [{"role": "user", "content": "q" * n}]}) for n in (10, 10_010))
+        self.assertAlmostEqual(long - court, membres.PASSAGES * 10_000 * 0.15 / 1e6)
+        self.relais.compte(lambda b: (b.execute("DELETE FROM depenses"),
+                                      b.execute("INSERT INTO depenses (instant, dollars) VALUES (?, ?)",
+                                                (self.heure, membres.PAR_JOUR - (petit + grand) / 2))))
+        with self.assertRaisesRegex(ValueError, "du jour"):
+            self.reservee(schema(30_010))
+        self.reservee(schema(10))
+
+    def test_cinq_membres_ensemble_tiennent_sous_le_plafond(self):
+        for modele in membres.MODELES:
+            self.reservee({"model": modele, "tools": OUTILS, "messages": [{"role": "user", "content": "q" * 16000}]
+                           + self.aller_retour(1, "x" * 30000)})
+        self.assertLess(sum(self.livre()), 0.8)
 
     def test_file_et_raison_pour_l_agora(self):
         self.assertGreaterEqual(membres.Accueil.request_queue_size, 64)

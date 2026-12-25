@@ -28,12 +28,15 @@ const MEMBRES = [
 const models = MEMBRES.map(([, , id, label, input, output]) =>
   ({ id, label, prices: { input, output, cacheRead: input, cacheWrite: input } }));
 const la = await db.select().from(schema.agents).where(and(eq(schema.agents.orgId, orgId), isNull(schema.agents.archivedAt)));
-// Un accès déjà utilisé par l'un des membres, reconnu à son modèle « custom:<accès>:… ».
-const deja = neuf ? undefined : la.find((x: any) => x.credentialId && MEMBRES.some(([, handle]) =>
+// L'accès de l'un des membres, s'il mène bien à ce relais : ni un autre serveur personnalisé, ni un accès révoqué.
+const RELAIS = "http://172.18.0.1:8766/v1", pc = schema.providerCredentials;
+const relais = new Set((await db.select().from(pc).where(and(eq(pc.orgId, orgId), eq(pc.provider, "custom"), isNull(pc.revokedAt))))
+  .filter((x: any) => x.options?.endpoint?.baseURL === RELAIS).map((x: any) => x.id));
+const deja = neuf ? undefined : la.find((x: any) => relais.has(x.credentialId) && MEMBRES.some(([, handle]) =>
   x.handle === handle && x.model?.startsWith(`custom:${x.credentialId}:`)))?.credentialId;
 const acces: string = deja ?? (await createCredential(db, createLocalKeyWrapper(process.env.AGENTES_SECRET!), actorId, orgId, {
   provider: "custom", label: "OpenRouter (relais local)", apiKey: cle,
-  endpoint: { style: "openai", baseURL: "http://172.18.0.1:8766/v1", models },
+  endpoint: { style: "openai", baseURL: RELAIS, models },
 }, { net: { allowPrivate: true } })).id;
 await updateEndpointModels(db, actorId, orgId, acces, models as any);
 console.log(deja ? "accès réutilisé, clé inchangée" : "accès créé", acces);

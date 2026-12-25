@@ -27,10 +27,11 @@ MODELES = {"deepseek/deepseek-v4.1-flash": ("DeepSeek", SANS, (0.15, 0.70)),
            "z-ai/glm-5.3-flash": ("GLM", PEU, (0.12, 0.55)),
            "moonshotai/kimi-k3.2-flash": ("Kimi", PEU, (0.40, 1.60)),
            "qwen/qwen4-35b-a3b": ("Qwen", SANS, (0.10, 0.40))}
-OUTILS = [{"type": "openrouter:web_search", "parameters": {"engine": "exa", "max_results": 5, "max_uses": 4}},
-          {"type": "openrouter:web_fetch", "parameters": {"engine": "exa", "max_uses": 4, "max_content_tokens": 6000}}]
+OUTILS = [{"type": "openrouter:web_search", "parameters": {"engine": "exa", "max_results": 5, "max_uses": 3}},
+          {"type": "openrouter:web_fetch", "parameters": {"engine": "exa", "max_uses": 3, "max_content_tokens": 6000}}]
 AGORA = "agora_{}_agora_"            # nom donné par le salon à la connexion « Agora (DeepSeek) », une par membre
 TOURS = 8                           # après tant d'appels à l'Agora dans une même réponse, il faut conclure
+PASSAGES = 7                        # au pire, le modèle relit tout avant et après chacun de ces six appels Internet
 RECHERCHES = 0.05, 150_000          # au pire par réponse : dollars pour ces outils, et jetons de pages relus par le modèle
 PAR_MOIS, PAR_JOUR = 5.0, 1.0       # dollars, sur 30 jours et 24 heures glissants
 # Au plus tant de demandes par minute et par jour : arrête une boucle entre IA. Une réponse en compte plusieurs :
@@ -55,16 +56,18 @@ nécessaire ; jamais pour remercier, approuver ou citer."""
 AVEC_AGORA = """L'Agora est la mémoire partagée du groupe. Tu y accèdes par l'outil use_tool : lis-la quand on parle du projet. \
 N'y ajoute un message que si on te le demande ; il est définitif, 200 mots au plus, et le serveur le signe {nom}."""
 # Ce qui ne doit pas partir chez un fournisseur : l'adresse privée du salon, une adresse IP privée (Tailscale compris),
-# et ce qui ressemble à une clé.
+# et ce qui ressemble à une clé. « (?<!…) » : un seul départ par mot, sinon un long texte sans espace prend des minutes.
 OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
 IP = (rf"(?:(?:10|127)\.{OCTET}|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.{OCTET}\.{OCTET}(?![\d.]*\d)"
       r"|\[?\bf[cd][0-9a-f]{2}:[0-9a-f:]*[0-9a-f]\b\]?")
-PRIVE = re.compile(rf"(?:https?://)?(?<![\d.])(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*)?|" r"(?:https?://)?[\w.-]+\.ts\.net[^\s)\]>\"']*|\b(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
+PRIVE = re.compile(rf"(?:https?://)?(?<![\d.])(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*)?|" r"(?:https?://)?(?<![\w.-])[\w.-]+\.ts\.net[^\s)\]>\"']*|\b(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
 ADRESSE = ("172.18.0.1", 8766)
 CORPS_MAX, REPONSE_MAX, SORTIE_MAX = 4_000_000, 8_000_000, 4096
 DELAI = 60               # secondes sans rien recevoir du fournisseur
 DUREE = 150              # secondes en tout pour une réponse ; après, le membre dit qu'il abandonne
-HISTORIQUE = 16000       # derniers caractères gardés de la conversation
+HISTORIQUE = 16000       # derniers caractères gardés de la conversation, tous messages réunis
+LECTURES = 24000         # et des allers-retours avec l'Agora, tous réunis
+INTERNE = 32000          # au plus pour la consigne d'une demande interne du salon, et pour son format de réponse
 REPRISES = (0, 4)        # attente avant chaque essai ; un refus « saturé » arrive avant toute réponse
 
 
@@ -82,21 +85,80 @@ def fin_de(t, place):
     return t[coupe + 2 if 0 <= coupe < len(t) - 2 else len(t) - place:]
 
 
-def conversation(messages):
-    """Les textes, et les allers-retours avec l'Agora ; ni consigne du salon, ni image."""
+def masque(v):
+    """La même valeur, sans rien de privé dans ses textes ; les noms des champs comptent aussi."""
+    if isinstance(v, str):
+        return PRIVE.sub("[masqué]", v)
+    if isinstance(v, list):
+        return [masque(x) for x in v]
+    return {masque(k): masque(x) for k, x in v.items()} if isinstance(v, dict) else v
+
+
+def long(v):
+    return len(json.dumps(v, ensure_ascii=False))
+
+
+def appels(m):
+    """Les appels d'outil d'un message, refaits champ par champ. Un appel illisible est refusé, pas transmis."""
     rendu = []
-    for m in messages:
-        if not isinstance(m, dict) or m.get("role") not in ("user", "assistant", "tool"):
-            continue
-        t = texte(m.get("content"))
-        if m["role"] == "tool":
-            rendu.append({"role": "tool", "tool_call_id": m.get("tool_call_id"), "content": t[:HISTORIQUE] or "(vide)"})
-        elif m["role"] == "assistant" and m.get("tool_calls"):
-            rendu.append({"role": "assistant", "content": t or None,
-                          **{c: m[c] for c in ("tool_calls", "reasoning_details") if m.get(c)}})
-        elif t.strip():
-            rendu.append({"role": m["role"], "content": fin_de(t, HISTORIQUE)})
+    for a in m["tool_calls"] if isinstance(m["tool_calls"], list) else [None]:
+        try:
+            numero, nom, donnees = a["id"], a["function"]["name"], json.loads(a["function"]["arguments"] or "{}")
+        except (LookupError, TypeError, ValueError):
+            raise ValueError("appel d'outil illisible") from None
+        if not all(isinstance(x, str) and re.fullmatch(r"[\w.:-]{1,200}", x) and masque(x) == x for x in (numero, nom)):
+            raise ValueError("appel d'outil illisible")
+        rendu.append({"id": numero, "type": "function", "function": {
+            "name": nom, "arguments": json.dumps(masque(donnees), ensure_ascii=False)}})
     return rendu
+
+
+def tour(m, suite):
+    """Un aller-retour complet : le message qui appelle, puis une réponse par appel. Rien s'il en manque une."""
+    demandes = appels(m)
+    recus = {x.get("tool_call_id"): texte(x.get("content")) for x in suite if isinstance(x.get("tool_call_id"), str)}
+    if any(a["id"] not in recus for a in demandes):
+        return []
+    tete = {"role": "assistant", "content": texte(m.get("content")) or None, "tool_calls": demandes}
+    # La réflexion est rendue au fournisseur telle qu'il l'a écrite, parfois signée : entière et sans rien de privé, ou pas du tout.
+    pensee = m.get("reasoning_details")
+    if pensee and masque(pensee) == pensee:
+        tete["reasoning_details"] = pensee
+    return [tete] + [{"role": "tool", "tool_call_id": a["id"], "content": recus[a["id"]] or "(vide)"} for a in demandes]
+
+
+def conversation(messages):
+    """La fin de la conversation : les textes, et les allers-retours avec l'Agora ; ni consigne du salon, ni image."""
+    messages = [m for m in messages if isinstance(m, dict) and m.get("role") in ("user", "assistant", "tool")]
+    blocs, i = [], 0
+    while i < len(messages):
+        m, i = messages[i], i + 1
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            debut = i
+            while i < len(messages) and messages[i]["role"] == "tool":
+                i += 1
+            blocs.append(tour(m, messages[debut:i]))
+        elif m["role"] != "tool" and texte(m.get("content")).strip():
+            blocs.append([{"role": m["role"], "content": texte(m["content"])}])
+    # Du plus récent au plus ancien, tant qu'il reste de la place. Un aller-retour est gardé ou retiré en entier.
+    rendu, place, lectures = [], HISTORIQUE, LECTURES
+    for bloc in reversed(blocs):
+        if len(bloc) == 1:
+            if place > 0:
+                bloc[0]["content"] = fin_de(bloc[0]["content"], place)
+                place -= len(bloc[0]["content"])
+                rendu.append(bloc)
+        elif bloc:
+            libre = lectures - long([{**x, "content": ""} if x["role"] == "tool" else x for x in bloc])
+            part = libre // (len(bloc) - 1)
+            if long(bloc) > lectures and part >= 200:        # le dernier peut être raccourci, un plus ancien aussi
+                for x in bloc[1:]:
+                    while long(x["content"]) > part:         # les guillemets et retours à la ligne comptent double
+                        x["content"] = x["content"][:min(len(x["content"]) - 1, len(x["content"]) * part // long(x["content"]))]
+            lectures = lectures - long(bloc) if long(bloc) <= lectures else 0
+            if lectures:
+                rendu.append(bloc)
+    return [m for bloc in reversed(rendu) for m in bloc]
 
 
 def outil_agora(outils, nom):
@@ -108,7 +170,7 @@ def outil_agora(outils, nom):
     return [{"type": "function", "function": {"name": "use_tool", "description": (
         "Lance un outil de l'Agora. " + agora + "lister {jours} : messages récents. " + agora + "chercher {mots}. " + agora +
         "lire {id, debut}. " + agora + "ajouter {sujet, texte} : sujet en minuscules avec des tirets. "
-        "Si le salon demande « why », ajoute dans « arguments » un champ why : la raison, en une phrase de 40 caractères au moins."), "parameters": {
+        "N'ajoute pas de champ « why », sauf si le salon vient de le réclamer : alors dans « arguments », 40 caractères au moins."), "parameters": {
             "type": "object", "required": ["tool", "arguments"], "properties": {
                 "tool": {"type": "string", "enum": [agora + n for n in ("lister", "chercher", "lire", "ajouter")]},
                 "arguments": {"type": "object"}}}}}]
@@ -149,7 +211,9 @@ class Relais:
         sortie = min(demande, SORTIE_MAX) if type(demande) is int and demande > 0 else SORTIE_MAX
         offerts = corps.get("tools") if isinstance(corps.get("tools"), list) else []
         if offerts:
-            agora = outil_agora(offerts, nom) if sum(m["role"] == "tool" for m in messages) < TOURS else []
+            # Compté sur la demande reçue : l'historique raccourci en oublierait, et la limite avec.
+            faits = sum(isinstance(m, dict) and m.get("role") == "tool" for m in corps["messages"])
+            agora = outil_agora(offerts, nom) if faits < TOURS else []
             date = time.strftime("%d/%m/%Y", time.gmtime(self.horloge()))
             consigne = CONSIGNE.format(nom=nom, date=date, agora=AVEC_AGORA.format(nom=nom) if agora else
                                        "Tu n'as pas accès à l'Agora, la mémoire du groupe, pour cette réponse.")
@@ -158,6 +222,10 @@ class Relais:
             consigne = "\n\n".join(texte(m.get("content")) for m in corps["messages"]
                                    if isinstance(m, dict) and m.get("role") == "system")
             propre = {"response_format": corps["response_format"]} if isinstance(corps.get("response_format"), dict) else {}
+            if len(consigne) > INTERNE or long(propre) > INTERNE:
+                raise ValueError("demande interne trop longue")
+            if masque(propre) != propre:            # le masquer changerait la réponse attendue
+                raise ValueError("format de réponse refusé : il contient une adresse privée ou une clé")
         tete = [{"role": "system", "content": consigne}] if consigne else []
         return {"model": corps["model"], "max_tokens": sortie, **reglages, "messages": tete + messages, **propre,
                 "stream": True, "stream_options": {"include_usage": True},
@@ -179,9 +247,9 @@ class Relais:
     def reserve(self, requete):
         """Retient le coût au pire cas et rend son numéro, ou dit pourquoi la demande ne part pas."""
         entree, sortie = MODELES[requete["model"]][2]
-        signes = len(json.dumps(requete["messages"], ensure_ascii=False).encode())      # au pire un jeton par octet
-        frais, lus = RECHERCHES if "tools" in requete else (0, 0)
-        pire = ((signes + lus) * entree + requete["max_tokens"] * sortie) / 1e6 + frais
+        signes = len(json.dumps(requete, ensure_ascii=False).encode())      # tout ce qui part, au pire un jeton par octet
+        frais, lus, passages = (*RECHERCHES, PASSAGES) if "tools" in requete else (0, 0, 1)
+        pire = (passages * (signes * entree + requete["max_tokens"] * sortie) + lus * entree) / 1e6 + frais
         t = int(self.horloge())
 
         def action(base):
