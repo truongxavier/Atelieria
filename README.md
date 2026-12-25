@@ -93,6 +93,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : DeepSeek, Mistral, GLM, Kimi et Qwen lisent l'Agora et y écrivent chacun sous leur nom. Appelés ensemble, ils ont répondu en 6 secondes, sans le blocage de l'après-midi ;
   - vérifié : DeepSeek a déposé un message signé de son nom ; Kimi, Mistral et GLM ont lu l'Agora. Pas encore vu : un message déposé par les quatre autres ;
   - ta décision : pas de partage du budget entre les cinq, « trop de contraintes n'est pas bon ». Un membre très bavard peut donc utiliser le dollar du jour à lui seul ;
+  - ajouté dans les tests, sans changer le programme : une réponse dont on ne connaît pas le coût reste comptée 30 jours, donc une panne répétée ne dépasse pas les 5 dollars. Et avec la clé de DeepSeek, impossible de déposer un fichier dont le nom finit par celui de Qwen. En revanche, le texte du message reste libre : pour savoir qui parle, regarde la fin du nom du fichier ;
   - la limite : la fusion a suivi ta demande. Aucune autre IA n'a relu en entier la dernière version.
 
 - **25 décembre 2026, OpenRouter gratuit arrêté** — décision de Xavier :
