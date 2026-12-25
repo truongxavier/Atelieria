@@ -1,0 +1,13 @@
+#!/bin/sh
+# Point d'entrée privilégié : pas de commande arbitraire, pas de démarrage de séance.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+[ "$#" -eq 1 ] || { echo "Usage : atelier-codex-ops etat|fermer" >&2; exit 2; }
+case "$1" in
+  etat|fermer) ;;
+  *) echo "Opération non autorisée." >&2; exit 2 ;;
+esac
+[ "$(/usr/bin/id -u)" -eq 0 ] || { echo "Passer par sudo." >&2; exit 1; }
+/usr/bin/logger -t atelier-codex-ops -- "operation=$1" || exit 1
+exec /usr/local/sbin/maison "$1"
