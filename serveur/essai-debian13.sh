@@ -350,7 +350,7 @@ echo "== Membres OpenRouter : script lancé plusieurs fois, vrai salon, clés fa
 mkdir -p /root/g/cles /root/g/etat; cp /mnt/g/membres.py /mnt/g/gratuits.py /root/g/
 printf 'cle-openrouter-factice-0123456789' > /root/g/cles/openrouter; printf 'l%.0s' $(seq 43) > /root/g/cles/locale
 CREDENTIALS_DIRECTORY=/root/g/cles STATE_DIRECTORY=/root/g/etat python3 -I /root/g/membres.py > /root/g/relais.log 2>&1 & relais=$!
-sleep 2; docker cp -q /mnt/g/membres.ts agentes-agentes-1:/tmp/membres.ts
+sleep 2; docker exec -i agentes-agentes-1 sh -c 'cat > /tmp/membres.ts' < /mnt/g/membres.ts # disque du conteneur en lecture seule, sauf /tmp
 X=$(api $U/api/auth/get-session | grep -oE '"userId":"[^"]+"' | head -1 | cut -d'"' -f4)
 C=$(sql "select id from channels where name = 'general' limit 1")
 membres() { docker exec -i agentes-agentes-1 bun /tmp/membres.ts "$O" "$X" "$C" "$@" < /root/g/cles/locale > /root/g/membres.log 2>&1; echo $?; sed 's/^/INFO  | /' /root/g/membres.log | tail -12 >&2; }
