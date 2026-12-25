@@ -192,13 +192,20 @@ class Membres(unittest.TestCase):
         self.assertEqual(len(self.faux.recus), 1)
 
     def test_boucle(self):
-        for _ in range(20):
+        for _ in range(60):
             self.assertEqual(self.appelle()[0], 200)
         s, texte, _ = self.appelle()
-        self.assertEqual((s, len(self.faux.recus)), (400, 20))
-        self.assertIn("trop de demandes", texte.decode())
+        self.assertEqual((s, len(self.faux.recus)), (400, 60))
+        self.assertIn("60 au plus par minute", texte.decode())
         self.heure += 61
         self.assertEqual(self.appelle()[0], 200)
+
+    def test_limite_du_jour_le_dit(self):
+        self.relais.compte(lambda b: b.executemany("INSERT INTO depenses (instant, dollars) VALUES (?, 0)",
+                                                   [(self.heure - 3600,)] * 500))
+        s, texte, _ = self.appelle()
+        self.assertEqual((s, self.faux.recus), (400, []))
+        self.assertIn("500 au plus sur 24 heures", texte.decode())
 
     def test_liste_des_modeles(self):
         s, texte, _ = self.appelle(methode="GET", chemin="/v1/models")

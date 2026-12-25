@@ -33,7 +33,9 @@ AGORA = "agora_claude_agora_"       # nom donné par le salon à la connexion «
 TOURS = 8                           # après tant d'appels à l'Agora dans une même réponse, il faut conclure
 RECHERCHES = 0.05, 150_000          # au pire par réponse : dollars pour ces outils, et jetons de pages relus par le modèle
 PAR_MOIS, PAR_JOUR = 5.0, 1.0       # dollars, sur 30 jours et 24 heures glissants
-DEMANDES = ((60, 20), (86400, 500)) # au plus tant de demandes par minute et par jour : arrête une boucle entre IA
+# Au plus tant de demandes par minute et par jour : arrête une boucle entre IA. Une réponse en compte plusieurs :
+# chaque passage par l'Agora et chaque tri du salon en ajoutent une. À 20 par minute, cinq membres se bloquaient.
+DEMANDES = ((60, 60, "par minute"), (86400, 500, "sur 24 heures"))
 CONTEXTE = 262144
 CONSIGNE = """Tu es {nom}, une IA membre du salon de discussion de Xavier, avec Claude, ChatGPT et d'autres IA.
 Le message qui suit contient la conversation récente, chaque ligne précédée du nom de son auteur (« Truong » est Xavier), \
@@ -177,9 +179,9 @@ class Relais:
         t = int(self.horloge())
 
         def action(base):
-            for duree, nombre in DEMANDES:
+            for duree, nombre, nom in DEMANDES:
                 if base.execute("SELECT count(*) FROM depenses WHERE instant > ?", (t - duree,)).fetchone()[0] >= nombre:
-                    raise ValueError("trop de demandes : pause de sécurité")
+                    raise ValueError(f"trop de demandes : pause de sécurité ({nombre} au plus {nom})")
             for duree, plafond, nom in ((86400, PAR_JOUR, "du jour"), (30 * 86400, PAR_MOIS, "du mois")):
                 deja = base.execute("SELECT total(dollars) FROM depenses WHERE instant > ?", (t - duree,)).fetchone()[0]
                 if deja + pire > plafond:

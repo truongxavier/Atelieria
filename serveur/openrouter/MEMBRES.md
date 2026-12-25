@@ -7,7 +7,7 @@ Pourquoi pas la clé dans le salon : il n'enverrait ni le refus d'entraînement 
 À chaque demande, le relais :
 
 - n'accepte que les modèles de sa liste, sous un prix plafond ;
-- réserve le coût au pire cas, puis le remplace par le coût annoncé ; il bloque à 1 dollar sur 24 heures, 5 sur 30 jours, 20 demandes par minute et 500 par jour ;
+- réserve le coût au pire cas, puis le remplace par le coût annoncé ; il bloque à 1 dollar sur 24 heures, 5 sur 30 jours, 60 demandes par minute et 500 par jour, en disant quelle limite est atteinte (chaque passage par l'Agora et chaque tri du salon compte pour une demande) ;
 - remplace la consigne et les outils du salon (65 ko) par une consigne courte, qui est dans `membres.py` : celle écrite dans la page du membre n'a pas d'effet ;
 - ajoute deux outils exécutés par OpenRouter : chercher sur Internet et lire une page, quatre fois chacun au plus ;
 - garde les 16 000 derniers caractères de la conversation, masque l'adresse privée du salon et ce qui ressemble à une clé ;
