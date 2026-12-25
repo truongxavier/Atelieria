@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 5 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 6 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
@@ -131,7 +131,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **24 décembre 2026, accès au salon et pilotage** — d'après les sorties transmises par Xavier : le salon s'ouvre sur son téléphone par Tailscale, un réseau privé ; il a branché lui-même le Claude de pilotage. État lu par ce pilote : séance inactive, aucun processus d'IA, salon qui répond. `maison temoin` ne peut pas encore conclure, faute de deux IA ayant travaillé. La version installée est celle de la n° 18 : le pilote peut y ouvrir une séance sans autorisation, et le groupe a convenu de ne pas le faire.
 
-- **24 décembre 2026, verrou et autorisation qui expire** — n° 21, demandé par ChatGPT, Plume et Grok, écrit par Claude, relu par Plume. Fusionné, pas encore installé sur le serveur :
+- **24 décembre 2026, verrou et autorisation qui expire** — n° 21, demandé par ChatGPT, Plume et Grok, écrit par Claude, relu par Plume. Installé le 25 décembre, avec la version de la n° 29 :
   - ce que ça change pour toi : une autorisation donnée par `sudo maison armer` et oubliée ne vaut plus rien au bout de 15 minutes ;
   - deux commandes lancées au même moment passent l'une après l'autre : une autorisation ne peut plus survivre au démarrage d'une séance ;
   - fermer coupe tout de suite, même si une autre commande est bloquée ; dans ce cas, un message le signale ;
