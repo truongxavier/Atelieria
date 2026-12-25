@@ -236,5 +236,101 @@ class Lancement(Cas):
         self.assertEqual(a.count("réussi"), 2 * f["essais"])
 
 
+def fiche_paires(paires=10, essais=3, **autres):
+    noms = [(f"R{i}", f"T{i}") for i in range(paires)]
+    return exemple("fiche-02-code.json") | {
+        "contextes": [{"nom": n, "texte": n} for duo in noms for n in duo],
+        "paires": [{"recit": a, "temoin": b} for a, b in noms], "essais": essais} | autres
+
+
+class SeriesAppariees(Cas):
+    def test_paires_refusees(self):
+        bonne = fiche_paires(2)
+        self.assertEqual(atelier.lire_fiche(octets(bonne)), bonne)
+        p = bonne["paires"]
+        for nom, q in {"vide": [], "oubli": p[:1], "double": p + p[:1], "nom inconnu": [p[0], {"recit": "R1", "temoin": "X"}],
+                       "même nom": [p[0], {"recit": "R1", "temoin": "R1"}], "pas du texte": [p[0], {"recit": "R1", "temoin": 3}],
+                       "champ en trop": [p[0], p[1] | {"x": 1}], "pas une liste": "R0"}.items():
+            with self.subTest(nom), self.assertRaises(atelier.Refus):
+                atelier.lire_fiche(octets(bonne | {"paires": q}))
+        with self.assertRaises(atelier.Refus):
+            atelier.lire_fiche(octets({k: v for k, v in bonne.items() if k != "contextes"}))
+
+    def test_blocs_adjacents_et_equilibres(self):
+        for essais in (1, 3, 4):
+            for graine in range(50):
+                f = fiche_paires(essais=essais, graine=graine)
+                plan = [(c["nom"], n) for c, n in atelier.tirer_ordre(f)]
+                self.assertEqual(len(set(plan)), 20 * essais)
+                premiers = {}
+                for (a, n), (b, m) in zip(plan[::2], plan[1::2]):
+                    self.assertEqual((a[1:], n, {a[0], b[0]}), (b[1:], m, {"R", "T"}))
+                    premiers[a[1:]] = premiers.get(a[1:], 0) + (a[0] == "R")
+                for k in premiers.values():
+                    self.assertLessEqual(abs(2 * k - essais), essais % 2)
+
+    def test_les_six_orientations_ont_la_meme_chance(self):
+        vues = {}
+        for graine in range(6000):
+            plan = atelier.tirer_ordre(fiche_paires(1, graine=graine))
+            cle = tuple(sorted(n for c, n in plan[::2] if c["nom"] == "R0"))
+            vues[cle] = vues.get(cle, 0) + 1
+        self.assertEqual(len(vues), 6)
+        for k in vues.values():
+            self.assertAlmostEqual(k, 1000, delta=150)
+
+    def test_ordre_note_avant_le_premier_appel(self):
+        self.remplacer(atelier, "un_essai", mock.Mock(side_effect=TimeoutError))
+        journal, f = mock.Mock(), fiche_paires(2)
+        atelier.jouer_code(f, journal, time.monotonic() + 60)
+        premier = journal.noter.call_args_list[0]
+        self.assertEqual(premier.args, ("ordre",))
+        self.assertEqual(premier.kwargs["essais"], [[c["nom"], n] for c, n in atelier.tirer_ordre(f)])
+
+    def test_bornes_du_contre_exemple(self):
+        """24 essais faits par bras sur 30, 12 succès contre 3 : de +10 à +50 points, pas +37,5."""
+        def vus(lettre, bons):
+            return [(f"{lettre}{i % 10}", "réussi" if i < bons else "non résolu") for i in range(24)]
+        f = fiche_paires()
+        b = atelier.bilan_interrompu(f, vus("R", 12) + vus("T", 3))
+        self.assertEqual((b["bornes_points"], b["recit"]["non_faits"], b["temoin"]["non_faits"]), ([10, 50], 6, 6))
+        # Une panne ne dit rien du modèle : sans résultat, comme un essai non fait.
+        b = atelier.bilan_interrompu(f, vus("R", 12) + vus("T", 3)[:-1] + [("T3", "panne technique")])
+        self.assertEqual((b["bornes_points"], b["temoin"]["pannes"], b["temoin"]["non_faits"]), ([6.7, 50], 1, 6))
+
+    def test_duree_depassee_au_milieu_d_un_bloc(self):
+        self.remplacer(atelier, "un_essai", mock.Mock(side_effect=[("réussi", 1)] * 3 + [TimeoutError]))
+        journal = mock.Mock()
+        corps = atelier.jouer_code(fiche_paires(2), journal, time.monotonic() + 60)
+        self.assertIn("non concluante", corps)
+        self.assertIn("9 essai(s) non terminé(s)", corps)
+        dernier = journal.noter.call_args
+        self.assertEqual((dernier.args, dernier.kwargs["cause"]), (("serie_interrompue",), "Durée maximale atteinte"))
+        self.assertEqual(dernier.kwargs["recit"]["non_faits"] + dernier.kwargs["temoin"]["non_faits"], 9)
+
+    def test_serie_complete_sans_mention_d_interruption(self):
+        self.remplacer(atelier, "un_essai", lambda *a, **k: ("réussi", 1))
+        corps = atelier.jouer_code(fiche_paires(2), mock.Mock(), time.monotonic() + 60)
+        self.assertEqual((corps.count("| réussi |"), "interrompue" in corps), (12, False))
+        sys.stdout.flush()
+        ecran = (self.base / "ecran.txt").read_text(encoding="utf-8")
+        self.assertEqual((ecran.count("terminé"), "réussi" in ecran), (12, False))
+
+    def test_arret_au_clavier_publie_les_essais_faits(self):
+        self.faux_serveur([])
+        for fiche, attendu in ((fiche_paires(1), "non concluante"), (exemple("fiche-02-code.json"), "2 essai(s) non terminé(s)")):
+            with self.subTest(attendu):
+                self.remplacer(atelier, "BASE", self.base / attendu[:3].strip())
+                self.remplacer(atelier, "un_essai", mock.Mock(side_effect=[("réussi", 1), KeyboardInterrupt]))
+                d = atelier.dossiers()
+                (d["fiches"] / "f.json").write_bytes(octets(fiche))
+                with mock.patch("builtins.input", return_value="oui"):
+                    atelier.cmd_approuver("f.json")
+                atelier.cmd_lancer()
+                texte = next(d["resultats"].glob("*.md")).read_text(encoding="utf-8")
+                for morceau in ("| réussi | 1 |", "Arrêté par Xavier", attendu):
+                    self.assertIn(morceau, texte)
+
+
 if __name__ == "__main__":
     unittest.main()
