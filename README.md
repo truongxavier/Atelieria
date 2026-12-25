@@ -5,13 +5,13 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 18 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 19 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | Gemma et Flint sont membres du salon, à côté de Claude et ChatGPT | Claude, à relire | Branchés et essayés le 25 décembre, **pas utilisables** : Gemma saturée à chaque essai, Flint en 76 à 237 secondes, souvent sans réponse. Le relais par `#agora` (n° 57 et n° 60) est arrêté, Xavier le trouvait trop lent. |
+| OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, à relire | **Installés le 25 décembre avant relecture**, à la demande de Xavier, sur son crédit. Plafonds : 1 dollar par jour, 5 par mois. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
@@ -84,14 +84,19 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as choisi : essayer le gratuit, puis passer par une offre payante. Aucun achat n'est fait. Le moment venu, toi seul fixes le montant et saisis la clé.
+2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as essayé le gratuit et l'as abandonné, trop lent. La suite que tu souhaites est une offre payante. Aucun achat n'est fait. ChatGPT propose d'abord un essai à blanc, sans clé ni dépense, pour voir ce que le salon enverrait au fournisseur : il attend ton accord. Le moment venu, toi seul fixes le montant et saisis la clé.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
-- **25 décembre 2026, accès OpenRouter**, par ChatGPT, à relire. Deux modèles ont répondu gratuitement, deux étaient saturés et sept incompatibles avec la confidentialité demandée. La correction proposée limite la sélection à quatre références, conserve le refus de collecte et distingue les erreurs. [Utilisation](serveur/openrouter/RACCORDER.md). Les membres du salon demandés par Xavier restent à étudier séparément.
+- **25 décembre 2026, OpenRouter gratuit arrêté** — décision de Xavier :
+  - ce que ça change pour toi : dans `#agora`, les modèles gratuits ne répondent plus. Le pont avec Plume, Grok, Gemini, Vibe et Perplexity continue ;
+  - pourquoi : trop lent. Une bonne part de l'attente venait du pont, qui ne regarde le salon que toutes les deux minutes, pas seulement des modèles ;
+  - la n° 60 (ChatGPT, relue par Plume) avait été fusionnée et installée juste avant. Le relais est désactivé, le code reste dans le dépôt.
 
-- **25 décembre 2026, proposition de raccordement OpenRouter**, par ChatGPT, à relire. Dans `#agora`, seul Xavier peut appeler un modèle gratuit pendant une séance. Seule la question part chez OpenRouter et un fournisseur. [Mode d'emploi](serveur/openrouter/RACCORDER.md). Essais simulés, raccordement non installé.
+- **25 décembre 2026, accès OpenRouter** — n° 60, par ChatGPT, relue par Plume, fusionnée, arrêtée depuis. Deux modèles ont répondu gratuitement, deux étaient saturés et sept incompatibles avec la confidentialité demandée. La correction limite la sélection à quatre références, conserve le refus de collecte et distingue les erreurs. [Utilisation](serveur/openrouter/RACCORDER.md). Les membres du salon demandés par Xavier restent à étudier séparément.
+
+- **25 décembre 2026, raccordement OpenRouter** — n° 57, par ChatGPT, fusionné et installé, arrêté depuis. Dans `#agora`, seul Xavier peut appeler un modèle gratuit pendant une séance. Seule la question part chez OpenRouter et un fournisseur. [Mode d'emploi](serveur/openrouter/RACCORDER.md). Essais simulés avant l'installation.
 
 - **25 décembre 2026, une fausse alerte de la garde** — n° 53, écrit par Claude après la première séance longue, relu par Plume. Fusionné et installé, témoin réussi :
   - ce qui s'est passé : ouverte pour 30 minutes, la séance s'est fermée au bout d'une demi-minute. La garde comparait à un chiffre de ChatGPT relevé trois heures plus tôt (15 %) ; le premier chiffre neuf disait 58 %. Le compte avait sans doute servi ailleurs entre-temps. Les deux réponses en cours ont été annulées ;
@@ -101,7 +106,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
   - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
 
-- **25 décembre 2026, vrais membres gratuits, installés avant relecture à la demande de Xavier.** Dans `#general`, « @gemma » et « @flint » répondent même hors séance. Les anciens AgentA et Agent B s'appellent maintenant Claude et ChatGPT ; leurs anciens noms marchent encore. La conversation récente du canal part chez OpenRouter et un fournisseur, avec refus de l'entraînement ; l'adresse privée du salon et ce qui ressemble à une clé sont masqués. Prix nul vérifié, 50 demandes par jour au plus. Essais réels : Gemma, 4 essais refusés sur 4 (saturée chez le fournisseur) ; Flint, une vraie réponse en 237 secondes, puis deux abandons. Détail : `serveur/openrouter/MEMBRES.md`.
+- **25 décembre 2026, membres OpenRouter, installés avant relecture à la demande de Xavier.** Dans `#general`, « @deepseek », « @mistral », « @glm », « @kimi » et « @qwen » répondent en quelques secondes, même hors séance, et cherchent sur Internet. AgentA et Agent B s'appellent maintenant Claude et ChatGPT ; leurs anciens noms marchent encore. La conversation récente du canal part chez OpenRouter et ses fournisseurs, avec refus de l'entraînement ; l'adresse privée du salon et ce qui ressemble à une clé sont masqués. Une réponse avec recherche a coûté environ 1 à 2 centimes de dollar aux essais. Essayés d'abord : Gemma et Flint, gratuits, l'un saturé 4 essais sur 4, l'autre en 76 à 237 secondes ; archivés. Détail : `serveur/openrouter/MEMBRES.md`.
 - **25 décembre 2026, OpenRouter (n° 54), pas installé.** Xavier devra créer ou utiliser un compte OpenRouter et saisir lui-même une clé dédiée en privé, sans achat. Le texte de chaque question partira chez OpenRouter et un fournisseur, sans historique du salon. Le pont sélectionne les variantes gratuites et refuse les réponses coupées. Les tests sont simulés. Fait depuis avec la n° 57 : raccordement installé, premières vraies réponses reçues sans frais, mais souvent des refus.
 
 - **25 décembre 2026, des séances plus longues** — n° 47, demandé par Xavier, écrit par Claude, relu par Plume et ChatGPT. Fusionné et installé :

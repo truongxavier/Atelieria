@@ -1,40 +1,49 @@
-// Fait entrer Gemma et Flint dans le salon, et donne aux deux membres déjà là le nom de leur IA.
-// Se lance dans le conteneur du salon, la clé locale du relais sur l'entrée. Relançable : ce qui existe est gardé.
-import { eq } from "/app/packages/db/node_modules/drizzle-orm";
+// Fait entrer les membres OpenRouter dans le salon. Se lance dans le conteneur du salon, la clé locale du relais sur
+// l'entrée, avec trois identifiants : organisation, Xavier, canal ; puis, facultatif, ceux des membres à archiver.
+// Relançable : ce qui existe est gardé.
+import { and, eq, isNull } from "/app/packages/db/node_modules/drizzle-orm";
 import * as dbm from "/app/packages/db/src/client.ts";
 import * as schema from "/app/packages/db/src/schema/index.ts";
-import { createAgent, updateAgent } from "/app/packages/engine/src/agents.ts";
+import { archiveAgent, createAgent } from "/app/packages/engine/src/agents.ts";
 import { addChannelMember } from "/app/packages/engine/src/channels.ts";
 import { createCredential } from "/app/packages/engine/src/credentials.ts";
 import { createLocalKeyWrapper } from "/app/packages/engine/src/crypto.ts";
+import { updateEndpointModels } from "/app/packages/engine/src/endpoints.ts";
 
-const [orgId, actorId, canal, claude, chatgpt] = process.argv.slice(2) as [string, string, string, string, string];
+const [orgId, actorId, canal, ...anciens] = process.argv.slice(2) as [string, string, string, ...string[]];
 const cle = (await Bun.stdin.text()).trim();
-if (!chatgpt || cle.length < 40) throw new Error("identifiants ou clé absents");
-const mk = (dbm as any).createDatabase ?? (dbm as any).connect;
-const r = await mk({ url: process.env.DATABASE_URL }); const db = r.db ?? r;
+if (!canal || cle.length < 40) throw new Error("identifiants ou clé absents");
+const r = await (dbm as any).createDatabase({ url: process.env.DATABASE_URL }); const db = r.db ?? r;
 
-const GEMMA = "google/gemma-4-26b-a4b-it:free", FLINT = "recursive/flint-v1.1:free";
+// Prix plafonds de membres.py, en milliardièmes de dollar par jeton : le salon affiche donc un peu plus que le vrai coût.
+const MEMBRES = [
+  ["DeepSeek", "deepseek", "deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", 150, 700],
+  ["Mistral", "mistral", "mistralai/mistral-5-flash", "Mistral 5 Flash", 120, 350],
+  ["GLM", "glm", "z-ai/glm-5.3-flash", "GLM 5.3 Flash", 120, 550],
+  ["Kimi", "kimi", "moonshotai/kimi-k3.2-flash", "Kimi K3.2 Flash", 400, 1600],
+  ["Qwen", "qwen", "qwen/qwen4-35b-a3b", "Qwen4 35B", 100, 400],
+] as const;
+const models = MEMBRES.map(([, , id, label, input, output]) =>
+  ({ id, label, prices: { input, output, cacheRead: input, cacheWrite: input } }));
 const c = await createCredential(db, createLocalKeyWrapper(process.env.AGENTES_SECRET!), actorId, orgId, {
-  provider: "custom", label: "Gratuits (relais local)", apiKey: cle,
-  endpoint: { style: "openai", baseURL: "http://172.18.0.1:8766/v1",
-    models: [{ id: GEMMA, label: "Gemma 4 (gratuit)" }, { id: FLINT, label: "Flint 1.1 (gratuit)" }] },
+  provider: "custom", label: "OpenRouter (relais local)", apiKey: cle,
+  endpoint: { style: "openai", baseURL: "http://172.18.0.1:8766/v1", models },
 }, { net: { allowPrivate: true } });
+await updateEndpointModels(db, actorId, orgId, c.id, models as any);
 
-// Leur vraie consigne est dans membres.py : le relais remplace celle du salon.
-const consigne = (nom: string) => `Tu es ${nom}, membre du salon de Xavier. Réponds en français simple.`;
-const la = await db.select().from(schema.agents).where(eq(schema.agents.orgId, orgId));
-for (const [name, handle, modele] of [["Gemma", "gemma", GEMMA], ["Flint", "flint", FLINT]] as const) {
+const la = await db.select().from(schema.agents).where(and(eq(schema.agents.orgId, orgId), isNull(schema.agents.archivedAt)));
+for (const [name, handle, id, label] of MEMBRES) {
+  // La vraie consigne est dans membres.py : le relais remplace celle du salon.
   const a = la.find((x: any) => x.handle === handle) ?? await createAgent(db, actorId, orgId, {
-    name, handle, role: "Modèle gratuit", instructions: consigne(name), model: `custom:${c.id}:${modele}`, credentialId: c.id,
+    name, handle, role: label, instructions: `Tu es ${name}, membre du salon de Xavier. Réponds en français simple.`,
+    model: `custom:${c.id}:${id}`, credentialId: c.id,
   } as any, {}, { noApps: true } as any);
-  // Pas d'ordinateur, et aucun appel de plus que la réponse : la limite gratuite est de 50 demandes par jour.
   await db.update(schema.agents).set({ machineId: null, learnsSkills: false, mediaReplies: false, setup: null }).where(eq(schema.agents.id, a.id));
   await addChannelMember(db, actorId, orgId, canal, { agentId: a.id, autoReply: false });
-  console.log("membre", name, a.id);
+  console.log("membre", name);
 }
-for (const [id, name, handle] of [[claude, "Claude", "claude"], [chatgpt, "ChatGPT", "chatgpt"]] as const) {
-  const a = await updateAgent(db, actorId, orgId, id, { name, handle } as any);
-  console.log("renommé", a.name, a.handle, a.previousHandles.join(","));
+for (const id of anciens) {
+  await archiveAgent(db, actorId, orgId, id);
+  console.log("archivé", la.find((x: any) => x.id === id)?.name);
 }
 process.exit(0);

@@ -1,4 +1,4 @@
-"""Relais des membres gratuits, devant un faux fournisseur. Aucun appel à Internet."""
+"""Relais des membres économiques, devant un faux fournisseur. Aucun appel à Internet."""
 import contextlib, http.client, importlib.util, io, json, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -9,14 +9,9 @@ spec = importlib.util.spec_from_file_location("membres", DOSSIER / "membres.py")
 membres = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(membres)
 
-GEMMA, CLE, LOCALE = "google/gemma-4-26b-a4b-it:free", "cle-openrouter-factice-0123456789", "l" * 43
+DEEPSEEK, CLE, LOCALE = "deepseek/deepseek-v4.1-flash", "cle-openrouter-factice-0123456789", "l" * 43
 FLUX = (b': OPENROUTER PROCESSING\n\n', b'data: {"choices":[{"delta":{"content":"Bonjour"}}]}\n\n',
         b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"cost":%s}}\n\n', b'data: [DONE]\n\n')
-
-
-def fiche(prix="0"):
-    return {"id": GEMMA, "pricing": {"prompt": prix, "completion": "0"},
-            "architecture": {"input_modalities": ["text"], "output_modalities": ["text"]}}
 
 
 class Faux(BaseHTTPRequestHandler):
@@ -40,8 +35,8 @@ class Membres(unittest.TestCase):
         self.addCleanup(d.cleanup)
         self.faux = self.lance(ThreadingHTTPServer(("127.0.0.1", 0), Faux))
         self.faux.recus, self.faux.statuts, self.faux.cout, self.faux.flux = [], [], b"0", FLUX
-        self.heure, self.fiches, self.siestes = 1_000_000, [fiche()], []
-        self.relais = membres.Relais(CLE, Path(d.name) / "quota.db", catalogue=lambda: self.fiches,
+        self.heure, self.siestes = 10_000_000, []
+        self.relais = membres.Relais(CLE, Path(d.name) / "depenses.db",
                                      connexion=lambda: http.client.HTTPConnection(*self.faux.server_address, timeout=5),
                                      dort=self.siestes.append, horloge=lambda: self.heure)
         guichet = type("G", (membres.Guichet,), {"relais": self.relais, "cle_locale": LOCALE})
@@ -59,7 +54,7 @@ class Membres(unittest.TestCase):
 
     def appelle(self, corps=None, cle=LOCALE, chemin="/v1/chat/completions", methode="POST"):
         c = http.client.HTTPConnection(*self.port, timeout=10)
-        corps = {"model": GEMMA, "messages": [{"role": "user", "content": "motsecret"}]} | (corps or {})
+        corps = {"model": DEEPSEEK, "messages": [{"role": "user", "content": "motsecret"}]} | (corps or {})
         c.request(methode, chemin, json.dumps(corps), {"Authorization": "Bearer " + cle})
         r = c.getresponse()
         rendu = r.status, r.read(), r.headers
@@ -72,10 +67,11 @@ class Membres(unittest.TestCase):
         self.assertEqual((s, texte), (200, b"".join(FLUX).replace(b"%s", b"0")))
         cle, recu = self.faux.recus[0]
         self.assertEqual(cle, "Bearer " + CLE)
-        self.assertEqual(set(recu), {"model", "messages", "max_tokens", "stream", "stream_options", "provider"})
-        self.assertEqual(recu["provider"], {"allow_fallbacks": False, "data_collection": "deny",
-                                            "max_price": dict(prompt=0, completion=0, request=0, image=0)})
+        self.assertEqual(set(recu), {"model", "messages", "tools", "max_tokens", "reasoning", "stream", "stream_options", "provider"})
+        self.assertEqual(recu["provider"], {"allow_fallbacks": True, "data_collection": "deny",
+                                            "max_price": dict(prompt=0.15, completion=0.7, request=0, image=0)})
         self.assertEqual(recu["max_tokens"], membres.SORTIE_MAX)
+        self.assertEqual([t["type"] for t in recu["tools"]], ["openrouter:web_search", "openrouter:web_fetch"])
         self.assertNotIn("motsecret", self.journal.getvalue())
         self.assertNotIn(CLE, self.journal.getvalue())
 
@@ -86,14 +82,14 @@ class Membres(unittest.TestCase):
                                    {"role": "tool", "content": "résultat"}, {"role": "assistant", "content": None}]})
         m = self.faux.recus[0][1]["messages"]
         self.assertEqual([x["role"] for x in m], ["system", "user"])
-        self.assertIn("Tu es Gemma", m[0]["content"])
+        self.assertIn("Tu es DeepSeek", m[0]["content"])
         self.assertEqual(m[1]["content"], "voir [ici]([masqué]) et [masqué]")
 
     def test_historique_court(self):
-        self.appelle({"messages": [{"role": "user", "content": "vieux\n\n" * 2000 + "la demande"}]})
+        self.appelle({"messages": [{"role": "user", "content": "vieux\n\n" * 5000 + "la demande"}]})
         t = self.faux.recus[0][1]["messages"][-1]["content"]
         self.assertTrue(t.endswith("la demande") and t.startswith("vieux") and len(t) <= membres.HISTORIQUE, t[:20])
-        self.appelle({"messages": [{"role": "user", "content": "x" * 9000}]})
+        self.appelle({"messages": [{"role": "user", "content": "x" * 30000}]})
         self.assertEqual(self.faux.recus[1][1]["messages"][-1]["content"], "x" * membres.HISTORIQUE)
 
     def test_flux_coupe_ou_muet_finit_proprement(self):
@@ -117,34 +113,44 @@ class Membres(unittest.TestCase):
         self.assertEqual(self.faux.recus, [])
 
     def test_modele_hors_liste(self):
-        for m in ("openai/gpt-5", "google/gemma-4-26b-a4b-it", None, ["x"]):
+        for m in ("openai/gpt-5", "x-ai/grok-4.7", None, ["x"]):
             self.assertEqual(self.appelle({"model": m})[0], 400)
         self.assertEqual(self.faux.recus, [])
 
-    def test_modele_devenu_payant(self):
-        self.fiches = [fiche("0.0000001")]
-        s, texte, _ = self.appelle()
-        self.assertEqual(s, 400)
-        self.assertIn("plus gratuit", texte.decode())
-        self.assertEqual(self.faux.recus, [])
+    def livre(self):
+        return self.relais.compte(lambda b: [x for x, in b.execute("SELECT dollars FROM depenses ORDER BY id")])
 
-    def test_prix_reverifie(self):
-        self.assertEqual(self.appelle()[0], 200)
-        self.fiches = []
-        self.heure += membres.FRAICHEUR + 1
-        self.assertEqual(self.appelle()[0], 400)
-
-    def test_cout_annonce_arrete_tout(self):
-        self.faux.cout = b"0.00001"
+    def test_cout_reel_remplace_la_reserve(self):
+        self.faux.cout = b"0.00002"
         self.appelle()
-        s, texte, _ = self.appelle()
-        self.assertEqual((s, len(self.faux.recus)), (400, 1))
-        self.assertIn("coût non nul", texte.decode())
+        self.assertEqual(self.livre(), [0.00002])
+        self.assertIn("0.000020 $", self.journal.getvalue())
+
+    def test_cout_inconnu_garde_la_reserve(self):
+        self.faux.flux = FLUX[:2]
+        self.appelle()
+        self.assertGreater(self.livre()[0], 0.002)
+
+    def test_plafond_du_jour_puis_du_mois(self):
+        self.faux.cout = b"0.95"
+        for jour in range(5):
+            self.assertEqual(self.appelle()[0], 200)
+            s, texte, _ = self.appelle()
+            self.assertEqual(s, 400)
+            self.assertIn("du jour", texte.decode())
+            self.heure += 86401
+        self.faux.cout = b"0.2"
+        self.appelle()          # 4,95 dollars : la réserve de la suivante dépasserait 5
+        self.heure += 86401
+        self.assertIn("du mois", self.appelle()[1].decode())
+        self.heure += 31 * 86400
+        self.assertEqual(self.appelle()[0], 200)
 
     def test_sature_un_second_essai(self):
         self.faux.statuts = [429]
         self.assertEqual(self.appelle()[0], 200)
         self.assertEqual((len(self.faux.recus), self.siestes), (2, [0, 4]))
+        self.assertEqual(self.livre(), [0, 0])
 
     def test_sature_deux_fois_le_dit_sans_reprise_du_salon(self):
         self.faux.statuts = [429, 429]
@@ -158,13 +164,14 @@ class Membres(unittest.TestCase):
         self.assertEqual(self.appelle()[0], 400)
         self.assertEqual(len(self.faux.recus), 1)
 
-    def test_limite_du_jour(self):
-        for _ in range(50):
+    def test_boucle(self):
+        for _ in range(20):
             self.assertEqual(self.appelle()[0], 200)
-            self.heure += 61
         s, texte, _ = self.appelle()
-        self.assertEqual((s, len(self.faux.recus)), (400, 50))
-        self.assertIn("limite gratuite", texte.decode())
+        self.assertEqual((s, len(self.faux.recus)), (400, 20))
+        self.assertIn("trop de demandes", texte.decode())
+        self.heure += 61
+        self.assertEqual(self.appelle()[0], 200)
 
     def test_liste_des_modeles(self):
         s, texte, _ = self.appelle(methode="GET", chemin="/v1/models")

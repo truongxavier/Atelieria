@@ -1,15 +1,13 @@
 [Unit]
-Description=Relais des membres gratuits du salon (Gemma, Flint)
+Description=Relais des membres OpenRouter du salon
 After=docker.service network-online.target
 Wants=network-online.target
-# Même compteur de demandes que l'ancien relais : jamais les deux à la fois.
-Conflicts=relais-gratuit.service
 [Service]
 ExecStart=/usr/bin/python3 -I /usr/local/lib/openrouter/membres.py
 Restart=on-failure
 RestartSec=15
 DynamicUser=yes
-StateDirectory=relais-gratuit
+StateDirectory=membres-openrouter
 StateDirectoryMode=0700
 LoadCredentialEncrypted=openrouter:/etc/credstore.encrypted/openrouter
 LoadCredential=locale:/etc/agora-salon/membres.cle
