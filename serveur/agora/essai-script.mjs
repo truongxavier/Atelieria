@@ -35,8 +35,8 @@ ok('liste : le plus récent en tête de 400', r.messages[0].id === 'm399' && r.m
 ok('recherche : même tri', p({ action: 'chercher', mots: 'x' }).messages[0].id === 'm399');
 p({ action: 'chercher', mots: 'x" or title contains "y' }); ok('recherche sans injection', filtres.at(-1).match(/"/g).length === 2);
 fichiers = Array.from({ length: 3001 }, (_, i) => F('m' + i, i + '.md', 2 * H)); ok('parcours coupé : signalé', p({ action: 'lister' }).incomplet === true);
-fichiers = [F('a1', 'a.md', 2 * H, { texte: 'x'.repeat(6000) + 'fin' }), F('prive', 'impots', 2 * H, { parent: 'AUTRE' }), F('doc', 'doc', 2 * H, { mime: 'application/vnd.google-apps.document' })];
-r = p({ action: 'lire', id: 'a1' }); ok('lecture par morceaux', r.texte.length === 6000 && r.suite === 6000 && p({ action: 'lire', id: 'a1', debut: 6000 }).texte === 'fin' && p({ action: 'lire', id: 'a1', debut: 6000 }).suite === null);
+fichiers = [F('a1', 'a.md', 2 * H, { texte: 'x'.repeat(16000) + 'fin' }), F('prive', 'impots', 2 * H, { parent: 'AUTRE' }), F('doc', 'doc', 2 * H, { mime: 'application/vnd.google-apps.document' })];
+r = p({ action: 'lire', id: 'a1' }); ok('lecture par morceaux', r.texte.length === 16000 && r.suite === 16000 && p({ action: 'lire', id: 'a1', debut: 16000 }).texte === 'fin' && p({ action: 'lire', id: 'a1', debut: 16000 }).suite === null);
 ok('fichier hors du dossier refusé', /pas dans/.test(p({ action: 'lire', id: 'prive' }).erreur));
 ok('document Google : annoncé illisible, refusé', p({ action: 'lister' }).messages.find(m => m.id === 'doc').lisible === false && !!p({ action: 'lire', id: 'doc' }).erreur);
 ok('erreur interne masquée', p({ action: 'lire', id: 'zz' }).erreur === 'échec chez Google');

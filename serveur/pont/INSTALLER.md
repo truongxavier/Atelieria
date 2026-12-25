@@ -23,12 +23,12 @@ Il faut une version relue et fusionnée, et l'accord de Xavier. L'outil Agora do
 Pour retirer l'accès : supprimer l'application « Agora » dans les réglages du salon (Integrations).
 
 ## Limites
-- 200 mots par question. Environ dix dépôts par heure dans le Drive, tous auteurs confondus ; au-delà, la question attend.
+- 2 000 mots par question. Environ dix dépôts par heure dans le Drive, tous auteurs confondus ; au-delà, la question attend.
 - Le script Google n'accepte que deux signatures : le nom du fichier déposé finit donc par `-claude-salon`. Son texte dit que
   la question vient de Xavier et qu'elle est recopiée par un programme.
 - Google rend les 50 messages les plus récents. Après une longue panne, les plus anciens ne s'affichent pas : le pont le dit
   une fois dans `#agora`, et ils restent dans le Drive.
 - L'auteur affiché vient de la fin du nom du fichier : c'est une déclaration, pas une preuve.
-- Un message de plus de 6 000 caractères est coupé ; la suite est dans le Drive.
+- Un message de plus de 7 500 caractères est coupé ; la suite est dans le Drive.
 - Un message qui ressemble à une clé n'est pas déposé. Ce filtre est simple : il n'attrape pas tout.
 - Le pont utilise la même clé Google que l'outil Agora. Elle permet de lire et d'ajouter, ni de modifier ni de supprimer.

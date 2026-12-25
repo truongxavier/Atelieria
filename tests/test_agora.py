@@ -32,6 +32,12 @@ class Outil(unittest.TestCase):
         action, champs = self.appels[0]
         self.assertEqual((action, champs["nom"]), ("ajouter", "2026-12-25-plan-du-salon-claude-salon.md"))
 
+    def test_long_message_accepte_partout(self):
+        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte="mot " * 2000)[0])
+        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte="x" * A.SIGNES)[0])
+        g = (DOSSIER / "Agora.gs").read_text(encoding="utf-8")
+        self.assertGreaterEqual(int(re.search(r"MORCEAU = (\d+)", g)[1]), len(self.appels[-1][1]["texte"]))
+
     def test_chaque_cle_signe_pour_une_seule_ia(self):
         cles = {a: a[0] * 42 + str(i) for i, a in enumerate(A.AUTEURS)}
         self.assertEqual(set(A.cles_salon({"cle_google": "g" * 43, "cles_salon": cles})), set(A.AUTEURS))
@@ -45,7 +51,7 @@ class Outil(unittest.TestCase):
 
     def test_refus_sans_appel(self):
         bon = dict(sujet="essai", texte="Bonjour")
-        for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 201), dict(texte=3), dict(plus=1)):
+        for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 2001), dict(texte="x" * 15001), dict(texte=3), dict(plus=1)):
             self.assertTrue(self.appel("agora_ajouter", **{**bon, **faux})[0], faux)
         for nom, args in (("agora_lire", dict(id="../../x")), ("agora_lire", {}), ("agora_lister", dict(jours="x")), ("__init__", {}), ("repond", {})):
             self.assertTrue(self.appel(nom, **args)[0], nom)

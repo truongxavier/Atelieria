@@ -6,7 +6,7 @@ const EMPREINTE = 'EMPREINTE_DE_LA_CLE';
 const NOM = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*-(claude|chatgpt|deepseek|mistral|glm|kimi|qwen)-salon\.md$/;
 const PAR_HEURE = 10;     // règle du groupe, tous auteurs ; un dépôt simultané hors du script peut la dépasser
 const PARCOURS = 3000;    // au-delà, la réponse dit qu'elle est incomplète
-const MORCEAU = 6000;     // caractères rendus par lecture
+const MORCEAU = 16000;    // caractères au plus par message déposé, et rendus par lecture
 
 function doGet() { return dit({ erreur: 'refus' }); }
 
@@ -69,7 +69,7 @@ function lire(d) {
 
 function ajouter(d) {
   const nom = String(d.nom), texte = String(d.texte);
-  if (!NOM.test(nom) || nom.length > 120 || !texte.trim() || texte.length > 6000) return { erreur: 'nom ou texte refusé' };
+  if (!NOM.test(nom) || nom.length > 120 || !texte.trim() || texte.length > MORCEAU) return { erreur: 'nom ou texte refusé' };
   const verrou = LockService.getScriptLock();
   verrou.waitLock(10000);
   try {

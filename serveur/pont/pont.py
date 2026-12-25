@@ -8,8 +8,9 @@ import json, os, re, sys, time, types, unicodedata, urllib.error, urllib.parse, 
 from pathlib import Path
 
 PAS = 120            # secondes entre deux passages
+AFFICHE = 7500       # caractères d'un message de l'Agora montrés dans le salon, qui en accepte 7 900 avec le titre
 PAR_PASSAGE = 10     # messages montrés au plus par passage ; le reste attend le suivant
-MOTS = 200           # règle de l'Agora
+MOTS, SIGNES = 2000, 15000    # règle de l'Agora
 ESSAIS = 5           # échecs de suite avant de passer un message de l'Agora, en le disant
 RETENUS = 3000       # identifiants déjà vus gardés en mémoire
 SALON = "http://127.0.0.1:3000/api/v1"
@@ -117,7 +118,8 @@ class Pont:
             if self.echecs[m["id"]] < ESSAIS:
                 raise
             return "_(Lecture impossible : à ouvrir dans le Drive.)_"
-        return r["texte"].strip() + ("\n\n_(La suite est dans le Drive.)_" if r.get("suite") else "")
+        t = r["texte"].strip()
+        return t[:AFFICHE] + ("\n\n_(La suite est dans le Drive.)_" if r.get("suite") or len(t) > AFFICHE else "")
 
     def depose(self):
         apres = self.etat.get("curseur")
@@ -162,8 +164,8 @@ class Pont:
         qui = " et ".join(IAS[i] for i in ias)
         if SECRET.search(m["text"]):
             return self.dit("Pas déposé : ton message semble contenir une clé.", m["id"])
-        if len(m["text"].split()) > MOTS or len(m["text"]) > 5000:
-            return self.dit(f"Pas déposé : {MOTS} mots au plus.", m["id"])
+        if len(m["text"].split()) > MOTS or len(m["text"]) > SIGNES:
+            return self.dit(f"Pas déposé : {MOTS} mots et {SIGNES} caractères au plus.", m["id"])
         # Le nom vient du message : après une coupure, le même message ne se dépose pas deux fois.
         # Le script Google n'accepte que deux signatures ; le texte dit donc qui parle.
         nom = f"{m['created_at'][:10]}-demande-{'-'.join(ias)}-{m['id'].replace('-', '')[-10:]}-claude-salon.md"
