@@ -212,20 +212,20 @@ class Membres(unittest.TestCase):
         self.assertEqual(len(self.faux.recus), 1)
 
     def test_boucle(self):
-        for _ in range(60):
+        for _ in range(150):
             self.assertEqual(self.appelle()[0], 200)
         s, texte, _ = self.appelle()
-        self.assertEqual((s, len(self.faux.recus)), (400, 60))
-        self.assertIn("60 au plus par minute", texte.decode())
+        self.assertEqual((s, len(self.faux.recus)), (400, 150))
+        self.assertIn("150 au plus par minute", texte.decode())
         self.heure += 61
         self.assertEqual(self.appelle()[0], 200)
 
     def test_limite_du_jour_le_dit(self):
         self.relais.compte(lambda b: b.executemany("INSERT INTO depenses (instant, dollars) VALUES (?, 0)",
-                                                   [(self.heure - 3600,)] * 500))
+                                                   [(self.heure - 3600,)] * 5000))
         s, texte, _ = self.appelle()
         self.assertEqual((s, self.faux.recus), (400, []))
-        self.assertIn("500 au plus sur 24 heures", texte.decode())
+        self.assertIn("5000 au plus sur 24 heures", texte.decode())
 
     def test_chaque_membre_a_son_agora(self):
         for modele, (nom, *_) in membres.MODELES.items():
@@ -296,8 +296,8 @@ class Membres(unittest.TestCase):
         self.assertEqual([x["role"] for x in m], ["assistant", "tool"] * (len(m) // 2))
         self.assertEqual([x["tool_calls"][0]["id"] for x in m[::2]], [x["tool_call_id"] for x in m[1::2]])
         self.assertEqual(m[-1]["tool_call_id"], "a5")
-        self.appelle({"messages": [{"role": "user", "content": "q"}] + tours + self.aller_retour(6) + self.aller_retour(7)})
-        self.assertEqual(len(self.faux.recus[2][1]["tools"]), 2)      # huit tours reçus, même si tous ne partent pas
+        self.appelle({"messages": [{"role": "user", "content": "q"}] + tours + [x for n in range(6, membres.TOURS) for x in self.aller_retour(n)]})
+        self.assertEqual(len(self.faux.recus[2][1]["tools"]), 2)      # tous les tours reçus comptent, même si tous ne partent pas
 
     def test_appel_sans_reponse_retire(self):
         a = self.aller_retour(1)

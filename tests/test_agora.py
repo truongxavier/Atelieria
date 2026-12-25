@@ -32,6 +32,21 @@ class Outil(unittest.TestCase):
         action, champs = self.appels[0]
         self.assertEqual((action, champs["nom"]), ("ajouter", "2026-12-25-plan-du-salon-claude-salon.md"))
 
+    def test_long_message_accepte_partout(self):
+        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte="mot " * 2000)[0])
+        pied = "\n\n_Déposé depuis le salon par l'outil Agora._\n"
+        limite = A.SIGNES - len(pied)
+        texte = "😀" * (limite // 2) + "x" * (limite % 2)
+        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte=texte + "  ")[0])
+        depot = self.appels[-1][1]["texte"]
+        self.assertEqual(depot, texte + pied)
+        self.assertEqual(len(depot.encode("utf-16-le")) // 2, A.SIGNES)
+        nombre_appels = len(self.appels)
+        self.assertTrue(self.appel("agora_ajouter", sujet="page", texte=texte + "x")[0])
+        self.assertEqual(len(self.appels), nombre_appels)
+        g = (DOSSIER / "Agora.gs").read_text(encoding="utf-8")
+        self.assertGreaterEqual(int(re.search(r"MORCEAU = (\d+)", g)[1]), A.SIGNES)
+
     def test_chaque_cle_signe_pour_une_seule_ia(self):
         cles = {a: a[0] * 42 + str(i) for i, a in enumerate(A.AUTEURS)}
         self.assertEqual(set(A.cles_salon({"cle_google": "g" * 43, "cles_salon": cles})), set(A.AUTEURS))
@@ -60,7 +75,7 @@ class Outil(unittest.TestCase):
 
     def test_refus_sans_appel(self):
         bon = dict(sujet="essai", texte="Bonjour")
-        for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 201), dict(texte=3), dict(plus=1)):
+        for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 2001), dict(texte="x" * 15001), dict(texte=3), dict(plus=1)):
             self.assertTrue(self.appel("agora_ajouter", **{**bon, **faux})[0], faux)
         for nom, args in (("agora_lire", dict(id="../../x")), ("agora_lire", {}), ("agora_lister", dict(jours="x")), ("__init__", {}), ("repond", {})):
             self.assertTrue(self.appel(nom, **args)[0], nom)

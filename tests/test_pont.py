@@ -49,6 +49,14 @@ class Pont(unittest.TestCase):
 
     def vus(self): return [(m["sender"], m["text"]) for m in self.fil if m["sender"]]
 
+    def test_long_message_coupe_en_le_disant(self):
+        pont = self.neuf()
+        pont.agora = lambda action, **c: {"texte": "x" * 14000, "suite": None}
+        t = pont.contenu({"id": "a", "lisible": True})
+        self.assertTrue(t.endswith("dans le Drive.)_") and len(t) < 7700)
+        pont.agora = lambda action, **c: {"texte": "court", "suite": None}
+        self.assertEqual(pont.contenu({"id": "a", "lisible": True}), "court")
+
     def test_agora_vers_salon(self):
         self.fichier("ancien-plume"); self.assertEqual(self.passe(), [])
         self.assertEqual(self.vus(), [])            # l'historique n'est pas recopié
@@ -102,7 +110,7 @@ class Pont(unittest.TestCase):
 
     def test_refus(self):
         self.passe()
-        self.parle("@plume " + "mot " * 200); self.parle("@plume voici agi_abcdef")
+        self.parle("@plume " + "mot " * 2000); self.parle("@plume voici agi_abcdef")
         self.passe()
         self.assertEqual(self.deposes, [])
         self.assertEqual(sum("Pas déposé" in m["text"] for m in self.fil), 2)
