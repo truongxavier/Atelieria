@@ -247,6 +247,8 @@ case "$1" in
       done
       rm -f "$f"
       if runuser -u "$a" -- ls /home/maison >/dev/null 2>&1; then echo "FUITE : $a entre chez le pilote"; fuite=1; fi
+      # Ce fichier contient les secrets internes de l'outil. On essaie de le lire sans rien en afficher.
+      if runuser -u "$a" -- head -c 1 /opt/agentes/.env >/dev/null 2>&1; then echo "FUITE : $a lit les réglages du salon"; fuite=1; fi
       if [ -e /dev/kvm ] && runuser -u "$a" -- sh -c ': <> /dev/kvm' 2>/dev/null; then echo "FUITE : $a accède à la virtualisation du serveur"; fuite=1; fi
     done
     [ "$fuite" = 0 ] && echo "Témoin réussi." || { echo "Témoin raté : ne connecte aucun compte."; exit 1; } ;;

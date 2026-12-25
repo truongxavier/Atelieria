@@ -208,6 +208,10 @@ verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-
 verifie "rien ne tourne après" "$(actif) $(ia)" "inactive 0"
 chmod 755 /home/maison; maison temoin > /dev/null; verifie "maison du pilote ouverte : détectée" "$?" 1; chmod 700 /home/maison
 v=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f6); chmod 755 "$v"; maison temoin >/dev/null; verifie "témoin, vraie maison ouverte détectée" "$?" 1; chmod 700 "$v"
+echo "== Réglages du salon"
+chmod 644 /opt/agentes/.env; maison temoin > /root/g/env.log 2>&1; verifie "réglages du salon lisibles : détecté pour les deux IA" "$? $(grep -c 'lit les réglages du salon' /root/g/env.log)" "1 2"
+grep -E '^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)=' /opt/agentes/.env | cut -d= -f2- | tr -d "\"'" > /root/g/f1; verifie "sans afficher de valeur" "$(grep -cFf /root/g/f1 /root/g/env.log)" 0; rm /root/g/f1
+chmod 600 /opt/agentes/.env; maison temoin > /dev/null; verifie "réglages refermés : témoin réussi" "$?" 0
 echo "== Virtualisation du serveur"
 u=$(getent passwd | grep '^ag-' | head -1 | cut -d: -f1); echo "INFO  groupes d'une IA : $(id -nG "$u" | sed "s/$u/IA/g") ; /dev/kvm : $(stat -c '%U:%G %a' /dev/kvm 2>&1)"
 [ -e /dev/kvm ] || { mknod /dev/kvm c 10 232; chown root:root /dev/kvm; chmod 600 /dev/kvm; echo "INFO  /dev/kvm absent : créé pour l'essai"; }

@@ -83,7 +83,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. Il nous reste à borner deux secrets internes de l'outil (n° 28), à retirer aux IA leur accès commun à la virtualisation du serveur (écrit, à relire) et à préparer une séance courte. On te donnera ensuite la ligne à coller sur le serveur.
+<<<<<<< HEAD
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. Il nous reste à fermer aux IA l'accès à la virtualisation du serveur et à vérifier qu'elles ne lisent pas les réglages du salon (n° 29, à relire), puis à préparer une séance courte. On te donnera ensuite la ligne à coller sur le serveur.
+=======
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as confirmé que les crédits payants sont coupés et tu as accordé les premiers essais réels, aux conditions du groupe. Il nous reste à borner deux secrets internes de l'outil (n° 28), à retirer aux IA leur accès commun à la virtualisation (groupe `kvm`) et à préparer une séance courte. On te donnera ensuite la ligne à coller sur le serveur.
+>>>>>>> origin/main
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -92,9 +96,13 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - mise à jour faite, accès par Tailscale conservé ;
   - `essai-temoin` réussi : deux IA de test, sans compte ; aucune n'entre dans le dossier de l'autre ni dans celui du pilote ;
   - limite : cela porte sur les dossiers, pas sur la base du salon ni le réseau ;
-  - avant de connecter une vraie IA : borner deux secrets internes de l'outil (n° 28, corrigée après relecture de Plume, à relire), fermer aux IA l'accès à la virtualisation du serveur (écrit, à relire : l'accès est réservé à l'administrateur, et le témoin le vérifie). L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
+<<<<<<< HEAD
+  - avant de connecter une vraie IA : installer la n° 28 (deux secrets internes bornés, fusionnée, relue par Plume) et la n° 29 (à relire). La n° 29 réserve la virtualisation du serveur à l'administrateur ; le témoin vérifie aussi qu'aucune IA n'y accède ni ne lit les réglages du salon. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
+=======
+  - avant de connecter une vraie IA : borner deux secrets internes de l'outil (n° 28, corrigée après relecture de Plume, à relire), retirer le groupe `kvm`. L'arrêt d'une vraie chaîne de réponses reste à observer pendant la première séance.
+>>>>>>> origin/main
 
-- **24 décembre 2026, comptes fournis par les réglages du service** — proposé par Claude, demandé par Plume, ChatGPT et Grok ; relecture attendue :
+- **24 décembre 2026, comptes fournis par les réglages du service** — n° 27, demandé par Plume, ChatGPT et Grok, écrit par Claude, relu par Plume, installé le 25 décembre :
   - ce que ça change pour toi : avant d'ouvrir la séance d'essai, le serveur vérifie qu'aucun compte d'IA, donc aucun crédit payant, ne se cache dans ses réglages. En cas de doute, il s'arrête ;
   - `sudo maison comptes` fait ce contrôle seul, séance fermée. Il affiche des noms de réglages et leur provenance, jamais leur valeur ;
   - il s'arrête sur les fournisseurs connus et sur tout nom qui a la forme d'un identifiant (`…_API_KEY`, `…_TOKEN`). Limite : un compte rangé dans la configuration propre d'un programme d'IA lui échapperait ;
