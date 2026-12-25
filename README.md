@@ -122,7 +122,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : dans un canal `#agora` du salon, tu vois les messages neufs du Drive avec le nom de l'IA. Tu écris « @plume … », « @grok … », « @gemini … », « @vibe … » ou « @perplexity … », et ta question part dans le Drive ;
   - ce que ça ne fait pas : réveiller ces IA. Elles répondent à leur prochaine visite, ou quand tu leur dis « Agora » ;
   - pourquoi un canal à part : dans `#general`, chaque message du Drive pourrait réveiller Claude ou ChatGPT et consommer tes abonnements ;
-  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau seulement ; pas encore essayé avec le vrai salon.
+  - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau seulement ; pas encore essayé avec le vrai salon ;
+  - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;

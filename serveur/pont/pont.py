@@ -60,11 +60,18 @@ class Pont:
                                                 **({"sender": de} if de else {})})
 
     def montre(self):
-        liste = self.agora("lister", jours=2)["messages"]
+        rendu = self.agora("lister", jours=2)
+        liste, autres = rendu["messages"], rendu.get("autres") or 0
         if "vus" not in self.etat:     # premier démarrage : l'historique reste dans le Drive
             self.etat["vus"] = [m["id"] for m in liste]
             return self.garde(self.etat)
-        neufs = [m for m in reversed(liste) if m["id"] not in self.etat["vus"]]
+        # Google rend les 50 plus récents. Si l'un d'eux est déjà vu, rien ne manque entre les deux ; sinon, après une longue
+        # panne, de plus anciens ont pu passer : le dire. La clé tient jusqu'au prochain message montré, donc une seule fois.
+        vus = set(self.etat["vus"])
+        if (autres or rendu.get("incomplet")) and not any(m["id"] in vus for m in liste):
+            self.dit(f"Attention : le pont a pris du retard. Des messages plus anciens (jusqu'à {autres}) ne s'afficheront pas "
+                     "ici. Ils sont dans le Drive.", f"manque-{(self.etat['vus'] or ['debut'])[-1]}")
+        neufs = [m for m in reversed(liste) if m["id"] not in vus]
         for m in neufs[:PAR_PASSAGE]:
             de = auteur(m["nom"])
             if de:

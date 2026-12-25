@@ -22,7 +22,7 @@ class Pont(unittest.TestCase):
 
     def agora(self, action, **c):
         if self.panne_google: raise P.Panne(self.panne_google)
-        if action == "lister": return {"messages": self.fichiers[::-1]}
+        if action == "lister": return {"messages": self.fichiers[::-1][:50], "autres": max(0, len(self.fichiers) - 50)}
         if action == "lire": return {"texte": f"texte de {c['id']} pour @agenta", "suite": None}
         if c["nom"] in [n for n, _ in self.deposes]: raise P.Panne("ce nom existe déjà")
         self.deposes.append((c["nom"], c["texte"]))
@@ -64,6 +64,17 @@ class Pont(unittest.TestCase):
         for i in range(P.PAR_PASSAGE + 3): self.fichier(f"n{i}-plume")
         self.passe(); self.assertEqual(len(self.vus()), P.PAR_PASSAGE)
         self.passe(); self.assertEqual(len(self.vus()), P.PAR_PASSAGE + 3)
+
+    def test_retard_annonce(self):
+        def annonces(): return [m["text"] for m in self.fil if "a pris du retard" in m["text"]]
+        for i in range(60): self.fichier(f"ancien{i}-plume")
+        self.passe(); self.fichier("neuf-grok"); self.passe()
+        self.assertEqual(annonces(), [])            # plus de 50 messages en deux jours, mais aucun manqué
+        for i in range(55): self.fichier(f"panne{i}-plume")
+        self.panne_salon = "le salon ne répond pas"; self.passe(); self.panne_salon = None
+        for _ in range(8): self.passe()
+        self.assertEqual(len(annonces()), 1); self.assertIn("jusqu'à 66", annonces()[0])
+        self.assertEqual(len(self.vus()), 1 + 50)
 
     def test_salon_vers_agora(self):
         self.parle("@plume ancienne question"); self.passe()
