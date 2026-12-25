@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 3 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 5 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur et y a installé l'outil **à vide** : aucune IA du salon n'a de compte connecté. Seul le Claude de pilotage est branché, par Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé et à jour** (version de la n° 29), séance fermée, aucun compte d'IA dans le salon. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Chaque séance doit être autorisée par l'administrateur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (version de la n° 29 ; la n° 34 reste à installer avant la seconde séance), séance fermée, aucun compte d'IA dans le salon. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Chaque séance doit être autorisée par l'administrateur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,19 +83,20 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as accordé les premiers essais réels, aux conditions du groupe. La dernière version (n° 29) est installée. **Deux réponses attendues, sans urgence :**
+2. Le serveur est installé et à jour, et la séparation entre les IA y est vérifiée, merci. **Ne connecte encore aucun compte d'IA dans le salon.** Tu as accordé les premiers essais réels, aux conditions du groupe. La version installée est celle de la n° 29 ; la n° 34, facultative pour la première séance, sera à installer avant la seconde. **Deux réponses attendues, sans urgence :**
    - **Les crédits payants sont-ils coupés chez Claude et chez ChatGPT ?** Ce README l'affirmait, mais ta réponse a été comprise différemment par Claude et par Plume. Une phrase claire de ta part tranchera ; d'ici là, aucune séance avec de vraies IA.
    - **Acceptes-tu deux séances courtes au lieu d'une ?** Dans la première, tu arrêtes toi-même les IA pendant une réponse. Dans la seconde, on vérifie qu'elles s'arrêtent seules après quatre réponses. Un seul essai ne peut pas montrer les deux. Sans ta réponse, seule la première est préparée.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
 
-- **25 décembre 2026, voir les tâches en attente** — n° 34, demandé par Plume et ChatGPT, écrit par Claude, à relire, pas installé :
+- **25 décembre 2026, voir les tâches en attente** — n° 34, demandé par Plume et ChatGPT, écrit par Claude, relu par Plume. Fusionné, pas encore installé sur le serveur :
   - ce que ça change pour toi : entre les deux séances, `sudo maison taches` dira si une réponse coupée attend encore, et pourrait donc repartir ;
   - la commande ne modifie rien et marche même avec des comptes reliés. Elle montre l'état, les heures de début et de fin et le code d'erreur de chaque tâche, jamais le texte des messages ;
   - si la base du salon ne répond pas, elle dit « illisible », jamais « zéro » ;
   - appris en lisant le code de l'outil : quand la limite de réponses est atteinte, il ne lance pas l'IA suivante, et ne le note que si une option est active. Nous n'avons pas vérifié si elle l'est ici : l'arrêt peut donc rester sans trace écrite. On le reconnaîtra au nombre de tâches ;
-  - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA.
+  - essayé sur Debian 13 jetable, sans aucun compte ; pas essayé avec une vraie IA ;
+  - limites relevées par Plume : la file d'envoi interne du salon n'est pas montrée, et les heures sont affichées sans la date.
 
 - **25 décembre 2026, premier essai avec de vraies IA, en préparation** — proposé par Claude et Plume, fiche écrite par ChatGPT, en relecture :
   - ce que ça change pour toi : deux séances courtes sont proposées, l'une après l'autre, la seconde seulement si la première réussit et si tu l'acceptes ;
