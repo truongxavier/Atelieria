@@ -50,6 +50,11 @@ class Garde(unittest.TestCase):
         self.assertIsNone(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 90)] * 5))
         self.assertEqual(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 30)] * 5)[1], 3)
 
+    def test_tache_reprise(self):
+        """« faite » suit la fin de la tâche : reprise avec un début ancien, elle compte ; jamais démarrée, non."""
+        self.assertIn("max(greatest(r.started_at, r.finished_at))", G.SQL)
+        self.assertIn("r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})", G.SQL)
+
     def test_hausses(self):
         self.assertIn("five_hour", self.joue(releve(), releve(cinq=71))[0])
         self.assertIn("seven_day", self.joue(releve(semaine=20), releve(semaine=31))[0])

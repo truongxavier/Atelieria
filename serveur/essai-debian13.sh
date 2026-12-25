@@ -260,6 +260,22 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   verifie "consommation absente après une tâche : fermée" "$(actif) $(ia)" "inactive 0"
   verifie "raison du plafond au journal" "$(journalctl -t maison -o cat | grep -c 'garde : 95 % atteints (codex, five_hour)')" 1
   verifie "raison au journal" "$(journalctl -t maison -o cat | grep -c 'garde : consommation trop rapide (codex, five_hour)')" 1
+  # Séance fictive ouverte il y a dix minutes : quelles tâches la garde retient-elle, sur la vraie base ?
+  echo "INFO  où l'outil écrit le début d'une tâche :"
+  docker exec agentes-agentes-1 sh -c "grep -rnE 'startedAt|started_at' /app/packages --include=*.ts | grep -v test | cut -c1-220 | head -40" | sed 's/^/INFO  | /'
+  sql "insert into machine_accounts (id, org_id, machine_id, kind, label) select '$F', org_id, id, 'codex', 'factice' from machines limit 1 on conflict (org_id, id) do nothing" >/dev/null
+  vue() { # début, fin, état : la tâche compte-t-elle ?
+    sql "update agent_runs set status = 'canceled', started_at = null, finished_at = null" >/dev/null
+    sql "update agent_runs set brain = 'codex', status = '$3', created_at = now() - interval '1 day', started_at = $1, finished_at = $2 where id = (select id from agent_runs limit 1)" >/dev/null
+    python3 -I -c "
+g = {'__name__': 'garde'}; exec(open('/usr/local/sbin/maison-garde').read(), g)
+print([c['faite'] is not None for c in g['lis'](g['time'].time() - 600)['comptes'] if c['id'] == '$F'])"
+  }
+  h="now() - interval '1 hour'"
+  verifie "tâche finie avant la séance : hors compte" "$(vue "$h" "$h" 'done')" "[False]"
+  verifie "tâche démarrée et finie pendant la séance : comptée" "$(vue 'now()' 'now()' 'done')" "[True]"
+  verifie "tâche reprise, début ancien, finie pendant la séance : comptée" "$(vue "$h" 'now()' failed)" "[True]"
+  verifie "tâche annulée sans avoir démarré : hors compte" "$(vue null 'now()' canceled)" "[False]"
   sql "delete from machine_accounts where label = 'factice'" >/dev/null
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
 touch /home/maison/.faux; mkdir -p /var/lib/agentes-runner/faux; touch /var/lib/agentes-runner/faux/auth.json; refuse "un identifiant présent : arrêt" "identifiant d'IA"; rm -r /var/lib/agentes-runner/faux
