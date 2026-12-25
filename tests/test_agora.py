@@ -32,6 +32,17 @@ class Outil(unittest.TestCase):
         action, champs = self.appels[0]
         self.assertEqual((action, champs["nom"]), ("ajouter", "2026-12-25-plan-du-salon-claude-salon.md"))
 
+    def test_chaque_cle_signe_pour_une_seule_ia(self):
+        cles = {a: a[0] * 42 + str(i) for i, a in enumerate(A.AUTEURS)}
+        self.assertEqual(set(A.cles_salon({"cle_google": "g" * 43, "cles_salon": cles})), set(A.AUTEURS))
+        deux = {a: cles[a] for a in ("claude", "chatgpt")}
+        self.assertEqual(A.cles_salon({"cle_google": "g" * 43, "cles_salon": deux}), deux)
+        for faux in ({"claude": cles["claude"]}, {**deux, "plume": "p" * 43}, {**deux, "qwen": cles["claude"]}, {**deux, "qwen": "court"},
+                     {**deux, "qwen": "g" * 43}):
+            with self.assertRaises(ValueError): A.cles_salon({"cle_google": "g" * 43, "cles_salon": faux})
+        g = (DOSSIER / "Agora.gs").read_text(encoding="utf-8")
+        self.assertEqual(set(re.search(r"\(([a-z|]+)\)-salon", g)[1].split("|")), set(A.AUTEURS))
+
     def test_refus_sans_appel(self):
         bon = dict(sujet="essai", texte="Bonjour")
         for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 201), dict(texte=3), dict(plus=1)):

@@ -1,0 +1,30 @@
+[Unit]
+Description=Relais des membres OpenRouter du salon
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/openrouter/membres.py
+Restart=on-failure
+RestartSec=15
+DynamicUser=yes
+StateDirectory=membres-openrouter
+StateDirectoryMode=0700
+LoadCredentialEncrypted=openrouter:/etc/credstore.encrypted/openrouter
+LoadCredential=locale:/etc/agora-salon/membres.cle
+UMask=0077
+TimeoutStopSec=5
+LimitCORE=0
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallFilter=@system-service
+MemoryMax=200M
+TasksMax=20
+[Install]
+WantedBy=multi-user.target
