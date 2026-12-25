@@ -149,6 +149,10 @@ maison preparer-temoin; verifie "préparation sans IA connue : échec signalé" 
 A=$(sql "select id from agents where handle = 'temoin-a'")
 D=$(api -d "{\"agentId\":\"$A\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
 echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$D/messages")"; sleep 8
+echo "INFO  colonnes des tâches : $(sql "select string_agg(column_name || ' ' || data_type, ', ' order by ordinal_position) from information_schema.columns where table_name = 'agent_runs'")"
+echo "INFO  colonnes de la file d'envoi : $(sql "select string_agg(column_name || ' ' || data_type, ', ' order by ordinal_position) from information_schema.columns where table_name = 'outbox'")"
+echo "INFO  fichiers où figure la limite : $(docker exec agentes-agentes-1 sh -c "grep -rlE 'AGENT_MAX_HOPS|hop_limit|maxHops' / --include=*.js --include=*.mjs --include=*.ts --exclude-dir=proc --exclude-dir=sys 2>/dev/null | head -5" | tr '\n' ' ')"
+docker exec agentes-agentes-1 sh -c "grep -rhoE '.{0,300}(AGENT_MAX_HOPS|hop_limit|maxHops).{0,300}' / --include=*.js --include=*.mjs --include=*.ts --exclude-dir=proc --exclude-dir=sys 2>/dev/null | head -12" | sed 's/^/INFO  limite : /'
 echo "INFO  tâches créées par le salon : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
