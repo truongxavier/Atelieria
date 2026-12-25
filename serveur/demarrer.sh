@@ -40,6 +40,9 @@ VALIDITE=900
 # En ouvrant, l'autorisation devient ce permis, que le service exige et consomme à chaque démarrage.
 # Fermer le détruit : une ouverture restée en suspens ne peut plus démarrer quoi que ce soit.
 PERMIS=/run/maison-permis
+# Posé pendant une mise à jour : rien ne peut être autorisé, ouvert ni démarré. Un redémarrage l'efface.
+MAJ=/run/maison-mise-a-jour
+hors_maj() { [ ! -e "$MAJ" ] || { echo "Une mise à jour est en cours ou a été interrompue : relance « maison mettre-a-jour »."; exit 4; }; }
 # Verrou commun aux commandes qui changent l'état. Ce fichier n'est jamais supprimé ni remplacé.
 VERROU=/run/maison.verrou
 [ $# -gt 0 ] || set -- etat
@@ -133,6 +136,7 @@ case "$1" in
   armer)
     # Réservé à l'administrateur : absent des droits du compte de pilotage.
     verrouille || occupe
+    hors_maj
     case "$(systemctl is-active agentes-runner.service || true)" in
       inactive|failed) ;;
       *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
@@ -148,6 +152,7 @@ case "$1" in
     case "$m" in ''|*[!0-9]*) echo "Nombre de minutes attendu."; exit 2;; esac
     [ "$m" -ge 1 ] && [ "$m" -le "$PLAFOND" ] || { echo "Entre 1 et $PLAFOND minutes."; exit 2; }
     verrouille || occupe
+    hors_maj
     # Sans autorisation valable, rien ne change.
     [ -f "$ARMEE" ] || { echo "Séance non autorisée : l'administrateur doit lancer « maison armer »."; exit 4; }
     lis
@@ -322,6 +327,7 @@ U
 cat > /usr/local/sbin/maison-permis <<'P'
 #!/bin/sh
 [ ! -e /run/maison-installation ] || exit 0
+[ ! -e /run/maison-mise-a-jour ] || exit 1
 # Pris d'un seul geste, puis relu : le permis garde le démarrage et l'échéance de l'autorisation.
 mv /run/maison-permis /run/maison-permis.utilise 2>/dev/null || exit 1
 read -r boot fin < /run/maison-permis.utilise || exit 1
@@ -367,6 +373,7 @@ DEPOT = "truongxavier/Atelieria"
 API = "https://api.github.com/repos/" + DEPOT
 FICHIER = "serveur/demarrer.sh"
 NOTE = "/etc/maison-version"  # dernier commit installé par cette commande
+DRAPEAU = "/run/maison-mise-a-jour"  # tant qu'il existe, aucune séance ne peut être autorisée, ouverte ni démarrée
 ESSAIS = ("tests", "essai")
 
 
@@ -417,15 +424,34 @@ def choisis(lis, installe):
     return dernier, contenu
 
 
+def seance():
+    etat = subprocess.run(["systemctl", "is-active", "agentes-runner.service"], capture_output=True, text=True).stdout.strip()
+    return etat not in ("inactive", "failed")  # un démarrage en cours compte aussi
+
+
 def main():
-    if subprocess.run(["systemctl", "is-active", "-q", "agentes-runner.service"]).returncode == 0:
+    if seance():
         raise Refus("une séance est en cours : ferme-la d'abord")
+    # Le drapeau d'abord, la fermeture ensuite : elle attend le verrou, puis détruit autorisation et permis.
+    # Une ouverture commencée avant est donc coupée, une ouverture demandée après est refusée.
+    open(DRAPEAU, "w").close()
+    try:
+        if subprocess.run(["/usr/local/sbin/maison", "fermer"]).returncode:
+            raise Refus("la séance n'a pas pu être fermée proprement")
+        return installe_choix()
+    finally:
+        os.unlink(DRAPEAU)
+
+
+def installe_choix():
     installe = open(NOTE).read().strip() if os.path.exists(NOTE) else ""
     choix = choisis(lis, installe)
     if not choix:
         print("Déjà à jour.")
         return 0
     commit, contenu = choix
+    if seance():
+        raise Refus("une séance a démarré entre-temps")
     script = "/run/maison-demarrer.sh"
     with open(script, "wb", opener=lambda p, f: os.open(p, f, 0o600)) as h:
         h.write(contenu)
@@ -448,7 +474,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Refus as e:
-        print("Mise à jour refusée :", e, "\nRien n'a changé.")
+        print("Mise à jour refusée :", e, "\nRien n'a été installé.")
         sys.exit(4)
     except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
         print("Mise à jour impossible :", type(e).__name__, "\nRien n'a été installé.")

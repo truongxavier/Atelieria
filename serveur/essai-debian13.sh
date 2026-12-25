@@ -76,6 +76,18 @@ sed "s/^    choix = .*/    choix = ('a' * 40, open('\/root\/g\/demarrer.sh', 'rb
 echo "vieux" > /usr/local/sbin/maison-virtualisation; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation complète par la commande" "$? $(cut -c1-7 /etc/maison-version) $(grep -c vfio /usr/local/sbin/maison-virtualisation)" "0 aaaaaaa 1"
 sed -i "s/^    choix = .*/    choix = ('b' * 40, b'#!\/bin\/sh\\\\nexit 7\\\\n')/" /root/g/maj; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "installation ratée : signalée, non notée" "$? $(cut -c1-7 /etc/maison-version) $(actif)" "1 aaaaaaa inactive"
 maison armer > /dev/null; maison ouvrir 1 > /dev/null; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "refusée pendant une séance" "$?" 4; maison fermer > /dev/null; sleep 10; rm -f /etc/maison-version
+echo "== Aucune séance pendant une mise à jour (cas de Plume)"
+cat > /root/g/pendant.sh <<'X'
+maison armer; echo "armer $?"; maison ouvrir 1; echo "ouvrir $?"
+echo "$(cat /proc/sys/kernel/random/boot_id) $(($(cut -d. -f1 /proc/uptime) + 500))" | tee /run/maison-armee > /run/maison-permis # posés de force
+maison ouvrir 1; echo "ouvrir $?"; systemctl start agentes-runner; echo "service $(systemctl is-active agentes-runner)"; rm -f /run/maison-armee /run/maison-permis
+X
+sed "s/^    choix = .*/    choix = (subprocess.run('sh \/root\/g\/pendant.sh > \/root\/g\/pendant.log 2>\&1', shell=True), ('c' * 40, open('\/root\/g\/demarrer.sh', 'rb').read()))[1]/" /usr/local/sbin/maison-mise-a-jour > /root/g/maj; verifie "tentatives en place" "$(grep -c "pendant.log" /root/g/maj)" 1
+maison armer; cp /run/maison-armee /run/maison-permis; python3 -I /root/g/maj > /root/g/maj.log 2>&1; verifie "mise à jour faite malgré une autorisation armée avant" "$? $(cut -c1-7 /etc/maison-version)" "0 ccccccc"
+sed 's/^/INFO  /' /root/g/pendant.log; verifie "autoriser, ouvrir, démarrer : tout refusé pendant" "$(grep -E '^(armer|ouvrir|service) ' /root/g/pendant.log | tr '\n' ' ')" "armer 4 ouvrir 4 ouvrir 4 service inactive "
+verifie "après : ni autorisation, ni permis, ni drapeau" "$(ls /run/maison-armee /run/maison-permis /run/maison-mise-a-jour 2>/dev/null | wc -l) $(actif) $(ia)" "0 inactive 0"
+maison ouvrir 1 > /dev/null; verifie "l'ancienne autorisation ne vaut plus" "$?" 4
+sleep 10; maison armer > /dev/null; maison ouvrir 1 > /dev/null; verifie "une nouvelle séance reste possible" "$? $(actif)" "0 active"; maison fermer > /dev/null; sleep 10; rm -f /etc/maison-version
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : séance non autorisée refusée" "$?" 4
 sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; verifie "pilote : service direct refusé" "$(actif)" inactive
