@@ -243,12 +243,13 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sleep 20; maison fermer
   echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
   sql "update agent_runs set status = 'canceled'" >/dev/null
-  # Un compte factice, sans identifiant, dont la consommation monte de 31 points pendant la séance.
-  usage() { sql "update machine_accounts set usage = '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1}]}' where label = 'factice'" >/dev/null; }
-  sql "insert into machine_accounts (id, org_id, machine_id, kind, label) select gen_random_uuid(), org_id, id, 'codex', 'factice' from machines limit 1" >/dev/null
-  verifie "compte factice en place" "$(sql "select count(*) from machine_accounts where label = 'factice'")" 1
-  usage 40; maison armer; maison ouvrir 5; sleep 30; usage 70; sleep 30; verifie "hausse de 30 points : séance gardée" "$(actif)" active
-  usage 71; sleep 35; verifie "hausse de 31 points : séance fermée" "$(actif) $(ia)" "inactive 0"
+  # Un compte factice, sans identifiant, dont la consommation monte de 31 points pendant la séance. Le salon efface
+  # un compte que l'ordinateur ne connaît pas : on le repose sans cesse, sous le même identifiant.
+  F=$(cat /proc/sys/kernel/random/uuid)
+  usage() { for _ in $(seq 15); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label, usage) select '$F', org_id, id, 'codex', 'factice', '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1}]}' from machines limit 1 on conflict (org_id, id) do update set usage = excluded.usage" >/dev/null; sleep 2; done; }
+  maison armer; maison ouvrir 5; usage 40; verifie "compte factice en place" "$(sql "select usage->'windows'->0->>'usedPercent' from machine_accounts where id = '$F'")" 40
+  usage 70; verifie "hausse de 30 points : séance gardée" "$(actif)" active
+  usage 71; sleep 5; verifie "hausse de 31 points : séance fermée" "$(actif) $(ia)" "inactive 0"
   verifie "raison au journal" "$(journalctl -t maison -o cat | grep -c 'garde : consommation trop rapide (codex, five_hour)')" 1
   sql "delete from machine_accounts where label = 'factice'" >/dev/null
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
