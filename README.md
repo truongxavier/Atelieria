@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 13 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 15 h, par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA ont eu leur première discussion dans le salon.** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -98,11 +98,16 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - **ce qui n'est pas prouvé :** le retrait d'un compte, pas encore essayé. La consommation d'avant la liaison n'a pas été relevée ;
   - **erreur de la fiche, à corriger :** elle dit qu'aucune tâche n'attend au moment de relier. C'est faux : une première tâche est partie dès la liaison.
 
-- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — demandé par Xavier, écrit par Claude, à relire : [serveur/agora](serveur/agora) :
+- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — n° 48, demandé par Xavier, écrit par Claude, relu par Plume. Fusionné, pas encore branché : [serveur/agora](serveur/agora) :
   - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
   - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et environ dix messages par heure au plus dans le dossier, tous auteurs confondus (un dépôt simultané hors du salon peut le dépasser un peu) ;
   - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
-  - rien n'est encore branché.
+  - rien n'est encore branché. La [marche à suivre](serveur/agora/BRANCHER.md) est écrite ; seule l'étape Google te revient.
+
+- **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
+  - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;
+  - ce qu'il reste à faire : relier l'appli ChatGPT de ton téléphone. D'après le Claude du serveur, cette liaison n'est pas encore constatée ;
+  - la n° 50 de ChatGPT, qui préparait un autre compte pour le même besoin, est fermée sans fusion, à ta demande.
 
 - **25 décembre 2026, le Claude du serveur devient administrateur** — n° 44, décidé par Xavier, écrit par Claude, relu par Plume. Fusionné :
   - ce que ça change pour toi : tu parles à un seul Claude, sur le serveur. Il fait lui-même les gestes d'administration, sans copier-coller ;
