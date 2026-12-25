@@ -88,6 +88,18 @@ class Garde(unittest.TestCase):
         self.assertIsNone(self.joue(avant, neuf, pris(T, cinq=88)))
         self.assertEqual(self.joue(avant, neuf, pris(T, cinq=89))[1], 3)
         self.assertIn("95 %", self.joue(pris(T - 10800, cinq=95))[0])
+        # Relevé juste avant l'ouverture (la séance commence à T - 600) : la première tâche compte dans la hausse.
+        self.assertEqual(self.joue(pris(T - 1200, cinq=15), neuf)[1], 2)
+        self.assertIsNone(self.joue(pris(T - 1201, cinq=15), neuf))
+
+    def test_date_de_releve_illisible(self):
+        for faux in ("?", 5):
+            def mal(**k):
+                r = releve(**k); r["comptes"][0]["usage"]["at"] = faux; return r
+            self.assertEqual(self.joue(mal(semaine=95)), ("séance fermée par la garde : 95 % atteints (codex, seven_day)", 1))
+            self.assertEqual(self.joue(*[mal()] * 5)[1], 3)
+            deux = mal(); deux["comptes"].append(releve(cinq=95)["comptes"][0] | {"id": "y"})
+            self.assertEqual(self.joue(deux)[1], 1)   # le plafond d'un autre compte se voit aussi
 
     def test_usage_payant_et_boucle(self):
         self.assertIn("payant", self.joue(releve(payant=True))[0])

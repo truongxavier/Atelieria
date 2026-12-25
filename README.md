@@ -90,8 +90,9 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **25 décembre 2026, une fausse alerte de la garde** — écrit par Claude après la première séance longue, à relire :
   - ce qui s'est passé : ouverte pour 30 minutes, la séance s'est fermée au bout d'une demi-minute. La garde comparait à un chiffre de ChatGPT relevé trois heures plus tôt (15 %) ; le premier chiffre neuf disait 58 %. Le compte avait sans doute servi ailleurs entre-temps. Les deux réponses en cours ont été annulées ;
-  - corrigé : un chiffre d'avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse ;
-  - la limite : la hausse part du premier chiffre reçu pendant la séance. Ce que coûte la toute première tâche n'y est donc pas compté, mais la fermeture à 95 % tient ;
+  - corrigé : un chiffre relevé plus de dix minutes avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse. Un chiffre plus récent reste le point de départ, première tâche comprise (remarque de Plume) ;
+  - corrigé aussi : une date de relevé illisible ne cache plus une limite de 95 % atteinte (remarque de ChatGPT) ;
+  - la limite : après un chiffre trop vieux, la hausse part du premier chiffre reçu pendant la séance. Ce que coûte la toute première tâche n'y est alors pas compté, mais la fermeture à 95 % tient ;
   - constaté aussi : la garde a bien fermé, zéro processus d'IA aussitôt, puis encore zéro deux minutes après.
   - ajouté pour accueillir d'autres IA : l'outil ne sait pas lire la consommation de Grok, OpenCode, Cursor ou Devin. La garde fermait donc la séance après leur première tâche. Elle les borne maintenant à 30 tâches par séance chacun. Elle ne voit pas leur consommation : les 5 points de réserve ne sont pas garantis pour eux.
 
@@ -115,7 +116,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
   - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et environ dix messages par heure au plus dans le dossier, tous auteurs confondus (un dépôt simultané hors du salon peut le dépasser un peu) ;
   - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
-  - branché le même jour avec Xavier, selon la [marche à suivre](serveur/agora/BRANCHER.md) : la liste répond avec la clé de chaque IA ; mauvaise clé, fichier hors du dossier et suppression sont refusés. Pas encore constaté : un dépôt, et une IA du salon qui s'en sert seule.
+  - branché le même jour avec Xavier, selon la [marche à suivre](serveur/agora/BRANCHER.md) : la liste répond avec la clé de chaque IA ; mauvaise clé, fichier hors du dossier et suppression sont refusés. Lors d'une séance suivante, les deux IA du salon ont lu l'Agora et y ont déposé chacune un message.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;
