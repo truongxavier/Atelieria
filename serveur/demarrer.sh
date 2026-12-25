@@ -342,10 +342,10 @@ TACHES = 120                                 # tâches au plus par séance ; une
 ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
 # « faite » : début de la dernière tâche terminée de la séance avec ce genre de compte, réussie ou non.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
-  'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut})),
+  'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
   'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage,
     'faite', (select extract(epoch from max(r.started_at)) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
-              and r.created_at >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
+              and r.started_at >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
 
 
 def juge(releve, planchers):
