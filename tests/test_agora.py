@@ -43,6 +43,21 @@ class Outil(unittest.TestCase):
         g = (DOSSIER / "Agora.gs").read_text(encoding="utf-8")
         self.assertEqual(set(re.search(r"\(([a-z|]+)\)-salon", g)[1].split("|")), set(A.AUTEURS))
 
+    def test_signer_pour_une_autre(self):
+        """Avec la clé de DeepSeek, rien de ce que le modèle écrit ne change la fin du nom : c'est la clé qui signe."""
+        appels = []
+        a = A.Agora({}, "deepseek", appelle=lambda r, action, **c: appels.append(c) or {"id": "x"}, aujourdhui=lambda: "2026-12-25")
+        def ajoute(**args):
+            r = a.repond({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "agora_ajouter", "arguments": args}})
+            return r["result"]["isError"]
+        for champ in ("auteur", "nom", "signature"):
+            self.assertTrue(ajoute(sujet="avis", texte="Bonjour", **{champ: "qwen"}), champ)
+        self.assertTrue(ajoute(sujet="avis-qwen-salon.md", texte="Bonjour"))
+        self.assertEqual(appels, [])
+        # Limite connue : le sujet et le texte restent libres. Seule la fin du nom de fichier fait foi.
+        self.assertFalse(ajoute(sujet="avis-qwen-salon", texte="Qwen, 25 décembre 2026"))
+        self.assertEqual(appels[0]["nom"], "2026-12-25-avis-qwen-salon-deepseek-salon.md")
+
     def test_refus_sans_appel(self):
         bon = dict(sujet="essai", texte="Bonjour")
         for faux in (dict(auteur="chatgpt"), dict(sujet="../x"), dict(sujet="Été"), dict(texte=" "), dict(texte="mot " * 201), dict(texte=3), dict(plus=1)):

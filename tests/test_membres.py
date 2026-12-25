@@ -173,6 +173,26 @@ class Membres(unittest.TestCase):
         self.heure += 31 * 86400
         self.assertEqual(self.appelle()[0], 200)
 
+    def test_couts_inconnus_restent_comptes_tout_le_mois(self):
+        """Cinq jours et plus de réponses coupées, sans coût annoncé : le lendemain rouvre le jour, jamais le mois."""
+        self.faux.flux = FLUX[:2]       # coupé avant la ligne du coût
+        debut, refus = self.heure, ""
+        for _ in range(29):
+            while self.appelle()[0] == 200: pass
+            refus = self.appelle()[1].decode()
+            if "du mois" in refus: break
+            self.assertIn("du jour", refus)
+            self.heure += 86401
+        self.assertIn("du mois", refus)
+        envois, total = len(self.faux.recus), sum(self.livre())
+        self.assertGreater(total, 4)
+        self.assertLessEqual(total, membres.PAR_MOIS)
+        self.heure = debut + 30 * 86400 - 1         # une seconde avant l'échéance : toujours fermé
+        self.assertIn("du mois", self.appelle()[1].decode())
+        self.assertEqual(len(self.faux.recus), envois)
+        self.heure = debut + 30 * 86400             # les réserves du premier jour ont 30 jours : rouvert
+        self.assertEqual(self.appelle()[0], 200)
+
     def test_sature_un_second_essai(self):
         self.faux.statuts = [429]
         self.assertEqual(self.appelle()[0], 200)
