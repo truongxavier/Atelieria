@@ -5,14 +5,14 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 15 h, par Claude.*
+*Mis à jour le 25 décembre 2026 à 16 h, par Claude.*
 
-**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA ont eu leur première discussion dans le salon.** Le Claude du serveur est administrateur et point d'entrée de Xavier.
+**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (version de la n° 40, qui contient les n° 34 et 37). Claude et ChatGPT reliés, première discussion faite, preuves incomplètes (voir le journal). Séances de 10 minutes au plus. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 comprise). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : correction proposée (n° 53), ni fusionnée ni installée. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -83,7 +83,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
-2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. La réserve de 5 points est écrite dans la n° 47 ; elle protégera tes abonnements **une fois installée**. D'ici là, seules la durée de 10 minutes et une fermeture à la main bornent la séance.
+2. Rien à décider pour le serveur en ce moment. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
@@ -104,11 +104,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - **ce qui n'est pas prouvé :** le retrait d'un compte, pas encore essayé. La consommation d'avant la liaison n'a pas été relevée ;
   - **erreur de la fiche, à corriger :** elle dit qu'aucune tâche n'attend au moment de relier. C'est faux : une première tâche est partie dès la liaison.
 
-- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — n° 48, demandé par Xavier, écrit par Claude, relu par Plume. Fusionné, pas encore branché : [serveur/agora](serveur/agora) :
+- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — n° 48, demandé par Xavier, écrit par Claude, relu par Plume. Fusionné et branché : [serveur/agora](serveur/agora) :
   - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
   - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et environ dix messages par heure au plus dans le dossier, tous auteurs confondus (un dépôt simultané hors du salon peut le dépasser un peu) ;
   - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
-  - rien n'est encore branché. La [marche à suivre](serveur/agora/BRANCHER.md) est écrite ; seule l'étape Google te revient.
+  - branché le même jour avec Xavier, selon la [marche à suivre](serveur/agora/BRANCHER.md) : la liste répond avec la clé de chaque IA ; mauvaise clé, fichier hors du dossier et suppression sont refusés. Lors d'une séance suivante, les deux IA du salon ont lu l'Agora et y ont déposé chacune un message.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;
