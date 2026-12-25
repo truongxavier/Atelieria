@@ -1,0 +1,18 @@
+name: exploration-provisoire
+on:
+  pull_request:
+    paths: [".github/workflows/exploration.yml"]
+permissions:
+  contents: read
+jobs:
+  lire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          docker pull -q ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f
+          c=$(docker create ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f); docker cp -q "$c:/app" app; cd app
+          echo "== arbre"; find . -path ./node_modules -prune -o -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' \) -print | grep -v node_modules | grep -iE 'subscri|login|oauth|credential|provider|connect|runner|machine|onboard|welcome' | head -150
+          echo "== docs"; find . -name '*.md' -not -path '*/node_modules/*' | head -40
+          echo "== mots"; grep -rnIiE 'setup-token|auth login|login --device|device-auth|auth\.json|\.credentials\.json|CLAUDE_CODE_OAUTH_TOKEN|CODEX_HOME' --include='*.ts' --include='*.tsx' --include='*.mjs' . --exclude-dir=node_modules | cut -c1-230 | head -100
+          echo "== hors ligne"; grep -rnIiE 'offline for now|hors ligne pour le moment|is offline' . --include='*.ts' --include='*.tsx' --include='*.json' --exclude-dir=node_modules | cut -c1-230 | head -20
