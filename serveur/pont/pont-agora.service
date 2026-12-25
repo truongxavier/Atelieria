@@ -1,0 +1,24 @@
+[Unit]
+Description=Pont entre l'Agora et le salon
+After=docker.service agora-salon.service
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/usr/local/lib/agora/pont.py
+LoadCredential=agora.json:/etc/agora-salon/acces.json
+LoadCredential=pont.json:/etc/agora-salon/pont.json
+StateDirectory=pont-agora
+StateDirectoryMode=0700
+DynamicUser=yes
+Restart=on-failure
+RestartSec=60
+RestartPreventExitStatus=3
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=100M
+TasksMax=10
+[Install]
+WantedBy=multi-user.target
