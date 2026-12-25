@@ -1,7 +1,7 @@
 // Fait entrer les membres OpenRouter dans le salon. Se lance dans le conteneur du salon, la clé locale du relais sur
 // l'entrée, avec trois identifiants : organisation, Xavier, canal ; puis, facultatif, ceux des membres à archiver.
 // Relançable : l'accès des membres déjà là est réutilisé, avec sa clé, et chacun est remis sur le bon modèle.
-// Clé locale changée : ajouter --nouvel-acces. Un accès neuf est créé et tous les membres passent dessus.
+// Clé locale changée : ajouter --nouvel-acces. La clé donnée est enregistrée et tous les membres passent dessus.
 import { and, eq, isNull } from "/app/packages/db/node_modules/drizzle-orm";
 import * as dbm from "/app/packages/db/src/client.ts";
 import * as schema from "/app/packages/db/src/schema/index.ts";
@@ -39,7 +39,7 @@ const acces: string = deja ?? (await createCredential(db, createLocalKeyWrapper(
   endpoint: { style: "openai", baseURL: RELAIS, models },
 }, { net: { allowPrivate: true } })).id;
 await updateEndpointModels(db, actorId, orgId, acces, models as any);
-console.log(deja ? "accès réutilisé, clé inchangée" : "accès créé", acces);
+console.log(deja ? "accès réutilisé, clé inchangée" : "accès enregistré avec la clé donnée", acces);
 
 for (const [name, handle, id, label] of MEMBRES) {
   // La vraie consigne est dans membres.py : le relais remplace celle du salon.

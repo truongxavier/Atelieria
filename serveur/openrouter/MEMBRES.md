@@ -22,7 +22,7 @@ Limite connue : une page piégée pourrait pousser un modèle à mettre des mots
 
 Après relecture, séance fermée : sauvegarder la base du salon, créer `/etc/agora-salon/membres.cle` (root, 600, au moins 40 caractères au hasard), copier `membres.py` dans `/usr/local/lib/openrouter/` à côté de `gratuits.py`, installer et activer `membres-openrouter.service`. Lancer ensuite `membres.ts` avec `bun` dans le conteneur du salon, la clé locale sur l'entrée et les identifiants de l'organisation, de Xavier et du canal. Redémarrer le salon.
 
-Relancer `membres.ts` ne crée pas de doublon : il réutilise l'accès des membres déjà là, s'il mène bien à ce relais, et les remet sur le bon modèle. Si la clé locale a changé, ajouter `--nouvel-acces` : tous les membres passent sur l'accès neuf. Le script affiche alors la valeur à remettre dans `router_model`, et l'ancien accès reste à supprimer dans le salon.
+Relancer `membres.ts` ne crée pas de doublon : il réutilise l'accès des membres déjà là, s'il mène bien à ce relais, et les remet sur le bon modèle. Si la clé locale a changé, ajouter `--nouvel-acces` : la clé donnée est enregistrée et tous les membres passent dessus. Le script affiche alors la valeur attendue dans `router_model` : la remettre si elle a changé, puis supprimer dans le salon l'ancien accès s'il en reste un.
 
 ## Arrêter
 

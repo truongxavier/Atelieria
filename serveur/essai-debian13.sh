@@ -349,8 +349,9 @@ echo "INFO  mémoire utilisée : $(free -m | awk '/Mem/{print $3}') Mo"
 echo "== Membres OpenRouter : script lancé plusieurs fois, vrai salon, clés factices, aucun appel à OpenRouter"
 mkdir -p /root/g/cles /root/g/etat; cp /mnt/g/membres.py /mnt/g/gratuits.py /root/g/
 printf 'cle-openrouter-factice-0123456789' > /root/g/cles/openrouter; printf 'l%.0s' $(seq 43) > /root/g/cles/locale
-CREDENTIALS_DIRECTORY=/root/g/cles STATE_DIRECTORY=/root/g/etat python3 -I /root/g/membres.py > /root/g/relais.log 2>&1 & relais=$!
-sleep 2; docker exec -i agentes-agentes-1 sh -c 'cat > /tmp/membres.ts' < /mnt/g/membres.ts # disque du conteneur en lecture seule, sauf /tmp
+echo "127.0.0.1 openrouter.ai" >> /etc/hosts # le relais ne sort pas d'ici
+relais() { CREDENTIALS_DIRECTORY=/root/g/cles STATE_DIRECTORY=/root/g/etat python3 -I /root/g/membres.py >> /root/g/relais.log 2>&1 & relais=$!; sleep 2; }
+relais; docker exec -i agentes-agentes-1 sh -c 'cat > /tmp/membres.ts' < /mnt/g/membres.ts # disque du conteneur en lecture seule, sauf /tmp
 X=$(api $U/api/auth/get-session | grep -oE '"userId":"[^"]+"' | head -1 | cut -d'"' -f4)
 C=$(sql "select id from channels where name = 'general' limit 1")
 membres() { docker exec -i agentes-agentes-1 bun /tmp/membres.ts "$O" "$X" "$C" "$@" < /root/g/cles/locale > /root/g/membres.log 2>&1; echo $?; sed 's/^/INFO  | /' /root/g/membres.log | tail -12 >&2; }
@@ -361,8 +362,17 @@ verifie "membres : premier lancement" "$(membres) $(compte_membres)" "0 $bon"; u
 verifie "membres : second lancement, même accès" "$(membres) $(compte_membres) $(acces_de)" "0 $bon $un"
 sql "update agents set model = 'custom:' || credential_id || ':modele/ancien' where handle = 'qwen'" >/dev/null
 verifie "membres : ancien modèle remis à jour" "$(membres) $(compte_membres) $(acces_de)" "0 $bon $un"
-verifie "membres : --nouvel-acces les déplace tous" "$(membres --nouvel-acces) $(compte_membres) $([ "$(acces_de)" != "$un" ] && echo neuf)" "0 $bon neuf"
-kill $relais
+# La clé locale change. Un appel de Qwen n'est noté au journal du relais que si sa clé est la bonne.
+Q=$(api -d "{\"agentId\":\"$(sql "select id from agents where handle = 'qwen' and archived_at is null")\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
+qwen_passe() { : > /root/g/relais.log; api -o /dev/null -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$Q/messages"
+  for _ in $(seq 15); do grep -q '^qwen/' /root/g/relais.log && { echo oui; return; }; sleep 2; done; echo non; }
+verifie "membres : Qwen joint le relais" "$(qwen_passe)" oui
+kill $relais; printf 'm%.0s' $(seq 43) > /root/g/cles/locale; relais
+verifie "clé changée : ancienne clé refusée" "$(qwen_passe)" non
+verifie "membres : --nouvel-acces" "$(membres --nouvel-acces) $(compte_membres)" "0 $bon"
+verifie "clé changée : Qwen joint de nouveau le relais" "$(qwen_passe)" oui
+echo "INFO  accès $([ "$(acces_de)" = "$un" ] && echo gardé || echo remplacé) après le changement de clé"
+kill $relais; sed -i '/openrouter.ai$/d' /etc/hosts
 maison armer; maison ouvrir 10; fausse_ia; verifie "séance ouverte avant redémarrage" "$(actif)" active
 printf '[Service]\nType=oneshot\nExecStart=/bin/sh /root/g/apres.sh\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/apres.service
 systemctl enable -q apres.service; systemctl reboot
