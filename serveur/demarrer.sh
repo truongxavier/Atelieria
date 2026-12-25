@@ -32,7 +32,7 @@ cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
 # maison armer | ouvrir [minutes] | fermer | etat | comptes | taches | essai-temoin | preparer-temoin | temoin | connecter | mettre-a-jour | tout-couper
 set -eu
-PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
+PLAFOND=60 # minutes au plus par séance ; 10 si rien n'est précisé
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
 # secondes depuis ce démarrage. Dans /run : un redémarrage l'efface.
 ARMEE=/run/maison-armee
@@ -169,6 +169,11 @@ case "$1" in
       # Une autorisation donnée depuis reste intacte.
       rm -f "$PERMIS"; arrete; note "démarrage non réalisé"
       echo "Séance refusée : une fermeture est passée entre-temps, ou le service n'a pas démarré."; exit 4
+    fi
+    # Pas de séance sans la garde de la consommation.
+    systemctl start maison-garde.service || true
+    if ! systemctl is-active -q maison-garde.service; then
+      arrete; note "garde non démarrée"; echo "Séance refusée : la garde de la consommation n'a pas démarré."; exit 4
     fi
     note "démarrage réalisé"
     echo "Séance ouverte pour $m minutes." ;;
@@ -320,6 +325,77 @@ Description=Durée maximale d'une séance
 [Timer]
 OnActiveSec=10min
 AccuracySec=1s
+U
+# Pendant une séance, relève la consommation des comptes reliés et ferme si elle s'emballe. L'outil ne la met à jour
+# qu'après chaque réponse : c'est un garde-fou contre une boucle, pas un compteur exact. Si cette garde
+# tombe, la séance se ferme aussi (OnFailure).
+cat > /usr/local/sbin/maison-garde <<'P'
+#!/usr/bin/python3 -I
+import json, subprocess, sys, time
+PAS = 20                                     # secondes entre deux relevés
+HAUSSE = {"five_hour": 30, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
+TACHES = 120                                 # réponses au plus par séance
+ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
+SQL = """select json_build_object(
+  'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut})),
+  'comptes', (select coalesce(json_agg(json_build_object('id', id, 'genre', kind, 'payant', credits_on, 'usage', usage)), '[]') from machine_accounts))"""
+
+
+def juge(releve, planchers):
+    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur vue : une remise à zéro ne compte pas."""
+    if releve["taches"] > TACHES:
+        return f"plus de {TACHES} réponses"
+    for c in releve["comptes"]:
+        if c["payant"] is not False:
+            return f"usage payant activé ({c['genre']})"
+        for f in (c["usage"] or {}).get("windows") or []:
+            nom, vu = f["kind"], f["usedPercent"]
+            if isinstance(vu, bool) or not isinstance(vu, (int, float)):
+                raise ValueError("pourcentage illisible")
+            cle = (c["id"], nom)
+            planchers[cle] = min(vu, planchers.get(cle, vu))
+            # Fenêtre inconnue : la limite la plus stricte.
+            if vu - planchers[cle] > HAUSSE.get(nom, min(HAUSSE.values())):
+                return f"consommation trop rapide ({c['genre']}, {nom})"
+    return None
+
+
+def lis(debut):
+    r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc",
+                        SQL.format(debut=int(debut))], capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+    if r.returncode:
+        raise OSError("base illisible")
+    return json.loads(r.stdout)
+
+
+def garde(lis, dors, dis):
+    """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
+    planchers, rates = {}, 0
+    while True:
+        try:
+            raison, rates = juge(lis(), planchers), 0
+        except Exception:
+            rates += 1
+            raison = "consommation illisible" if rates >= ILLISIBLES else None
+        if raison:
+            dis(f"séance fermée par la garde : {raison}")
+            return 1
+        dors(PAS)
+
+
+if __name__ == "__main__":
+    debut = time.time()
+    sys.exit(garde(lambda: lis(debut), time.sleep, lambda t: subprocess.run(["logger", "-t", "maison", t])))
+P
+chmod 755 /usr/local/sbin/maison-garde
+cat > /etc/systemd/system/maison-garde.service <<'U'
+[Unit]
+Description=Ferme la séance si la consommation s'emballe
+BindsTo=agentes-runner.service
+After=agentes-runner.service
+OnFailure=maison-coupure.service
+[Service]
+ExecStart=/usr/local/sbin/maison-garde
 U
 # Le service des IA ne démarre jamais sans sa minuterie et tombe avec elle. S'il s'arrête,
 # quelle qu'en soit la cause, les processus des IA s'arrêtent aussi, et il ne se relance pas :
@@ -532,7 +608,8 @@ install -m 440 "$t/sudo" /etc/sudoers.d/maison
 sudo -u maison sh -c 'umask 022; rm -f /srv/maison/CLAUDE.md; cat > /srv/maison/CLAUDE.md' <<'T'
 # Claude du serveur
 
-Tu es sur le serveur d'essai de Xavier, avec le compte `maison`, qui n'est pas administrateur.
+Si `~/.claude/CLAUDE.md` existe, Xavier y a fixé ton rôle : il l'emporte sur ce fichier, réécrit à chaque mise à jour.
+Sinon, tu es sur le serveur d'essai de Xavier, avec le compte `maison`, qui n'est pas administrateur.
 Tes commandes : `sudo maison etat`, `temoin`, `ouvrir`, `fermer`, `mettre-a-jour`, `tout-couper`.
 
 - « Mets à jour » : lance `sudo maison etat`, `sudo maison mettre-a-jour`, `sudo maison etat`, `sudo maison temoin`,

@@ -55,7 +55,7 @@ verifie "rien d'ouvert hors SSH" "$(ss -Hltn | grep -vE '127\.0\.0\.|\[::1\]|:22
 ss -Hltnp | grep -vE '127\.0\.0\.|\[::1\]|:22 ' || true
 echo "INFO  options du service : $(grep -oE -- ' --[a-z-]+' /etc/systemd/system/agentes-runner.service | tr '\n' ' ')"
 echo "INFO  utilisateur du service : $(systemctl show -p User --value agentes-runner.service)"
-maison ouvrir 11 >/dev/null; verifie "plus de 10 minutes refusées" "$?" 2
+maison ouvrir 61 >/dev/null; verifie "plus de 60 minutes refusées" "$?" 2
 maison temoin >/dev/null; verifie "témoin sans IA : pas un succès" "$?" 3
 for a in ag-aaaaaaaa ag-bbbbbbbb; do useradd -m "$a"; chmod 700 "/home/$a"; done
 maison temoin; verifie "témoin, maisons fermées" "$?" 0
@@ -92,7 +92,7 @@ verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : séance non autorisée refusée" "$?" 4
 sudo -u maison systemctl --no-ask-password start agentes-runner 2>/dev/null; verifie "pilote : service direct refusé" "$(actif)" inactive
 sudo -u maison sh -c ': > /run/maison-armee' 2>/dev/null; verifie "pilote : autorisation infalsifiable" "$([ -e /run/maison-armee ] && echo oui)" ""
-maison armer; maison ouvrir 11 >/dev/null; verifie "durée refusée, autorisation gardée" "$([ -e /run/maison-armee ] && echo oui)" oui
+maison armer; maison ouvrir 61 >/dev/null; verifie "durée refusée, autorisation gardée" "$([ -e /run/maison-armee ] && echo oui)" oui
 maison fermer; maison ouvrir 5 >/dev/null; verifie "fermer retire l'autorisation" "$?" 4
 echo "== Verrou et échéance"
 b=$(cat /proc/sys/kernel/random/boot_id); up() { cut -d. -f1 /proc/uptime; }
@@ -157,6 +157,16 @@ maison armer; maison ouvrir 1; fausse_ia; sleep 70
 verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus restants" "$(ia)" 0
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : pas de réouverture après échéance" "$?" 4
+echo "== Garde de la consommation"
+garde() { systemctl is-active maison-garde.service || true; }
+maison armer; maison ouvrir 60; fausse_ia; sleep 25; verifie "séance de 60 minutes, garde active" "$(actif) $(garde)" "active active"
+verifie "minuterie réglée sur 60 minutes" "$(systemctl show -p TimersMonotonic --value maison-coupure.timer | grep -c 'OnActiveUSec=1h ')" 1
+maison fermer; verifie "fermer arrête aussi la garde, sans échec" "$(garde)" inactive
+maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL maison-garde; sleep 8
+verifie "garde tuée : séance fermée" "$(actif) $(ia)" "inactive 0"
+maison armer; maison ouvrir 5; fausse_ia; docker stop -t 5 agentes-postgres-1 >/dev/null; sleep 75
+verifie "consommation illisible : séance fermée" "$(actif) $(ia)" "inactive 0"
+docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu après la garde" "$(salon)" 200
 echo "== Témoin avec de vraies IA du salon, sans compte"
 M=marqueur-fictif-7f3a
 U=http://localhost:3000
@@ -233,6 +243,14 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sleep 20; maison fermer
   echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
   sql "update agent_runs set status = 'canceled'" >/dev/null
+  # Un compte factice, sans identifiant, dont la consommation monte de 31 points pendant la séance.
+  usage() { sql "update machine_accounts set usage = '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1}]}' where label = 'factice'" >/dev/null; }
+  sql "insert into machine_accounts (id, org_id, machine_id, kind, label) select gen_random_uuid(), org_id, id, 'codex', 'factice' from machines limit 1" >/dev/null
+  verifie "compte factice en place" "$(sql "select count(*) from machine_accounts where label = 'factice'")" 1
+  usage 40; maison armer; maison ouvrir 5; sleep 30; usage 70; sleep 30; verifie "hausse de 30 points : séance gardée" "$(actif)" active
+  usage 71; sleep 35; verifie "hausse de 31 points : séance fermée" "$(actif) $(ia)" "inactive 0"
+  verifie "raison au journal" "$(journalctl -t maison -o cat | grep -c 'garde : consommation trop rapide (codex, five_hour)')" 1
+  sql "delete from machine_accounts where label = 'factice'" >/dev/null
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
 touch /home/maison/.faux; mkdir -p /var/lib/agentes-runner/faux; touch /var/lib/agentes-runner/faux/auth.json; refuse "un identifiant présent : arrêt" "identifiant d'IA"; rm -r /var/lib/agentes-runner/faux
 echo "== Compte fourni par les réglages du service (marqueur fictif)"

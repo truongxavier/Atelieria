@@ -90,6 +90,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
+  - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
+  - elle se ferme avant l'heure si elle consomme trop vite : plus de 30 points de la limite de 5 heures, ou 10 points de la semaine, chez Claude ou ChatGPT. Pareil si l'usage payant est activé dans le salon, après 120 réponses, ou si la consommation devient illisible ;
+  - la limite : l'outil ne met ces chiffres à jour qu'après chaque réponse, et ce que tu consommes ailleurs compte aussi. C'est un garde-fou contre une boucle, pas un compteur exact. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
+  - la consigne réécrite à chaque mise à jour ne contredit plus le rôle d'administrateur donné par Xavier.
+
 - **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;
   - trouvé dans le code de l'outil : délier séance fermée laisse l'identifiant sur le serveur jusqu'à l'ouverture suivante, et, au réglage d'origine, le compte Claude passe par un jeton d'un an que seul Claude peut annuler. Xavier a choisi la connexion ordinaire ; une ouverture à vide, demandée par lui, montre que le serveur l'accepte. Séance refermée, aucune tâche ni message créés, témoin réussi ensuite ;
