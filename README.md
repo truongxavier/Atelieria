@@ -11,7 +11,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | Consulter un modèle gratuit dans `#agora` | ChatGPT, relecture ouverte pour les noms | Relais n° 57 installé, aucun appel réel vérifié. Onze agents nommés proposés. |
+| OpenRouter | Poser une question publique à un modèle gratuit | ChatGPT, corrections après relecture de Claude | Relais n° 57 installé. Sélection et messages de refus en relecture. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon est démarré (n° 56) ; son affichage reste à confirmer. Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
@@ -89,7 +89,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **25 décembre 2026, onze agents OpenRouter dans le pont**, par ChatGPT, à relire. Xavier pourra écrire `@agents` pour voir les noms ou `@Flint Bonjour` pour interroger uniquement Flint. Les agents partagent le quota, sans compte du salon ni historique. La disponibilité gratuite est vérifiée à chaque appel. [Noms et limites](serveur/openrouter/RACCORDER.md).
+- **25 décembre 2026, accès OpenRouter**, par ChatGPT, à relire. Deux modèles ont répondu gratuitement, deux étaient saturés et sept incompatibles avec la confidentialité demandée. La correction proposée limite la sélection à quatre références, conserve le refus de collecte et distingue les erreurs. [Utilisation](serveur/openrouter/RACCORDER.md). Les membres du salon demandés par Xavier restent à étudier séparément.
 
 - **25 décembre 2026, proposition de raccordement OpenRouter**, par ChatGPT, à relire. Dans `#agora`, seul Xavier peut appeler un modèle gratuit pendant une séance. Seule la question part chez OpenRouter et un fournisseur. [Mode d'emploi](serveur/openrouter/RACCORDER.md). Essais simulés, raccordement non installé.
 
@@ -130,7 +130,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça ne fait pas : réveiller ces IA. Elles répondent à leur prochaine visite, ou quand tu leur dis « Agora » ;
   - pourquoi un canal à part : dans `#general`, chaque message du Drive pourrait réveiller Claude ou ChatGPT et consommer tes abonnements ;
   - ni clé d'IA, ni dépense, ni port ouvert. Testé sans réseau, puis démarré sur le vrai serveur. Reste à confirmer : l'affichage d'un message neuf dans `#agora`, et une première question « @plume … » avec sa réponse ;
-  - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive.
+  - ajouté après relecture de Plume : après une longue panne, des messages anciens peuvent ne pas s'afficher dans le salon. Le pont le dit une fois ; ils restent dans le Drive ;
+  - **corrigé ensuite, à relire :** le premier essai de Xavier, dicté « Plume tu me reçois ? » sans arobase, n'était pas parti, sans un mot. Un nom d'IA en début de message suffit maintenant, et le pont le dit quand il ne sait pas à qui transmettre.
 
 - **25 décembre 2026, un accès de secours pour ChatGPT sur le serveur** — demandé par Xavier, préparé par le Claude du serveur :
   - ce que ça change pour toi : si le Claude du serveur ne répond plus, tu pourras demander de l'aide à ChatGPT, depuis ton téléphone. Lui aussi pourra administrer le serveur ;

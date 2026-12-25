@@ -127,6 +127,18 @@ def verifier(modele, canonique, reponse):
     return {"modele": modele, "texte": texte}
 
 
+class Refus(ValueError):
+    """Aucune donnée brute du fournisseur ne sort du client."""
+    def __init__(self, statut, corps=b""):
+        self.statut = statut
+        motif = {401: "Authentification OpenRouter refusée.", 402: "Accès gratuit refusé.",
+                 403: "Accès refusé par le fournisseur.", 404: "Aucun fournisseur compatible.",
+                 429: "Modèle saturé ou limite de requêtes atteinte."}.get(statut, "Erreur du fournisseur.")
+        if statut == 404 and b"data policy" in corps.lower():
+            motif = "Modèle refusé par le réglage de confidentialité."
+        super().__init__(motif)
+
+
 def _envoyer(requete, cle):
     """Appelé uniquement après sélection et réservation par consulter."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{20,256}", cle):
@@ -137,7 +149,7 @@ def _envoyer(requete, cle):
                           {"Content-Type": "application/json", "Authorization": "Bearer " + cle})
         reponse = connexion.getresponse()
         if reponse.status != 200:
-            raise ValueError("OpenRouter indisponible")
+            raise Refus(reponse.status, reponse.read(8192) if reponse.status == 404 else b"")
         brut = reponse.read(262145)
         if len(brut) > 262144:
             raise ValueError("réponse trop longue")

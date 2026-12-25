@@ -134,7 +134,7 @@ class Relais(unittest.TestCase):
         from unittest.mock import patch
         from serveur.openrouter import relais
         demande = dict(date="2026-01-01T00:00:00Z", texte="auto Bonjour")
-        with patch.object(relais, "ouverte", return_value=True), patch.object(relais.gratuits, "catalogue", return_value=[]) as lire, \
+        with patch.object(relais, "MODELES", {"test": "a/b:free"}), patch.object(relais, "ouverte", return_value=True), patch.object(relais.gratuits, "catalogue", return_value=[]) as lire, \
              patch.object(relais.gratuits, "gratuits", return_value=["a/b:free"]), \
              patch.object(relais.gratuits, "demander", return_value={"texte": "ok"}) as appel, \
              patch.object(relais.time, "time", return_value=1767225601):
@@ -195,3 +195,42 @@ print('ok')
                 with self.assertRaises(ProcessLookupError):
                     os.kill(int(pid.read_text()), 0)
                 self.assertEqual(relais.appel(b"vite", 123).strip(), b"ok")
+
+    def test_refus_et_selection(self):
+        from unittest.mock import patch
+        from serveur.openrouter import relais
+        g = relais.gratuits
+        def pose(texte):
+            return relais.traiter(dict(date="2026-01-01T00:00:00Z", texte=texte), 1, None, None)
+        with patch.object(relais, "ouverte", return_value=True), patch.object(g, "catalogue", return_value=[]), \
+                patch.object(g, "gratuits", return_value=list(relais.MODELES.values()) + ["autre/x:free"]), \
+                patch.object(g, "demander") as appel:
+            self.assertNotIn("autre", pose("liste"))
+            self.assertIn("hors sélection", pose("autre/x:free test"))
+            appel.assert_not_called()
+            appel.side_effect = g.Refus(404, b"private data policy abc")
+            self.assertIn("confidentialité", pose("Gemma bonjour"))
+            self.assertEqual(appel.call_count, 1)
+            self.assertEqual(appel.call_args.args[0], relais.MODELES["gemma26"])
+            appel.reset_mock()
+            appel.side_effect = [g.Refus(429), {"texte": "ok"}]
+            self.assertIn("ok", pose("auto bonjour"))
+            a, b = appel.call_args_list
+            self.assertNotEqual(a.args[0], b.args[0])
+            for erreur in (TimeoutError(), ValueError("texte privé"), g.Refus(401)):
+                appel.reset_mock()
+                appel.side_effect = erreur
+                self.assertNotIn("privé", pose("auto bonjour"))
+                self.assertEqual(appel.call_count, 1)
+
+    def test_corps_refus_jamais_recopie(self):
+        from unittest.mock import patch
+        from serveur.openrouter import gratuits as g
+        with patch("http.client.HTTPSConnection") as https:
+            reponse = https.return_value.getresponse.return_value
+            reponse.status = 404
+            reponse.read.return_value = b"No endpoints matching your data policy - prive"
+            with self.assertRaises(g.Refus) as e:
+                g._envoyer({}, "x"*30)
+            self.assertIn("confidentialité", str(e.exception))
+            self.assertNotIn("prive", str(e.exception))

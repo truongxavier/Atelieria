@@ -4,7 +4,7 @@ demande à une IA extérieure (« @plume … »).
 
 Il n'appelle aucun modèle et n'ouvre aucun port. Son canal ne doit contenir aucune IA du salon : un message
 d'application y réveillerait celles qui y sont. Il s'arrête dès que l'une d'elles y parle."""
-import json, os, re, sys, time, types, urllib.error, urllib.parse, urllib.request
+import json, os, re, sys, time, types, unicodedata, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 PAS = 120            # secondes entre deux passages
@@ -16,34 +16,8 @@ SALON = "http://127.0.0.1:3000/api/v1"
 IAS = {"plume": "Plume", "muse": "Plume", "grok": "Grok", "gemini": "Gemini", "vibe": "Vibe", "perplexity": "Perplexity",
        "claude": "Claude", "chatgpt": "ChatGPT"}
 APPELS = set(IAS) - {"claude", "chatgpt"}    # celles qu'on appelle par le pont ; les deux autres sont déjà dans le salon
+ENTENDUS = {"perplexite": "perplexity", "groc": "grok", "groq": "grok"}    # ce que la dictée peut écrire
 SECRET = re.compile(r"agi_|sk-[\w-]{16}|gh[pousr]_\w{16}|github_pat_|AIza[\w-]{20}|xox[a-z]-|PRIVATE KEY|tskey-|eyJ[\w-]{20}")
-
-
-# Seul le relais vérifie la disponibilité et les tarifs au moment de l'appel.
-AGENTS = {
-    "Gemma26": "google/gemma-4-26b-a4b-it:free",
-    "Gemma31": "google/gemma-4-31b-it:free",
-    "Liquid": "liquid/lfm-3-1.7b:free",
-    "Nano": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-    "Ultra": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "Lightning": "nvidia/nemotron-3.5-lightning:free",
-    "Vision": "nvidia/nemotron-3.5-super-vl:free",
-    "Particle": "particle-ai/particle-1:free",
-    "Intellect": "prime-intellect/intellect-4:free",
-    "Flint": "recursive/flint-v1.1:free",
-    "GLM": "z-ai/glm-5.3:free"
-}
-PAR_NOM = {nom.casefold(): nom for nom in AGENTS}
-PAR_MODELE = {modele: nom for nom, modele in AGENTS.items()}
-
-
-def agent(texte):
-    """Une adresse explicite au début, même si le téléphone ajoute une virgule."""
-    m = re.fullmatch(r"@([a-zA-Z0-9]+)(?:[:,]|\s|$)(.*)", texte.strip(), re.S)
-    if not m:
-        return None, ""
-    nom = PAR_NOM.get(m[1].casefold())
-    return nom, m[2].strip()
 
 
 class Panne(Exception):
@@ -67,6 +41,16 @@ def auteur(nom):
     if nom.endswith("-salon.md"):
         return None
     return IAS.get(nom.removesuffix(".md").rsplit("-", 1)[-1].lower(), "auteur non indiqué")
+
+
+def adresse(texte):
+    """Xavier dicte, sans arobase : un nom d'IA en premier mot vaut un appel."""
+    m = re.match(r"\s*(open router|\w+)\b[\s,.:;!?]*", texte, re.I)
+    if not m:
+        return texte
+    nom = unicodedata.normalize("NFD", m[1].lower().replace(" ", "")).encode("ascii", "ignore").decode()
+    nom = ENTENDUS.get(nom, nom)
+    return f"@{nom} {texte[m.end():]}" if nom in APPELS | {"openrouter"} else texte
 
 
 def appelees(texte):
@@ -139,12 +123,21 @@ class Pont:
         apres = self.etat.get("curseur")
         if apres is None:              # premier démarrage : rien de ce qui a été dit avant ne part
             r = self.dit("Le pont avec l'Agora est en marche. Les messages neufs du Drive s'affichent ici. Pour poser une "
-                         "question à une IA, écris son nom avec un arobase : plume, grok, gemini, vibe ou perplexity.", "bienvenue")
+                         "question à une IA, commence ton message par son nom : plume, grok, gemini, vibe ou perplexity.", "bienvenue")
             self.etat["curseur"] = r["message"]["id"]
             return self.garde(self.etat)
+        budget = 2
         for m in self.salon("GET", f"/messages?channel_id={self.canal}&after={apres}&limit=100", None)["messages"]:
             if m["author"]["type"] == "person" and m["author"]["id"] == self.xavier:
-                self.transmet(m)
+                texte = adresse(m["text"])
+                # Un auto explicite peut faire deux essais. Laisser la question
+                # suivante derrière le curseur pour montrer le Drive entre les lots.
+                if re.match(r"^\s*@openrouter(?:\s|$)", texte, re.I):
+                    cout = 2 if re.match(r"^\s*@openrouter\s+auto(?:\s|$)", texte, re.I) else 1
+                    if budget < cout:
+                        break
+                    budget -= cout
+                self.transmet({**m, "text": texte})
             self.etat["curseur"] = m["id"]
             self.garde(self.etat)
             if m["author"]["type"] == "agent":
@@ -153,35 +146,20 @@ class Pont:
 
     def transmet(self, m):
         commande = m["text"].strip().split(maxsplit=1)
-        if m["text"].strip().casefold() == "@agents":
-            annuaire = "\n".join(f"{nom} — {modele}" for nom, modele in AGENTS.items())
-            return self.dit("Exemple : arobase puis Flint et ta question. Modèles configurés :\n" + annuaire,
-                            m["id"], "OpenRouter")
-        nom, question = agent(m["text"])
-        if nom or (commande and commande[0].lower() == "@openrouter"):
+        if commande and commande[0].lower() == "@openrouter":
             # Avancer avant l'appel pour éviter une seconde consommation après un redémarrage.
             self.etat["curseur"] = m["id"]
             self.garde(self.etat)
-            if not nom:
-                question = commande[1] if len(commande) == 2 else ""
-            if not question or len(question) > 4000 or SECRET.search(m["text"]):
+            if len(commande) != 2 or len(commande[1]) > 4000 or SECRET.search(m["text"]):
                 return self.dit("Question absente, trop longue ou sensible. Envoi refusé.", m["id"])
-            demande = f"{AGENTS[nom]} {question}" if nom else question
-            retour = gratuit(demande, m["created_at"])
+            retour = gratuit(commande[1], m["created_at"])
             if SECRET.search(retour):
-                return self.dit("Réponse masquée par précaution.", m["id"], "OpenRouter")
-            modele, separation, contenu = retour.partition("\n\n")
-            if nom and (modele != AGENTS[nom] or not separation or not contenu.strip()):
-                erreur = "Réponse inattendue." if separation else retour
-                return self.dit(f"{nom} — {erreur}", m["id"], "OpenRouter")
-            auteur = PAR_MODELE.get(modele) if separation else None
-            if not nom and question.casefold() == "liste":
-                retour = "\n".join(f"{PAR_MODELE[ref]} — {ref}" if ref in PAR_MODELE else ref
-                                   for ref in retour.splitlines())
-            return self.dit(retour, m["id"], auteur or "OpenRouter")
+                retour = "Réponse masquée par précaution."
+            return self.dit(retour, m["id"], "OpenRouter")
         ias = appelees(m["text"])
         if not ias:
-            return
+            return self.dit("Pas transmis : je ne sais pas à qui. Commence ton message par le nom de l'IA : plume, grok, gemini, "
+                            "vibe ou perplexity.", m["id"])
         qui = " et ".join(IAS[i] for i in ias)
         if SECRET.search(m["text"]):
             return self.dit("Pas déposé : ton message semble contenir une clé.", m["id"])

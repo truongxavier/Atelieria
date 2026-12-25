@@ -87,6 +87,15 @@ class Pont(unittest.TestCase):
         self.assertIn("demande-plume-grok", nom); self.assertIn("que pensez-vous du plan", texte); self.assertIn("pas Claude", texte)
         self.assertIsNone(P.auteur(nom))            # la demande ne revient pas dans le salon
 
+    def test_dictee(self):
+        for dit, compris in (("Plume tu me reçois ?", "@plume tu me reçois ?"), ("Grok, ton avis", "@grok ton avis"),
+                             ("Perplexité : cherche", "@perplexity cherche"), ("Open Router bonjour", "@openrouter bonjour"),
+                             ("@plume bonjour", "@plume bonjour"), ("Plumes et encre", "Plumes et encre"), ("", "")):
+            self.assertEqual(P.adresse(dit), compris)
+        self.passe(); self.parle("Plume tu me reçois ?"); self.parle("Bonjour à tous"); self.passe(); self.passe()
+        self.assertEqual(len(self.deposes), 1); self.assertIn("tu me reçois ?", self.deposes[0][1])
+        self.assertEqual(sum("je ne sais pas à qui" in m["text"] for m in self.fil), 1)
+
     def test_seul_xavier_depose(self):
         self.passe(); self.parle("@plume bonjour", "person", "inconnu"); self.passe()
         self.assertEqual(self.deposes, [])
@@ -125,49 +134,30 @@ class Pont(unittest.TestCase):
         with self.assertRaises(SystemExit) as e: self.passe()
         self.assertEqual(e.exception.code, 3)
 
-    def test_un_agent_par_modele(self):
+    def test_dix_demandes_lentes(self):
         from unittest.mock import patch
         self.passe()
-        self.assertEqual(len(P.AGENTS), 11)
-        self.assertEqual(len(P.PAR_MODELE), len(P.AGENTS))
-        self.assertFalse(set(P.PAR_NOM) & (set(P.IAS) | {"openrouter", "agents"}))
-        for nom, modele in P.AGENTS.items():
-            with self.subTest(nom=nom), patch.object(P, "gratuit", return_value=modele + "\n\nBonjour") as appel:
-                self.assertTrue(modele.endswith(":free"))
-                self.parle(f"@{nom.lower()}, Bonjour @plume")
+        for i in range(10):
+            self.parle(f"@openrouter question {i}")
+        self.fichier("temoin-plume")
+        with patch.object(P, "gratuit", return_value="Délai dépassé.") as appel:
+            for i in range(5):
                 self.assertEqual(self.passe(), [])
-                appel.assert_called_once_with(modele + " Bonjour @plume", "2026-12-25T15:00:00.000Z")
-                self.assertEqual(self.vus()[-1], (nom, modele + "\n\nBonjour"))
+                self.assertEqual(appel.call_count, 2 * (i+1))
+                self.assertIn("Plume", [nom for nom, _ in self.vus()])
                 self.pont = self.neuf()
-                self.passe()
-                self.assertEqual(appel.call_count, 1)
-        self.assertFalse(self.deposes)
+            self.assertEqual([a.args[0] for a in appel.call_args_list], [f"question {i}" for i in range(10)])
 
-    def test_agent_indisponible_ou_inattendu(self):
+    def test_budget_auto(self):
         from unittest.mock import patch
         self.passe()
-        with patch.object(P, "gratuit", side_effect=["Modèle indisponible.", P.AGENTS["Nano"] + "\n\nAutre"]) as appel:
-            self.parle("@Flint Question")
-            self.parle("@FLINT: Question")
+        self.parle("Open Router Auto bonjour")
+        self.parle("@openrouter suite")
+        with patch.object(P, "gratuit", return_value="ok") as appel:
+            self.passe()
+            self.assertEqual(appel.call_count, 1)
             self.passe()
             self.assertEqual(appel.call_count, 2)
-            self.assertEqual(self.vus(), [("OpenRouter", "Flint — Modèle indisponible."),
-                                         ("OpenRouter", "Flint — Réponse inattendue.")])
-
-    def test_annuaire_et_protections(self):
-        from unittest.mock import patch
-        self.passe()
-        with patch.object(P, "gratuit") as appel:
-            self.parle("@agents")
-            self.parle("@Flint Bonjour", qui="autre")
-            self.parle("@Flint Bonjour", genre="app")
-            for texte in ("@Flint", "@Flint sk-" + "a"*30, "@Flint " + "x"*4001,
-                          "Voici @Flint", "@Flint-extra Salut"):
-                self.parle(texte)
-            self.passe()
-            appel.assert_not_called()
-            for nom in P.AGENTS:
-                self.assertIn(nom, self.vus()[0][1])
 
     def test_commande(self):
         from unittest.mock import patch
