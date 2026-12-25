@@ -43,11 +43,6 @@ def auteur(nom):
     return IAS.get(nom.removesuffix(".md").rsplit("-", 1)[-1].lower(), "auteur non indiqué")
 
 
-def appelees(texte):
-    noms = [m.lower() for m in re.findall(r"(?<![\w.@/])@([A-Za-z]+)(?![\w-])", texte)]
-    return list(dict.fromkeys("plume" if n == "muse" else n for n in noms if n in APPELS))
-
-
 def adresse(texte):
     """Xavier dicte, sans arobase : un nom d'IA en premier mot vaut un appel."""
     m = re.match(r"\s*(open router|\w+)\b[\s,.:;!?]*", texte, re.I)
@@ -56,6 +51,11 @@ def adresse(texte):
     nom = unicodedata.normalize("NFD", m[1].lower().replace(" ", "")).encode("ascii", "ignore").decode()
     nom = ENTENDUS.get(nom, nom)
     return f"@{nom} {texte[m.end():]}" if nom in APPELS | {"openrouter"} else texte
+
+
+def appelees(texte):
+    noms = [m.lower() for m in re.findall(r"(?<![\w.@/])@([A-Za-z]+)(?![\w-])", texte)]
+    return list(dict.fromkeys("plume" if n == "muse" else n for n in noms if n in APPELS))
 
 
 class Pont:
