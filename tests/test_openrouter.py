@@ -33,7 +33,7 @@ class Catalogue(unittest.TestCase):
         r = preparer(self.nom, "Bonjour", [self.modele])
         self.assertEqual(r["messages"], [{"role": "user", "content": "Bonjour"}])
         self.assertFalse(r["provider"]["allow_fallbacks"])
-        self.assertEqual(r["provider"]["max_price"], dict(prompt=0, completion=0, request=0))
+        self.assertEqual(r["provider"]["max_price"], dict(prompt=0, completion=0, request=0, image=0))
         self.assertNotIn("tools", r)
         self.assertEqual(r["max_tokens"], 4096)
 
@@ -127,3 +127,71 @@ class Catalogue(unittest.TestCase):
         choix = {"finish_reason": "stop", "message": {"content": "a"*8001}}
         with self.assertRaisesRegex(ValueError, "trop longue"):
             verifier(self.nom, None, {"model": self.nom, "choices": [choix]})
+
+
+class Relais(unittest.TestCase):
+    def test_seance(self):
+        from unittest.mock import patch
+        from serveur.openrouter import relais
+        demande = dict(date="2026-01-01T00:00:00Z", texte="auto Bonjour")
+        with patch.object(relais, "ouverte", return_value=True), patch.object(relais.gratuits, "catalogue", return_value=[]) as lire, \
+             patch.object(relais.gratuits, "gratuits", return_value=["a/b:free"]), \
+             patch.object(relais.gratuits, "demander", return_value={"texte": "ok"}) as appel, \
+             patch.object(relais.time, "time", return_value=1767225601):
+            self.assertIn("hors séance", relais.traiter(demande, 1767225601, None, None))
+            lire.assert_not_called()
+            self.assertEqual(relais.traiter(dict(demande, texte="liste"), 1767225600, None, None), "a/b:free")
+            appel.assert_not_called()
+            self.assertIn("ok", relais.traiter(demande, 1767225600, None, None))
+            self.assertEqual(appel.call_args.args[:2], ("a/b:free", "Bonjour"))
+            for texte in ("Bonjour", "bonjour, ça va ?", "Auto Salut", "a/b:free Salut"):
+                relais.traiter(dict(demande, texte=texte), 1767225600, None, None)
+                attendu = "Salut" if texte.endswith("Salut") else texte
+                self.assertEqual(appel.call_args.args[:2], ("a/b:free", attendu))
+            appel.reset_mock()
+            for texte in ("auto", "a/b:free", "  "):
+                self.assertEqual(relais.traiter(dict(demande, texte=texte), 1767225600, None, None),
+                                 "Question absente.")
+            self.assertEqual(relais.traiter(dict(demande, texte="Liste"), 1767225600, None, None), "a/b:free")
+            appel.assert_not_called()
+
+    def test_groupes_de_seance(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from serveur.openrouter import relais
+        with TemporaryDirectory() as dossier, patch.object(relais, "GROUPES", Path(dossier)), \
+                patch.object(relais, "DEBUT", Path(dossier) / "debut"):
+            relais.DEBUT.write_text("123\n")
+            for unite in ("agentes-runner.service", "maison-garde.service"):
+                self.assertFalse(relais.ouverte(123))
+                fichier = relais.GROUPES / unite / "cgroup.events"
+                fichier.parent.mkdir()
+                fichier.write_text("populated 1\nfrozen 0\n")
+            self.assertTrue(relais.ouverte(123))
+            self.assertFalse(relais.ouverte(124))
+            fichier.write_text("populated 0\nfrozen 0\n")
+            self.assertFalse(relais.ouverte(123))
+
+    def test_delai_et_reprise(self):
+        import os
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from serveur.openrouter import relais
+        with TemporaryDirectory() as dossier, patch.object(relais, "ouverte", return_value=True), \
+                patch.object(relais, "DELAI", 1.5):
+            faux = Path(dossier) / "faux.py"
+            pid = Path(dossier) / "pid"
+            faux.write_text("""import sys, os, time
+from pathlib import Path
+if sys.stdin.read() == 'lent':
+    Path(__file__).with_name('pid').write_text(str(os.getpid()))
+    time.sleep(30)
+print('ok')
+""")
+            with patch.object(relais, "__file__", str(faux)):
+                self.assertIn("Délai", relais.appel(b"lent", 123).decode())
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(int(pid.read_text()), 0)
+                self.assertEqual(relais.appel(b"vite", 123).strip(), b"ok")

@@ -1,0 +1,29 @@
+[Unit]
+Description=Questions gratuites de Xavier pendant la séance
+Requisite=maison-garde.service agentes-runner.service
+After=maison-garde.service agentes-runner.service
+PartOf=maison-garde.service agentes-runner.service
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/openrouter/relais.py
+DynamicUser=yes
+Group=questions-agora
+RuntimeDirectory=relais-gratuit
+RuntimeDirectoryMode=0750
+StateDirectory=relais-gratuit
+StateDirectoryMode=0700
+LoadCredentialEncrypted=openrouter:/etc/credstore.encrypted/openrouter
+UMask=0077
+KillMode=control-group
+TimeoutStopSec=2
+LimitCORE=0
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=120M
+TasksMax=6
+[Install]
+WantedBy=maison-garde.service

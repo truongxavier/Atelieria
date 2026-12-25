@@ -59,7 +59,7 @@ def preparer(modele, question, modeles):
     return {"model": modele, "messages": [{"role": "user", "content": question}],
             "max_tokens": 4096, "stream": False,
             "provider": {"allow_fallbacks": False, "data_collection": "deny",
-                         "max_price": {"prompt": 0, "completion": 0, "request": 0}}}
+                         "max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0}}}
 
 
 def reserver(base, maintenant):
@@ -131,7 +131,7 @@ def _envoyer(requete, cle):
     """Appelé uniquement après sélection et réservation par consulter."""
     if not re.fullmatch(r"[A-Za-z0-9._-]{20,256}", cle):
         raise ValueError("identifiant invalide")
-    connexion = http.client.HTTPSConnection(HOTE, timeout=25)
+    connexion = http.client.HTTPSConnection(HOTE, timeout=100)
     try:
         connexion.request("POST", "/api/v1/chat/completions", json.dumps(requete),
                           {"Content-Type": "application/json", "Authorization": "Bearer " + cle})

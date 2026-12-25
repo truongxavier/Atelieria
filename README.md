@@ -89,6 +89,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, proposition de raccordement OpenRouter**, par ChatGPT, à relire. Dans `#agora`, seul Xavier peut appeler un modèle gratuit pendant une séance. Seule la question part chez OpenRouter et un fournisseur. [Mode d'emploi](serveur/openrouter/RACCORDER.md). Essais simulés, raccordement non installé.
+
 - **25 décembre 2026, une fausse alerte de la garde** — n° 53, écrit par Claude après la première séance longue, relu par Plume. Fusionné et installé, témoin réussi :
   - ce qui s'est passé : ouverte pour 30 minutes, la séance s'est fermée au bout d'une demi-minute. La garde comparait à un chiffre de ChatGPT relevé trois heures plus tôt (15 %) ; le premier chiffre neuf disait 58 %. Le compte avait sans doute servi ailleurs entre-temps. Les deux réponses en cours ont été annulées ;
   - corrigé : un chiffre relevé plus de dix minutes avant la séance compte toujours pour la limite de 95 %, mais plus comme point de départ de la hausse. Un chiffre plus récent reste le point de départ, première tâche comprise (remarque de Plume) ;
