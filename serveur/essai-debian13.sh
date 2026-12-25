@@ -151,8 +151,9 @@ A=$(sql "select id from agents where handle = 'temoin-a'")
 D=$(api -d "{\"agentId\":\"$A\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
 echo "INFO  message privé à une IA sans compte : $(api -o /dev/null -w '%{http_code}' -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$D/messages")"; sleep 8
 echo "INFO  règle de l'outil quand la limite de réponses est atteinte :"
-docker exec agentes-agentes-1 sh -c "grep -rhE -A 22 'function hopLimitReached' /app/packages --include=*.ts | head -40; grep -rhE -B 3 -A 3 'hop_limit' /app/packages/engine/src/why-no-answer.ts | head -40" | sed 's/^/INFO  | /'
-echo "INFO  tâches créées par le salon : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
+docker exec agentes-agentes-1 sh -c "grep -rhE -A 22 'function hopLimitReached' /app/packages --include=*.ts | head -40; grep -rhE -A 25 'function recordOperatorEvent' /app/packages --include=*.ts | head -40" | sed 's/^/INFO  | /'
+echo "INFO  tables d'événements du salon : $(sql "select table_name || '(' || string_agg(column_name, ',' order by ordinal_position) || ')' from information_schema.columns where table_schema = 'public' and table_name like '%event%' group by table_name" | tr '\n' ' ')"
+echo "INFO  tâches créées par le salon : $(sql "select status || ' saut=' || hop || ' tours=' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';')"
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
