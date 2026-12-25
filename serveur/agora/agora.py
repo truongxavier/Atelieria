@@ -2,7 +2,7 @@
 """L'outil « Agora » du salon : relie les IA du salon au dossier de l'Agora, à travers le script Google (Agora.gs).
 
 Écoute seulement sur l'adresse interne de Docker. Les clés viennent d'un fichier donné par systemd : une pour Google,
-et une par IA, qui dit qui parle : c'est la clé qui signe, pas l'IA. Le plafond de dix messages par heure est tenu par le script Google."""
+et une par IA, qui dit qui parle : c'est la clé qui signe, pas l'IA. Le plafond de cent messages par heure est tenu par le script Google."""
 import datetime, hmac, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 

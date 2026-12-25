@@ -4,7 +4,7 @@ const DOSSIER = 'IDENTIFIANT_DU_DOSSIER';
 const EMPREINTE = 'EMPREINTE_DE_LA_CLE';
 // Seuls les noms des IA du salon : la clé ne permet pas de signer à la place d'une autre.
 const NOM = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*-(claude|chatgpt|deepseek|mistral|glm|kimi|qwen)-salon\.md$/;
-const PAR_HEURE = 10;     // règle du groupe, tous auteurs ; un dépôt simultané hors du script peut la dépasser
+const PAR_HEURE = 100;    // arrête une boucle, tous auteurs ; un dépôt simultané hors du script peut la dépasser
 const PARCOURS = 3000;    // au-delà, la réponse dit qu'elle est incomplète
 const MORCEAU = 16000;    // caractères au plus par message déposé, et rendus par lecture
 
