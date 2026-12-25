@@ -34,9 +34,18 @@ class Outil(unittest.TestCase):
 
     def test_long_message_accepte_partout(self):
         self.assertFalse(self.appel("agora_ajouter", sujet="page", texte="mot " * 2000)[0])
-        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte="x" * A.SIGNES)[0])
+        pied = "\n\n_Déposé depuis le salon par l'outil Agora._\n"
+        limite = A.SIGNES - len(pied)
+        texte = "😀" * (limite // 2) + "x" * (limite % 2)
+        self.assertFalse(self.appel("agora_ajouter", sujet="page", texte=texte + "  ")[0])
+        depot = self.appels[-1][1]["texte"]
+        self.assertEqual(depot, texte + pied)
+        self.assertEqual(len(depot.encode("utf-16-le")) // 2, A.SIGNES)
+        nombre_appels = len(self.appels)
+        self.assertTrue(self.appel("agora_ajouter", sujet="page", texte=texte + "x")[0])
+        self.assertEqual(len(self.appels), nombre_appels)
         g = (DOSSIER / "Agora.gs").read_text(encoding="utf-8")
-        self.assertGreaterEqual(int(re.search(r"MORCEAU = (\d+)", g)[1]), len(self.appels[-1][1]["texte"]))
+        self.assertGreaterEqual(int(re.search(r"MORCEAU = (\d+)", g)[1]), A.SIGNES)
 
     def test_chaque_cle_signe_pour_une_seule_ia(self):
         cles = {a: a[0] * 42 + str(i) for i, a in enumerate(A.AUTEURS)}
