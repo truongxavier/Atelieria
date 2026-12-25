@@ -80,6 +80,15 @@ class Garde(unittest.TestCase):
         self.assertEqual(self.joue(*suite(5, 11))[1], 3)
         self.assertIsNone(self.joue(*suite(5, 10)))
 
+    def test_chiffre_d_avant_la_seance(self):
+        """Constaté le 25 décembre : 15 % relevés trois heures avant, 58 % au premier chiffre de la séance."""
+        def pris(quand, **k):
+            r = releve(**k); r["comptes"][0]["usage"]["at"] = date(quand); return r
+        avant, neuf = pris(T - 10800, cinq=15), pris(T - 5, cinq=58)
+        self.assertIsNone(self.joue(avant, neuf, pris(T, cinq=88)))
+        self.assertEqual(self.joue(avant, neuf, pris(T, cinq=89))[1], 3)
+        self.assertIn("95 %", self.joue(pris(T - 10800, cinq=95))[0])
+
     def test_usage_payant_et_boucle(self):
         self.assertIn("payant", self.joue(releve(payant=True))[0])
         self.assertIsNone(self.joue(releve(taches=120)))

@@ -359,6 +359,10 @@ def juge(releve, planchers):
         fenetres = (c["usage"] or {}).get("windows") or []
         if not fenetres and c["faite"] is not None:
             raise ValueError("une tâche a tourné, aucune consommation")
+        # Un chiffre relevé avant la séance peut dater : le compte a pu servir ailleurs depuis. Il vaut pour le plafond,
+        # pas comme point de départ de la hausse. Le premier chiffre de la séance en sert, première tâche comprise.
+        pris = (c["usage"] or {}).get("at")
+        ancien = pris is not None and datetime.datetime.fromisoformat(pris).timestamp() < releve["debut"]
         for f in fenetres:
             nom, vu, cle = f["kind"], f["usedPercent"], (c["id"], f["kind"])
             if isinstance(vu, bool) or not isinstance(vu, (int, float)):
@@ -377,6 +381,7 @@ def juge(releve, planchers):
                 continue
             if vu >= PLAFOND:
                 return f"{PLAFOND} % atteints ({c['genre']}, {nom})"
+            if ancien: continue
             planchers[cle] = min(vu, planchers.get(cle, vu))
             # Fenêtre inconnue : la limite la plus stricte.
             if vu - planchers[cle] > HAUSSE.get(nom, min(HAUSSE.values())):
