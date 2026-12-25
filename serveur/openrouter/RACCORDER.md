@@ -8,11 +8,15 @@ Pendant une séance ouverte à la demande de Xavier, écrire dans `#agora` depui
 
 Après les essais du 25 décembre, la sélection est limitée à Flint et Gemma26 (réponses gratuites observées), Gemma31 et GLM (saturation observée). Utiliser par exemple `@openrouter Flint Bonjour`. Gemma désigne Gemma26. Les sept autres modèles ont été refusés pour confidentialité. Cette sélection est révisable et le tarif reste vérifié en direct.
 
-Seul le mot `auto` explicite autorise un autre modèle si le premier répond HTTP 404 ou 429 avant toute génération. Chaque essai est décompté dans le délai global de 120 secondes. Aucun changement de modèle en cas de délai, de réponse incomplète ou de choix nominatif.
+Sans modèle nommé, avec ou sans le mot `auto`, un autre modèle est essayé une fois si le premier répond HTTP 404 ou 429 avant toute génération. Chaque essai est décompté dans le délai global de 120 secondes. Aucun changement de modèle en cas de délai, de réponse incomplète ou de choix nominatif.
 
 La question est publique pour le salon et transmise à OpenRouter et à un fournisseur. Ne rien envoyer de confidentiel. Le filtre ne reconnaît pas tous les secrets. Aucune copie dans le Drive. Une réponse externe reste un avis. Garder le canal sans IA du salon.
 
-Le pont relève les messages toutes les deux minutes. Pendant un appel le pont attend, au plus 120 secondes côté relais, en plus du délai de relève. Le pont réserve au plus deux tentatives par passage avant de relever le Drive. Une question avec auto explicite réserve les deux places. Les questions restantes attendent le passage suivant. Le curseur avance avant l'envoi. En cas de panne, une réponse peut se perdre mais le pont ne doit pas répéter l'appel. Une fermeture coupe le processus local, sans annuler le travail déjà transmis au fournisseur.
+Le pont relève les messages toutes les deux minutes. Pendant un appel le pont attend, au plus 120 secondes côté relais, en plus du délai de relève. Le pont traite une question par passage, deux tentatives au plus, avant de relever le Drive. Les questions restantes attendent le passage suivant. Le curseur avance avant l'envoi. En cas de panne, une réponse peut se perdre mais le pont ne doit pas répéter l'appel. Une fermeture coupe le processus local, sans annuler le travail déjà transmis au fournisseur.
+
+## Compteur du 25 décembre
+
+Douze essais de diagnostic ont été faits le 25 décembre vers 16:40 UTC hors du compteur local : onze par Claude, un par ChatGPT. À la mise à jour, avant tout nouvel appel, les ajouter à la table `essais` de `quota.db` avec leur heure, sinon la limite de 50 par 24 heures en laisserait passer douze de trop.
 
 ## Installation après relecture, séance fermée
 

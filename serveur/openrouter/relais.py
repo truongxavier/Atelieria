@@ -51,11 +51,11 @@ def traiter(demande, debut, base, cle):
     mots = texte.split(maxsplit=1)
     premier = mots[0] if mots else ""
     catalogue_seul = texte.casefold() == "liste"
-    nom = premier.casefold()
+    nom = premier.casefold().rstrip(",.:;!?")    # la dictée met une virgule après le nom
     if nom == "gemma":
         nom = "gemma26"
     explicite = "/" in premier or nom in MODELES
-    if explicite or premier.casefold() == "auto":
+    if explicite or nom == "auto":
         if len(mots) < 2:
             return "Question absente."
         question = mots[1]
@@ -72,14 +72,14 @@ def traiter(demande, debut, base, cle):
     modele = MODELES.get(nom, premier) if explicite else secrets.choice(liste)
     if modele not in liste:
         return "Modèle hors sélection gratuite et confidentielle. Écris @openrouter liste."
-    # Une deuxième tentative uniquement sur demande auto explicite et refus HTTP.
+    # Sans modèle nommé, un second essai après un refus HTTP reçu avant toute génération.
     for essai in range(2):
         try:
             r = gratuits.demander(modele, question, base, seance_ouverte=lambda: ouverte(debut),
                                   lire_cle=lambda: cle.read_text().strip())
             break
         except gratuits.Refus as erreur:
-            if essai or nom != "auto" or erreur.statut not in (404, 429) or len(liste) < 2:
+            if essai or explicite or erreur.statut not in (404, 429) or len(liste) < 2:
                 return str(erreur)
             liste.remove(modele)
             modele = secrets.choice(liste)

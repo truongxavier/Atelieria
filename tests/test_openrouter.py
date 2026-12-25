@@ -212,11 +212,20 @@ print('ok')
             self.assertIn("confidentialité", pose("Gemma bonjour"))
             self.assertEqual(appel.call_count, 1)
             self.assertEqual(appel.call_args.args[0], relais.MODELES["gemma26"])
+            for texte in ("auto bonjour", "Auto, bonjour", "bonjour"):
+                appel.reset_mock()
+                appel.side_effect = [g.Refus(429), {"texte": "ok"}]
+                self.assertIn("ok", pose(texte))
+                a, b = appel.call_args_list
+                self.assertNotEqual(a.args[0], b.args[0])
+                self.assertEqual((a.args[1], b.args[1]), ("bonjour", "bonjour"))
             appel.reset_mock()
-            appel.side_effect = [g.Refus(429), {"texte": "ok"}]
-            self.assertIn("ok", pose("auto bonjour"))
-            a, b = appel.call_args_list
-            self.assertNotEqual(a.args[0], b.args[0])
+            appel.side_effect = g.Refus(429)
+            self.assertIn("saturé", pose("bonjour"))
+            self.assertEqual(appel.call_count, 2)
+            appel.reset_mock()
+            self.assertIn("saturé", pose("Flint, bonjour"))
+            self.assertEqual([a.args[:2] for a in appel.call_args_list], [(relais.MODELES["flint"], "bonjour")])
             for erreur in (TimeoutError(), ValueError("texte privé"), g.Refus(401)):
                 appel.reset_mock()
                 appel.side_effect = erreur
