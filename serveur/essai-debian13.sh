@@ -190,6 +190,18 @@ verifie "fichier illisible : non vérifié, arrêt" "$r $(grep -c '^non vérifi�
 pose '[Service]\nEnvironmentFile=/root/g/absent\n'; verifie "fichier obligatoire absent : arrêt" "$r" 1
 pose '[Service]\nEnvironmentFile=-/root/g/absent\n'; verifie "fichier facultatif absent : accepté" "$r" 0
 rm -f "$d" /root/g/f1 /root/g/f2; systemctl daemon-reload
+echo "== Secrets internes de l'outil : dans le fichier du salon seulement"
+verifie "présents dans le fichier du salon" "$(grep -cE '^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)=.' /opt/agentes/.env)" 2
+maison comptes > /root/g/refus.log 2>&1; verifie "à leur place : acceptés" "$?" 0
+for n in AGENTES_SECRET HOST_COMPUTER_TOKEN; do
+  pose "[Service]\nEnvironment=$n=$M\n"; verifie "$n dans les réglages du service : arrêt" "$r $(grep -c "^$n " /root/g/refus.log)" "1 1"; muet
+  echo "$n=$M" > /root/g/f1; pose '[Service]\nEnvironmentFile=/root/g/f1\n'; verifie "$n dans un autre fichier : arrêt" "$r $(grep -c "^$n " /root/g/refus.log)" "1 1"; muet
+done
+pose '[Service]\nEnvironmentFile=/opt/agentes/.env\n'
+verifie "fichier du salon chargé par le service : arrêt, deux noms" "$r $(grep -cE '^(AGENTES_SECRET|HOST_COMPUTER_TOKEN) \(/opt/agentes/.env\)$' /root/g/refus.log)" "1 2"
+grep -E '^(AGENTES_SECRET|HOST_COMPUTER_TOKEN)=' /opt/agentes/.env | cut -d= -f2- | tr -d "\"'" > /root/g/f1
+verifie "et aucune valeur affichée" "$(grep -cFf /root/g/f1 /root/g/refus.log)" 0
+rm -f "$d" /root/g/f1; systemctl daemon-reload
 OPENAI_API_KEY=$M maison comptes > /root/g/refus.log 2>&1; verifie "compte dans le terminal seul : pas confondu" "$?" 0; muet
 sleep 10; maison essai-temoin; verifie "essai complet" "$?" 0
 verifie "deux utilisateurs créés par l'outil" "$(getent passwd | grep -c '^ag-')" 2
