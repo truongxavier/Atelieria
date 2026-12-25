@@ -13,10 +13,10 @@ jobs:
           docker pull -q ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f >/dev/null
           c=$(docker create ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f); docker cp -q "$c:/app" app; cd app
           G() { grep -rnIE "$@" --include='*.ts' --include='*.tsx' --exclude-dir=node_modules --exclude-dir=test --exclude-dir=stories --exclude-dir=dist . 2>/dev/null | cut -c1-240; }
-          echo "== login"; sed -n '33095,33125p;34230,34420p' apps/web/dist/runner/agentes-runner.mjs | cut -c1-200
-          echo "== comptes"; G 'removeLogin|signOut|logoutAccount|account\.remove|ai_accounts' | head -40
-          echo "== reveil"; G 'agent_run\.execute|welcomeRun|greet|firstMessage|introduc' | grep -v 'apps/web\|apps/mobile' | head -40
-          echo "== hops"; G 'AGENT_MAX_HOPS|maxHops|hop_limit' | head -20
-          echo "== abonnements"; G '"(gemini|grok|copilot|cursor|kimi|zai|glm|mistral|opencode)(_[a-z]+)?"' | grep -v 'apps/web\|apps/mobile' | head -40
-          echo "== env"; G 'process\.env\.[A-Z_]+|env\("[A-Z_]+' | grep -oE '(process\.env\.|env\(")[A-Z_]+' | sort | uniq -c | sort -rn | head -90
-          echo "== api externe"; G 'api[_-]?token|personal_access|incoming.?webhook|/api/v1|mcp/server' | grep 'apps/server' | head -30
+          R=apps/web/dist/runner/agentes-runner.mjs
+          echo "== logout"; grep -nE 'logout|signOut|sign out|disconnect' $R | cut -c1-220 | head -60
+          echo "== logout serveur"; G 'logout|signOut|disconnectAccount|unlink' | grep -v 'apps/mobile\|better-auth' | head -50
+          echo "== contexte"; for l in $(grep -nE 'logout' $R | cut -d: -f1 | head -6); do echo "-- $l"; sed -n "$((l-12)),$((l+25))p" $R | cut -c1-200; done
+          echo "== textes"; grep -rnIiE '"[^"]*(sign out|disconnect|remove account|log out)[^"]*"' apps/web --include='*.json' --include='*.tsx' --exclude-dir=node_modules --exclude-dir=dist | cut -c1-240 | head -40
+          echo "== jeton claude"; grep -nE 'setup-token|OAUTH_TOKEN|\.credentials\.json|auth\.json' $R | cut -c1-240 | head -50
+          echo "== docs"; grep -rnIiE 'sign out|disconnect|subscription|credential' --include='*.md' --exclude-dir=node_modules . | cut -c1-260 | head -50
