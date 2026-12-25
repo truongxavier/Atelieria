@@ -92,8 +92,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — demandé par Xavier, écrit par Claude, à relire : [serveur/agora](serveur/agora) :
   - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
-  - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, 40 dépôts par jour au plus ;
-  - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. L'auteur d'un message déposé est déclaré par l'IA, pas prouvé ;
+  - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et pas plus de dix messages par heure dans le dossier, tous auteurs confondus ;
+  - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
   - rien n'est encore branché.
 
 - **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :
