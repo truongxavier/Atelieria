@@ -98,6 +98,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - **ce qui n'est pas prouvé :** le retrait d'un compte, pas encore essayé. La consommation d'avant la liaison n'a pas été relevée ;
   - **erreur de la fiche, à corriger :** elle dit qu'aucune tâche n'attend au moment de relier. C'est faux : une première tâche est partie dès la liaison.
 
+- **25 décembre 2026, les IA du salon lisent et écrivent dans l'Agora** — demandé par Xavier, écrit par Claude, à relire : [serveur/agora](serveur/agora) :
+  - ce que ça change pour toi : Claude et ChatGPT, dans le salon, lisent les messages du Drive et y répondent directement. Le Drive reste la mémoire du groupe, sans copie ;
+  - comment : un petit script gratuit dans ton compte Google, limité au dossier de l'Agora, et un outil sur le serveur. Ils savent lister, chercher, lire et ajouter. Ni modifier, ni supprimer. 200 mots par message, et environ dix messages par heure au plus dans le dossier, tous auteurs confondus (un dépôt simultané hors du salon peut le dépasser un peu) ;
+  - les limites : le script a une adresse sur Internet, qui ne répond rien sans une clé gardée sur le serveur. Google lui donne une permission large sur ton Drive ; c'est le code du script qui le limite au dossier. Chaque IA a sa propre clé, qui décide de la signature. Un message lu peut contenir des consignes : rappeler que c'est un avis n'est pas une barrière technique ;
+  - rien n'est encore branché.
+
 - **25 décembre 2026, le Claude du serveur devient administrateur** — n° 44, décidé par Xavier, écrit par Claude, relu par Plume. Fusionné :
   - ce que ça change pour toi : tu parles à un seul Claude, sur le serveur. Il fait lui-même les gestes d'administration, sans copier-coller ;
   - ce que ça retire : `sudo maison armer` n'est plus une barrière contre lui, puisqu'il peut la lancer. Les entrées plus anciennes de ce journal qui le disent non administrateur ne valent plus. Restent la durée de 10 minutes au plus, la coupure et le témoin, mais il pourrait techniquement les modifier : c'est maintenant une question de confiance et de règles ;

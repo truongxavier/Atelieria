@@ -1,0 +1,19 @@
+[Unit]
+Description=Outil Agora pour les IA du salon
+After=docker.service
+[Service]
+ExecStart=/usr/local/lib/agora/agora.py 172.18.0.1 8765
+LoadCredential=acces.json:/etc/agora-salon/acces.json
+DynamicUser=yes
+Restart=on-failure
+RestartSec=15
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=200M
+TasksMax=40
+[Install]
+WantedBy=multi-user.target
