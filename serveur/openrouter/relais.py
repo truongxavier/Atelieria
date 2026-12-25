@@ -3,6 +3,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+import secrets
 import socket
 import sqlite3
 import subprocess
@@ -16,29 +17,48 @@ SOCKET = "/run/relais-gratuit/question"
 DELAI = 120
 
 
+DEBUT = Path("/run/maison-debut")
+GROUPES = Path("/sys/fs/cgroup/system.slice")
+
+
+def ouverte(debut):
+    try:
+        if DEBUT.read_text().strip() != str(debut):
+            return False
+        return all("populated 1" in (GROUPES / unite / "cgroup.events").read_text().splitlines()
+                   for unite in ("agentes-runner.service", "maison-garde.service"))
+    except (OSError, UnicodeError):
+        return False
+
+
 def traiter(demande, debut, base, cle):
     date = datetime.datetime.fromisoformat(demande["date"])
     if date.tzinfo is None or not debut <= date.timestamp() <= time.time() + 2:
         return "Question hors séance. Renvoie-la pendant la séance."
+    if not ouverte(debut):
+        return "Séance fermée."
+    texte = demande["texte"].strip()
+    mots = texte.split(maxsplit=1)
+    premier = mots[0] if mots else ""
+    catalogue_seul = texte.casefold() == "liste"
+    explicite = "/" in premier
+    if explicite or premier.casefold() == "auto":
+        if len(mots) < 2:
+            return "Question absente."
+        question = mots[1]
+    elif not texte:
+        return "Question absente."
+    else:
+        question = texte
     liste = gratuits.gratuits(gratuits.catalogue())
     if not liste:
         return "Aucun modèle gratuit disponible."
-    if demande["texte"].strip() == "liste":
+    if catalogue_seul:
         return "\n".join(liste)
-    modele, question = demande["texte"].split(maxsplit=1)
-    if modele == "auto":
-        import secrets
-        modele = secrets.choice(liste)
+    modele = premier if explicite else secrets.choice(liste)
     if modele not in liste:
         return "Modèle indisponible. Écris @openrouter liste."
-    # Le service disparaît à la fermeture. Vérifier aussi que la séance n'a pas changé.
-    def ouverte():
-        if Path("/run/maison-debut").read_text().strip() != str(debut):
-            return False
-        return all(subprocess.run(["/usr/bin/systemctl", "is-active", "--quiet", unite],
-                                  timeout=3).returncode == 0
-                   for unite in ("agentes-runner.service", "maison-garde.service"))
-    r = gratuits.demander(modele, question, base, seance_ouverte=ouverte,
+    r = gratuits.demander(modele, question, base, seance_ouverte=lambda: ouverte(debut),
                           lire_cle=lambda: cle.read_text().strip())
     texte = r["texte"]
     if len(texte) > 7500:
@@ -55,14 +75,38 @@ def enfant():
         print("Réponse indisponible ou refusée. Aucun nouvel essai automatique.")
 
 
+def appel(ligne, debut):
+    limite = time.monotonic() + DELAI
+    with subprocess.Popen([sys.executable, "-I", __file__, "appel", str(debut)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as enfant:
+        try:
+            while ouverte(debut):
+                restant = limite - time.monotonic()
+                if restant <= 0:
+                    return f"Délai de {DELAI} secondes atteint.".encode()
+                try:
+                    sortie, _ = enfant.communicate(ligne, timeout=min(1, restant))
+                    return sortie if enfant.returncode == 0 and ouverte(debut) else b""
+                except subprocess.TimeoutExpired:
+                    ligne = None  # communicate poursuit l'envoi en cours
+            return b""
+        finally:
+            if enfant.poll() is None:
+                enfant.kill()
+
+
 def serveur():
-    debut = int(Path("/run/maison-debut").read_text())
+    debut = int(DEBUT.read_text())
     with socket.socket(socket.AF_UNIX) as s:
         s.bind(SOCKET)
         os.chmod(SOCKET, 0o660)
         s.listen(1)
-        while True:
-            client, _ = s.accept()
+        s.settimeout(1)
+        while ouverte(debut):
+            try:
+                client, _ = s.accept()
+            except socket.timeout:
+                continue
             with client:
                 try:
                     client.settimeout(3)
@@ -70,16 +114,8 @@ def serveur():
                         ligne = flux.readline(32001)
                     if len(ligne) > 32000 or not ligne.endswith(b"\n"):
                         continue
-                    r = subprocess.run([sys.executable, "-I", __file__, "appel", str(debut)],
-                                       input=ligne, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                       timeout=DELAI, check=True)
-                    client.sendall(r.stdout)
-                except subprocess.TimeoutExpired:
-                    try:
-                        client.sendall(b"Delai de 120 secondes atteint.")
-                    except OSError:
-                        pass
-                except (OSError, subprocess.CalledProcessError):
+                    client.sendall(appel(ligne, debut))
+                except OSError:
                     pass
 
 

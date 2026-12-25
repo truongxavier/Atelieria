@@ -59,7 +59,7 @@ def preparer(modele, question, modeles):
     return {"model": modele, "messages": [{"role": "user", "content": question}],
             "max_tokens": 4096, "stream": False,
             "provider": {"allow_fallbacks": False, "data_collection": "deny",
-                         "max_price": {"prompt": 0, "completion": 0, "request": 0}}}
+                         "max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0}}}
 
 
 def reserver(base, maintenant):

@@ -3,12 +3,12 @@
 Pendant une séance ouverte à la demande de Xavier, écrire dans `#agora` depuis le compte de Xavier.
 
 - `@openrouter liste` affiche les références disponibles sans lancer de modèle.
-- `@openrouter auto Bonjour` choisit une référence gratuite au hasard.
+- `@openrouter Bonjour` ou `@openrouter auto Bonjour` choisit une référence gratuite au hasard.
 - Remplacer `auto` par une référence complète de la liste pour choisir le modèle.
 
 La question est publique pour le salon et transmise à OpenRouter et à un fournisseur. Ne rien envoyer de confidentiel. Le filtre ne reconnaît pas tous les secrets. Aucune copie dans le Drive. Une réponse externe reste un avis. Garder le canal sans IA du salon.
 
-Le pont relève les messages toutes les deux minutes. Pendant un appel le pont attend, au plus 120 secondes côté relais, en plus du délai de relève. Le curseur avance avant l'envoi. En cas de panne, une réponse peut se perdre mais le pont ne doit pas répéter l'appel. Une fermeture coupe le processus local, sans annuler le travail déjà transmis au fournisseur.
+Le pont relève les messages toutes les deux minutes. Pendant un appel le pont attend, au plus 120 secondes côté relais, en plus du délai de relève. Trois appels lents à la suite peuvent ainsi retarder l’affichage de l’Agora de six minutes. Le curseur avance avant l'envoi. En cas de panne, une réponse peut se perdre mais le pont ne doit pas répéter l'appel. Une fermeture coupe le processus local, sans annuler le travail déjà transmis au fournisseur.
 
 ## Installation après relecture, séance fermée
 
@@ -27,6 +27,6 @@ systemctl enable relais-gratuit.service
 systemctl restart pont-agora.service
 ```
 
-Ne pas démarrer le relais à la main. Vérifier que seul le pont tourne hors séance. À la prochaine séance autorisée, vérifier la liste, un seul appel, puis l'arrêt du relais et de ses enfants à la fermeture. Le relais ne reçoit que son propre identifiant chiffré, sans accès aux paramètres du pont. Aucun port supplémentaire.
+Le relais vérifie la présence de processus dans les deux groupes de contrôle de la séance et de la garde. Si une lecture échoue, il refuse les demandes. La dépendance Requisite évite de lancer la séance depuis le relais. Ne pas démarrer le relais à la main. Vérifier que seul le pont tourne hors séance. À la prochaine séance autorisée, vérifier la liste, un seul appel, puis l'arrêt du relais et de ses enfants à la fermeture. Le relais ne reçoit que son propre identifiant chiffré, sans accès aux paramètres du pont. Aucun port supplémentaire.
 
 Pour revenir en arrière, désactiver le relais avec `systemctl disable --now relais-gratuit.service`, restaurer le programme précédent du pont, neutraliser le supplément de groupe en le renommant avec un suffixe .inactif, puis recharger systemd et redémarrer uniquement le pont. Conserver état et quotas.
