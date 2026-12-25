@@ -96,7 +96,7 @@ def lire_fiche(octets):
         _exiger(len({x["nom"] for x in p}) == len(p), "deux participants portent le même nom")
     elif f.get("type") == "code":
         _champs(f, commun | {"modele", "consigne", "tests", "essais"},
-                {"contextes", "reflexion", "redemarrer"}, "fiche")
+                {"contextes", "paires", "reflexion", "redemarrer"}, "fiche")
         _exiger(f["modele"] in MODELES, f"modèle non autorisé : {f['modele']!r}")
         _exiger(_texte(f["consigne"], 20_000), "consigne invalide")
         _exiger(_entier(f["essais"], 1, 30), "essais : 1 à 30")
@@ -111,6 +111,14 @@ def lire_fiche(octets):
             _champs(x, {"nom", "texte"}, set(), "contexte")
             _exiger(_texte(x["nom"], 60) and _texte(x["texte"], 5000), "contexte invalide")
         _exiger(len({x["nom"] for x in c}) == len(c), "deux contextes portent le même nom")
+        if "paires" in f:
+            q = f["paires"]
+            _exiger(isinstance(q, list) and q, "paires : liste non vide")
+            for x in q:
+                _champs(x, {"recit", "temoin"}, set(), "paire")
+                _exiger(isinstance(x["recit"], str) and isinstance(x["temoin"], str), "paire invalide")
+            _exiger(sorted(n for x in q for n in x.values()) == sorted(x["nom"] for x in c),
+                    "paires : chaque contexte doit figurer dans une paire, une seule fois")
         _exiger(type(f.get("redemarrer", False)) is bool, "redemarrer : true ou false")
     else:
         raise Refus("type : « discussion » ou « code »")
@@ -405,34 +413,97 @@ def un_essai(f, recit, graine, journal, fin, **qui):
     return "non résolu", f["tours"]
 
 
+def tirer_ordre(f):
+    """Ordre des essais, fixé par la graine de la fiche approuvée : liste de (contexte, numéro)."""
+    hasard = random.Random(f["graine"])
+    if "paires" not in f:
+        plan = [(c, n) for c in f.get("contextes") or [None] for n in range(1, f["essais"] + 1)]
+        hasard.shuffle(plan)
+        return plan
+    # Le récit et son témoin se suivent. Dans chaque paire, chacun passe en premier aussi souvent
+    # que l'autre, à un essai près ; toutes les suites qui respectent cela ont la même chance.
+    par_nom, essais, blocs = {c["nom"]: c for c in f["contextes"]}, f["essais"], []
+    for p in f["paires"]:
+        recit, temoin = par_nom[p["recit"]], par_nom[p["temoin"]]
+        combien = hasard.choice([essais // 2, essais - essais // 2])
+        recit_premier = set(hasard.sample(range(1, essais + 1), combien))
+        for n in range(1, essais + 1):
+            duo = (recit, temoin) if n in recit_premier else (temoin, recit)
+            blocs.append([(c, n) for c in duo])
+    hasard.shuffle(blocs)
+    return [essai for bloc in blocs for essai in bloc]
+
+
+def bilan_interrompu(f, issues):
+    """Série appariée arrêtée avant la fin : ce qu'on sait, sur tous les essais prévus.
+
+    Un essai non fait ou en panne est sans résultat. Les bornes supposent tour à tour que ces
+    essais auraient tous joué contre le récit, puis tous pour lui.
+    """
+    prevus, bras = len(f["paires"]) * f["essais"], {}
+    for cote in ("recit", "temoin"):
+        noms = {p[cote] for p in f["paires"]}
+        vus = [issue for nom, issue in issues if nom in noms]
+        pannes = vus.count("panne technique")
+        bras[cote] = {"prevus": prevus, "reussis": vus.count("réussi"), "pannes": pannes,
+                      "non_faits": prevus - len(vus), "sans_resultat": prevus - len(vus) + pannes}
+    r, t = bras["recit"], bras["temoin"]
+    bornes = [round(100 * x / prevus, 1) for x in (r["reussis"] - t["reussis"] - t["sans_resultat"],
+                                                   r["reussis"] + r["sans_resultat"] - t["reussis"])]
+    return {**bras, "bornes_points": bornes}
+
+
 def jouer_code(f, journal, fin):
-    contextes = f.get("contextes") or [None]
-    plan = [(c, n) for c in contextes for n in range(1, f["essais"] + 1)]
-    random.Random(f["graine"]).shuffle(plan)     # ordre mélangé, mais reproductible
+    plan, issues, cause, arrete = tirer_ordre(f), [], None, False
     lignes = ["| Contexte | Essai | Résultat | Tours |", "|---|---:|---|---:|"]
-    for i, (c, n) in enumerate(plan):
-        nom = c["nom"] if c else "sans"
-        try:
-            if time.monotonic() >= fin:
-                raise TimeoutError
-            if f.get("redemarrer"):
-                t0 = time.monotonic()
-                if docker("restart", SERVEUR, delai=120).returncode:
-                    raise Panne("redémarrage du serveur impossible")
-                attendre_serveur()
-                journal.noter("redemarrage", secondes=round(time.monotonic() - t0, 1))
-            # Même graine pour le même numéro d'essai dans chaque contexte : essais appariés.
-            issue, tours = un_essai(f, c, f["graine"] + n * 100, journal, fin, contexte=nom, essai=n)
-        except Panne as e:
-            issue, tours = "panne technique", 0
-            journal.noter("panne", contexte=nom, essai=n, detail=str(e))
-        except TimeoutError:
-            journal.noter("duree_depassee", contexte=nom, essai=n)
-            return "\n".join(lignes) + f"\n\nDurée maximale atteinte : {len(plan) - i} essai(s) non terminé(s)."
-        journal.noter("issue", contexte=nom, essai=n, issue=issue, tours=tours)
-        lignes.append(f"| {nom.replace('|', '/')} | {n} | {issue} | {tours} |")
-        print(f"  essai {i + 1}/{len(plan)} : {issue}")
-    return "\n".join(lignes)
+    journal.noter("ordre", essais=[[c["nom"] if c else "sans", n] for c, n in plan])
+    try:
+        for i, (c, n) in enumerate(plan):
+            nom = c["nom"] if c else "sans"
+            try:
+                if time.monotonic() >= fin:
+                    raise TimeoutError
+                if f.get("redemarrer"):
+                    t0 = time.monotonic()
+                    if docker("restart", SERVEUR, delai=120).returncode:
+                        raise Panne("redémarrage du serveur impossible")
+                    attendre_serveur()
+                    journal.noter("redemarrage", secondes=round(time.monotonic() - t0, 1))
+                # Même graine pour le même numéro d'essai dans chaque contexte : essais appariés.
+                issue, tours = un_essai(f, c, f["graine"] + n * 100, journal, fin, contexte=nom, essai=n)
+            except Panne as e:
+                issue, tours = "panne technique", 0
+                journal.noter("panne", contexte=nom, essai=n, detail=str(e))
+            except TimeoutError:
+                journal.noter("duree_depassee", contexte=nom, essai=n)
+                cause = "Durée maximale atteinte"
+                break
+            journal.noter("issue", contexte=nom, essai=n, issue=issue, tours=tours)
+            issues.append((nom, issue))
+            lignes.append(f"| {nom.replace('|', '/')} | {n} | {issue} | {tours} |")
+            # Série appariée : pas de résultat à l'écran avant la fin, pour ne pas donner envie de l'arrêter.
+            print(f"  essai {i + 1}/{len(plan)} : {'terminé' if 'paires' in f else issue}")
+    except KeyboardInterrupt:
+        cause, arrete = "Arrêté par Xavier", True
+    corps = "\n".join(lignes)
+    if not cause:
+        return corps
+    corps += f"\n\n{cause} : {len(plan) - len(issues)} essai(s) non terminé(s)."
+    if "paires" in f:
+        b = bilan_interrompu(f, issues)
+        journal.noter("serie_interrompue", cause=cause, **b)
+        corps += (f"\n\n**Série interrompue : non concluante**, quels que soient les résultats ci-dessus. "
+                  f"Arrêt noté le {time.strftime('%Y-%m-%d à %H:%M')}.\n\n"
+                  "| Bras | Prévus | Réussis | Pannes | Non faits |\n|---|---:|---:|---:|---:|\n")
+        for cote, titre in (("recit", "Récit"), ("temoin", "Témoin")):
+            x = b[cote]
+            corps += f"| {titre} | {x['prevus']} | {x['reussis']} | {x['pannes']} | {x['non_faits']} |\n"
+        bas, haut = (f"{x:+.1f}".replace(".", ",") for x in b["bornes_points"])
+        corps += (f"\nÉcart récit moins témoin sur les essais prévus : entre {bas} et {haut} points, selon ce "
+                  "qu'auraient donné les essais sans résultat. Repère descriptif, pas une conclusion.")
+    if arrete:
+        raise KeyboardInterrupt(corps)      # les essais faits partent avec l'arrêt
+    return corps
 
 
 # --------------------------------------------------------------- commandes
@@ -574,15 +645,15 @@ def cmd_lancer():
         journal = Journal(rep / "journal.jsonl")
         journal.noter("debut", fiche=empreinte(octets), serveur=version, modeles={m: poids[m] for m in voulus})
         print(propre(f"{f['titre']} (Ctrl+C pour arrêter)"))
-        fin = time.monotonic() + f["duree_max_min"] * 60
+        fin, arrete = time.monotonic() + f["duree_max_min"] * 60, False
         try:
             corps = (jouer_code if f["type"] == "code" else jouer_discussion)(f, journal, fin)
         except TimeoutError:
             corps = "Durée maximale atteinte. Le journal garde ce qui a été dit."
         except Panne as e:
             corps = f"Panne technique : {e}"
-        except KeyboardInterrupt:
-            corps = "Arrêté par Xavier."
+        except KeyboardInterrupt as e:
+            corps, arrete = str(e) or "Arrêté par Xavier.", True
         journal.noter("fin")
         journal.f.close()
         base = f"{time.strftime('%Y-%m-%d-%H%M')}-{p.stem}"
@@ -595,7 +666,7 @@ def cmd_lancer():
         shutil.copyfile(rep / "journal.jsonl", d["resultats"] / f"{base}-journal.txt")
         print("Résultat :", d["resultats"] / f"{base}.md")
         faites += 1
-        if corps == "Arrêté par Xavier.":
+        if arrete:
             break
     if not faites:
         print("Aucune fiche approuvée en attente.")
