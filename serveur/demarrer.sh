@@ -30,7 +30,7 @@ fi
 # 1. La coupure, posée avant toute installation.
 cat > /usr/local/sbin/maison <<'M'
 #!/bin/sh
-# maison armer | ouvrir [minutes] | fermer | etat | comptes | essai-temoin | preparer-temoin | temoin | connecter | tout-couper
+# maison armer | ouvrir [minutes] | fermer | etat | comptes | taches | essai-temoin | preparer-temoin | temoin | connecter | tout-couper
 set -eu
 PLAFOND=10 # minutes au plus par séance, tant que dure l'essai
 # Autorisation pour une seule séance : identifiant de démarrage du serveur, puis échéance en
@@ -180,6 +180,15 @@ case "$1" in
     trouve=$(sources_du_service)
     [ -z "$trouve" ] || { echo "$trouve"; echo "Un compte d'IA est peut-être fourni au service."; exit 1; }
     echo "Aucune variable de compte d'IA dans les réglages du service." ;;
+  taches)
+    # Réservé à l'administrateur, lecture seule, même avec des comptes reliés. Une ligne par tâche, sans aucun
+    # texte de message ; une erreur n'est montrée que si elle a la forme d'un code court.
+    liste=$(sql "select id || ' ' || status || ' saut=' || hop || ' tours=' || turns || ' erreur=' || case when error is null then '-' when error ~ '^[a-z0-9_]{1,40}\$' then error else 'autre' end from agent_runs order by id") \
+      && n=$(sql "select count(*) from agent_runs where status not in ('done', 'failed', 'canceled')") || n=
+    case "$n" in ''|*[!0-9]*) echo "Tâches illisibles : rien n'est prouvé."; exit 3 ;; esac
+    [ -z "$liste" ] || echo "$liste"
+    echo "Tâches non terminées : $n"
+    [ "$n" = 0 ] || exit 1 ;;
   preparer-temoin)
     # Réservé à l'administrateur. Fait créer par l'outil lui-même l'utilisateur de chaque IA du salon,
     # avec son propre diagnostic : aucune IA n'est lancée, aucun compte n'est nécessaire.
@@ -276,7 +285,7 @@ case "$1" in
     ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
-  *) echo "maison armer | ouvrir [minutes] | fermer | etat | comptes | essai-temoin | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
+  *) echo "maison armer | ouvrir [minutes] | fermer | etat | comptes | taches | essai-temoin | preparer-temoin | temoin | connecter | tout-couper"; exit 2 ;;
 esac
 M
 chmod 755 /usr/local/sbin/maison

@@ -62,7 +62,7 @@ maison temoin; verifie "témoin, maisons fermées" "$?" 0
 chmod 755 /home/ag-bbbbbbbb; maison temoin; verifie "témoin, maison ouverte détectée" "$?" 1
 userdel -r ag-aaaaaaaa; userdel -r ag-bbbbbbbb
 sudo -u maison sudo -n maison etat >/dev/null; verifie "pilote : regarder" "$?" 0
-for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison essai-temoin" "maison comptes" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
+for c in "id" "cat /etc/shadow" "maison ouvrir 5" "maison armer" "maison taches" "maison essai-temoin" "maison comptes" "maison preparer-temoin" "maison connecter" "tee /var/log/maison-admin.log" "sh -c id"; do
   sudo -u maison sudo -n $c < /dev/null >/dev/null 2>&1; verifie "pilote refusé : $c" "$?" 1; done
 sudo -u maison sh -c ': > /var/log/maison-admin.log' 2>/dev/null; [ "$?" != 0 ]; verifie "pilote : journal ineffaçable" "$?" 0
 verifie "journal rempli" "$([ -s /var/log/maison-admin.log ] && echo oui)" oui
@@ -135,6 +135,7 @@ verifie "minuterie, séance" "$(actif)" inactive; verifie "minuterie, processus 
 sleep 20; verifie "ne repart pas seule" "$(actif)" inactive
 sudo -u maison sudo -n maison ouvrir >/dev/null; verifie "pilote : pas de réouverture après échéance" "$?" 4
 echo "== Témoin avec de vraies IA du salon, sans compte"
+M=marqueur-fictif-7f3a
 U=http://localhost:3000
 api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: application/json' "$@"; }
 id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
@@ -157,6 +158,14 @@ echo "INFO  tâches créées par le salon : $(sql "select status || ' ' || turns
 [ "$(sql 'select count(*) from agent_runs')" -ge 1 ] || sql "insert into agent_runs (id, org_id, agent_id, channel_id, thread_root_id, trigger_message_id, trigger, hop, status) select gen_random_uuid(), m.org_id, '$A', m.channel_id, m.id, m.id, 'dm', 1, 'queued' from messages m limit 1"
 if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sql "update agent_runs set status = 'queued', error = null, finished_at = null" >/dev/null
+  avant=$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")
+  maison taches > /root/g/taches.log 2>&1; verifie "tâche en attente : comptée" "$? $(tail -1 /root/g/taches.log)" "1 Tâches non terminées : 1"
+  sql "update agent_runs set status = 'failed', error = 'texte libre $M'" >/dev/null
+  maison taches > /root/g/taches.log 2>&1; verifie "tâche terminée : zéro en attente, texte libre masqué" "$? $(grep -c 'erreur=autre$' /root/g/taches.log) $(grep -c "texte libre" /root/g/taches.log)" "0 1 0"
+  sql "update agent_runs set status = 'queued', error = null" >/dev/null
+  verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant"
+  docker stop -t 5 agentes-postgres-1 >/dev/null; maison taches >/dev/null 2>&1; verifie "base arrêtée : illisible, jamais zéro" "$?" 3
+  docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu" "$(salon)" 200
   refuse "une tâche en attente : arrêt" "tâche attend"
   echo "INFO  file avant une séance avec tâche en attente : $(sql "select status || ' ' || turns from agent_runs" | tr '\n' ';')"
   maison armer; maison ouvrir 2
@@ -167,8 +176,7 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi
 touch /home/maison/.faux; mkdir -p /var/lib/agentes-runner/faux; touch /var/lib/agentes-runner/faux/auth.json; refuse "un identifiant présent : arrêt" "identifiant d'IA"; rm -r /var/lib/agentes-runner/faux
 echo "== Compte fourni par les réglages du service (marqueur fictif)"
-d=/etc/systemd/system/agentes-runner.service.d/essai.conf; M=marqueur-fictif-7f3a
-sh -c 'sleep 300; :' outil "--cle=$M" & faux=$! # la même valeur dans les arguments d'un processus
+d=/etc/systemd/system/agentes-runner.service.d/essai.conf; sh -c 'sleep 300; :' outil "--cle=$M" & faux=$! # la même valeur dans les arguments d'un processus
 muet() { cat /root/g/refus.log /var/log/maison-admin.log > /root/g/sorties; journalctl -t maison --no-pager >> /root/g/sorties; verifie "la valeur n'apparaît nulle part" "$(grep -c "$M" /root/g/sorties)" 0; }
 printf '[Service]\nEnvironment="OPENAI_API_KEY=%s"\n' "$M" > "$d"; systemctl daemon-reload
 refuse "compte dans les réglages du service : arrêt" "^OPENAI_API_KEY (réglages du service)"; muet
