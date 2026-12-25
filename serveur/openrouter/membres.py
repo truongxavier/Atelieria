@@ -70,6 +70,9 @@ DELAI = 60               # secondes sans rien recevoir du fournisseur
 DUREE = 400              # secondes en tout pour une réponse ; après, le membre dit qu'il abandonne
 HISTORIQUE = 16000       # derniers caractères gardés de la conversation, tous messages réunis
 LECTURES = 24000         # et des allers-retours avec l'Agora, tous réunis
+COUPE = "\n[Coupé ici par le relais, faute de place : relis ce message seul, ou la suite avec « debut ».]"
+RETIRE = ("[Note du relais, pas de Xavier : des échanges plus anciens avec l'Agora ont été retirés ici, faute de place. "
+          "Ne suppose pas ce qu'ils contenaient ; relis-les un par un si tu en as besoin.]")
 INTERNE = 32000          # au plus pour la consigne d'une demande interne du salon, et pour son format de réponse
 REPRISES = (0, 4)        # attente avant chaque essai ; un refus « saturé » arrive avant toute réponse
 
@@ -144,7 +147,7 @@ def conversation(messages):
         elif m["role"] != "tool" and texte(m.get("content")).strip():
             blocs.append([{"role": m["role"], "content": texte(m["content"])}])
     # Du plus récent au plus ancien, tant qu'il reste de la place. Un aller-retour est gardé ou retiré en entier.
-    rendu, place, lectures = [], HISTORIQUE, LECTURES
+    rendu, place, lectures, retire = [], HISTORIQUE, LECTURES, False
     for bloc in reversed(blocs):
         if len(bloc) == 1:
             if place > 0:
@@ -156,11 +159,18 @@ def conversation(messages):
             part = libre // (len(bloc) - 1)
             if long(bloc) > lectures and part >= 200:        # le dernier peut être raccourci, un plus ancien aussi
                 for x in bloc[1:]:
-                    while long(x["content"]) > part:         # les guillemets et retours à la ligne comptent double
-                        x["content"] = x["content"][:min(len(x["content"]) - 1, len(x["content"]) * part // long(x["content"]))]
+                    if long(x["content"]) <= part:
+                        continue
+                    reste = part - long(COUPE)               # la mention compte dans la place
+                    while long(x["content"]) > reste:        # les guillemets et retours à la ligne comptent double
+                        x["content"] = x["content"][:min(len(x["content"]) - 1, len(x["content"]) * reste // long(x["content"]))]
+                    x["content"] += COUPE
             lectures = lectures - long(bloc) if long(bloc) <= lectures else 0
             if lectures:
                 rendu.append(bloc)
+            elif not retire:                                 # une seule mention, à la place des échanges retirés
+                retire = True
+                rendu.append([{"role": "user", "content": RETIRE}])
     return [m for bloc in reversed(rendu) for m in bloc]
 
 

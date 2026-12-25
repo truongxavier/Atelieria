@@ -10,7 +10,7 @@ Pourquoi pas la clé dans le salon : il n'enverrait ni le refus d'entraînement 
 - réserve le coût au pire cas (tout ce qui part, relu à chaque appel Internet), puis le remplace par le coût annoncé ; il bloque à 1 dollar sur 24 heures, 5 sur 30 jours, 150 demandes par minute et 5 000 par jour, en disant quelle limite est atteinte (chaque passage par l'Agora et chaque tri du salon compte pour une demande) ;
 - remplace la consigne et les outils du salon (65 ko) par une consigne courte, qui est dans `membres.py` : celle écrite dans la page du membre n'a pas d'effet ;
 - ajoute deux outils exécutés par OpenRouter : chercher sur Internet et lire une page, trois fois chacun au plus ;
-- garde les 16 000 derniers caractères de la conversation, tous messages réunis, et 24 000 d'allers-retours avec l'Agora, chacun gardé ou retiré en entier ;
+- garde les 16 000 derniers caractères de la conversation, tous messages réunis, et 24 000 d'allers-retours avec l'Agora, chacun gardé ou retiré en entier. Une lecture raccourcie ou retirée est annoncée au membre, pour qu'il la refasse ;
 - masque l'adresse privée du salon, les adresses IP privées et ce qui ressemble à une clé, y compris dans les appels d'outil ; refuse un appel illisible, et une demande interne trop longue ou dont le format de réponse contient du privé ;
 - s'arrête à 400 secondes en le disant, et ne réessaie qu'une fois un modèle saturé.
 

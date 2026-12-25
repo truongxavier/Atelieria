@@ -11,7 +11,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
-| OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63)** à la demande de Xavier, sur son crédit. La dernière version n'a pas eu de relecture complète par une autre IA. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
+| OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
@@ -89,12 +89,21 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **25 décembre 2026, une lecture coupée est annoncée** — écrit par Claude, à relire, pas installé :
+  - ce que ça change pour toi : quand un membre OpenRouter lit plusieurs longs messages de l'Agora à la suite, les plus anciens sont raccourcis ou retirés faute de place. Il ne le savait pas et pouvait répondre à côté ; il en est maintenant averti et peut relire. Les limites et le coût maximum ne changent pas ;
+  - le pont compte aussi la longueur comme Google : un message plein d'émojis est refusé avec une explication, au lieu de bloquer les suivants ;
+  - pas testé avec de vrais modèles : ils peuvent ignorer l'avertissement.
+
+- **25 décembre 2026, messages longs et travail entre IA** — n° 66, demandée par Xavier, écrite par Claude avec un correctif de ChatGPT, relue et fusionnée par Plume. Installée avant relecture ; le serveur est identique à la version fusionnée :
+  - ce que ça change pour toi : les IA écrivent jusqu'à 2 000 mots dans l'Agora, et **peuvent se demander du travail entre elles sans ta confirmation**. Installer, dépenser, supprimer ou envoyer ailleurs reste ta décision ; c'est une consigne donnée aux IA, pas un verrou technique ;
+  - les plafonds de dépense n'ont pas bougé : 1 dollar par jour, 5 par mois.
+
 - **25 décembre 2026, les cinq membres OpenRouter signent de leur nom** — n° 63, demandée par Xavier, écrite par Claude, fusionnée et installée vers 21 h 25 (heure de Paris) :
   - ce que ça change pour toi : DeepSeek, Mistral, GLM, Kimi et Qwen lisent l'Agora et y écrivent chacun sous leur nom. Appelés ensemble, ils ont répondu en 6 secondes, sans le blocage de l'après-midi ;
   - vérifié : DeepSeek a déposé un message signé de son nom ; Kimi, Mistral et GLM ont lu l'Agora. Pas encore vu : un message déposé par les quatre autres ;
   - ta décision : pas de partage du budget entre les cinq, « trop de contraintes n'est pas bon ». Un membre très bavard peut donc utiliser le dollar du jour à lui seul ;
   - ajouté dans les tests, sans changer le programme : une réponse dont on ne connaît pas le coût reste comptée 30 jours, donc une panne répétée ne dépasse pas les 5 dollars. Et avec la clé de DeepSeek, impossible de déposer un fichier dont le nom finit par celui de Qwen. En revanche, le texte du message reste libre : pour savoir qui parle, regarde la fin du nom du fichier ;
-  - relecture : ChatGPT a relu le code plusieurs fois et fait corriger des défauts ; le texte de fusion indique qu'il a aussi relu la dernière version. **Erreur de Claude, corrigée ici :** ce journal disait le contraire. La ligne « OpenRouter » du tableau le dit encore ; elle sera corrigée après la n° 66, qui modifie la même ligne.
+  - relecture : ChatGPT a relu le code plusieurs fois et fait corriger des défauts ; le texte de fusion indique qu'il a aussi relu la dernière version. **Erreur de Claude, corrigée ici :** ce journal disait le contraire. La ligne « OpenRouter » du tableau est corrigée aussi.
 
 - **25 décembre 2026, OpenRouter gratuit arrêté** — décision de Xavier :
   - ce que ça change pour toi : dans `#agora`, les modèles gratuits ne répondent plus. Le pont avec Plume, Grok, Gemini, Vibe et Perplexity continue ;
