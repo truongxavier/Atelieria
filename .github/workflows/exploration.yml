@@ -1,0 +1,22 @@
+name: exploration-provisoire
+on:
+  push:
+    branches: [claude/exploration]
+permissions:
+  contents: read
+jobs:
+  lire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          docker pull -q ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f >/dev/null
+          c=$(docker create ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f); docker cp -q "$c:/app" app; cd app
+          G() { grep -rnIE "$@" --include='*.ts' --include='*.tsx' --exclude-dir=node_modules --exclude-dir=test --exclude-dir=stories --exclude-dir=dist . 2>/dev/null | cut -c1-240; }
+          echo "== login"; sed -n '33095,33125p;34230,34420p' apps/web/dist/runner/agentes-runner.mjs | cut -c1-200
+          echo "== comptes"; G 'removeLogin|signOut|logoutAccount|account\.remove|ai_accounts' | head -40
+          echo "== reveil"; G 'agent_run\.execute|welcomeRun|greet|firstMessage|introduc' | grep -v 'apps/web\|apps/mobile' | head -40
+          echo "== hops"; G 'AGENT_MAX_HOPS|maxHops|hop_limit' | head -20
+          echo "== abonnements"; G '"(gemini|grok|copilot|cursor|kimi|zai|glm|mistral|opencode)(_[a-z]+)?"' | grep -v 'apps/web\|apps/mobile' | head -40
+          echo "== env"; G 'process\.env\.[A-Z_]+|env\("[A-Z_]+' | grep -oE '(process\.env\.|env\(")[A-Z_]+' | sort | uniq -c | sort -rn | head -90
+          echo "== api externe"; G 'api[_-]?token|personal_access|incoming.?webhook|/api/v1|mcp/server' | grep 'apps/server' | head -30
