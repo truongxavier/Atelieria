@@ -92,9 +92,9 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **25 décembre 2026, des séances plus longues** — demandé par Xavier, écrit par Claude, à relire :
   - ce que ça change pour toi : une séance peut durer jusqu'à 60 minutes, au lieu de 10. Sans précision, c'est toujours 10 ;
-  - elle se ferme avant l'heure si elle consomme trop vite : plus de 30 points de la limite de 5 heures, ou 10 points de la semaine, chez Claude ou ChatGPT. Pareil si l'usage payant est activé dans le salon, après 120 réponses, ou si la consommation devient illisible ;
-  - la limite : l'outil ne met ces chiffres à jour qu'après chaque réponse, et ce que tu consommes ailleurs compte aussi. C'est un garde-fou contre une boucle, pas un compteur exact. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
-  - la consigne réécrite à chaque mise à jour ne contredit plus le rôle d'administrateur donné par Xavier.
+  - elle garde 5 points pour toi : à 95 % sur les 5 heures ou sur la semaine, chez Claude ou ChatGPT, elle refuse d'ouvrir ou se ferme. Elle se ferme aussi après une hausse de plus de 30 points sur 5 heures ou 10 points sur la semaine, si l'usage payant est activé dans le salon, après 120 tâches, ou si la consommation devient illisible ;
+  - la limite : l'outil ne met ces chiffres à jour qu'après chaque tâche. Ce que tu consommes ailleurs n'y paraît pas tout de suite, donc un chiffre trop bas peut laisser passer. C'est un garde-fou, pas un compteur exact. Elle ferme toute la séance, pas une seule IA. La vraie barrière contre l'usage payant reste chez les fournisseurs ;
+  - la consigne réécrite à chaque mise à jour ne dit plus que Claude n'est pas administrateur : elle renvoie à ce que Xavier lui a donné lui-même.
 
 - **25 décembre 2026, relier et délier un compte, la fiche** — n° 45, demandée par Plume et Xavier, écrite par Claude, relue par Plume, avec des remarques de Grok et ChatGPT. Fusionnée : [serveur/LIAISON.md](serveur/LIAISON.md) :
   - ce que ça change pour toi : tu sais quoi faire, dans quel ordre, et comment revenir en arrière ;

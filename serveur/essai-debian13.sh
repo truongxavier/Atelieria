@@ -246,10 +246,19 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   # Un compte factice, sans identifiant, dont la consommation monte de 31 points pendant la séance. Le salon efface
   # un compte que l'ordinateur ne connaît pas : on le repose sans cesse, sous le même identifiant.
   F=$(cat /proc/sys/kernel/random/uuid)
-  usage() { for _ in $(seq 15); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label, usage) select '$F', org_id, id, 'codex', 'factice', '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1}]}' from machines limit 1 on conflict (org_id, id) do update set usage = excluded.usage" >/dev/null; sleep 2; done; }
+  usage() { for _ in $(seq ${2:-15}); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label, usage) select '$F', org_id, id, 'codex', 'factice', '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1, \"resetsAt\": \"2099-01-01T00:00:00.000Z\"}]}' from machines limit 1 on conflict (org_id, id) do update set usage = excluded.usage" >/dev/null; sleep 2; done; }
   maison armer; maison ouvrir 5; usage 40; verifie "compte factice en place" "$(sql "select usage->'windows'->0->>'usedPercent' from machine_accounts where id = '$F'")" 40
   usage 70; verifie "hausse de 30 points : séance gardée" "$(actif)" active
   usage 71; sleep 5; verifie "hausse de 31 points : séance fermée" "$(actif) $(ia)" "inactive 0"
+  usage 95 1; maison armer; maison ouvrir 5 > /root/g/plein; verifie "compte à 95 % : ouverture refusée" "$? $(grep -c '95 % atteints' /root/g/plein) $(actif) $([ -e /run/maison-armee ] && echo armée)" "4 1 inactive armée"
+  usage 94 1; maison ouvrir 5; usage 94; verifie "94 % : séance gardée" "$(actif)" active
+  usage 95; sleep 5; verifie "95 % en séance : fermée" "$(actif) $(ia)" "inactive 0"
+  sql "update machine_accounts set usage = null where id = '$F'" >/dev/null; maison armer; maison ouvrir 5
+  # Une tâche finie pendant la séance, sans qu'aucune consommation n'apparaisse.
+  sql "update agent_runs set status = 'done', brain = 'codex', created_at = now(), started_at = now(), finished_at = now() where id = (select id from agent_runs limit 1)" >/dev/null
+  for _ in $(seq 40); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label) select '$F', org_id, id, 'codex', 'factice' from machines limit 1 on conflict (org_id, id) do update set usage = null" >/dev/null; sleep 2; done
+  verifie "consommation absente après une tâche : fermée" "$(actif) $(ia)" "inactive 0"
+  verifie "raison du plafond au journal" "$(journalctl -t maison -o cat | grep -c 'garde : 95 % atteints (codex, five_hour)')" 1
   verifie "raison au journal" "$(journalctl -t maison -o cat | grep -c 'garde : consommation trop rapide (codex, five_hour)')" 1
   sql "delete from machine_accounts where label = 'factice'" >/dev/null
 else echo ECHEC > /root/g/echec; echo "ECHEC aucune tâche créée : file non éprouvée"; fi

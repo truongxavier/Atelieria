@@ -7,9 +7,15 @@ G = types.ModuleType("garde")
 exec(compile(re.search(r"maison-garde <<'P'\n(.*?)\nP\n", SCRIPT, re.S)[1], "maison-garde", "exec"), G.__dict__)
 
 
-def releve(cinq=40, semaine=93, taches=1, payant=False):
-    fenetres = [{"kind": "five_hour", "usedPercent": cinq}, {"kind": "seven_day", "usedPercent": semaine}]
-    return {"taches": taches, "comptes": [{"id": "x", "genre": "codex", "payant": payant, "usage": {"windows": fenetres}}]}
+T = 1_800_000_000
+def date(s): return G.datetime.datetime.fromtimestamp(s, G.datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 3600):
+    fenetres = [{"kind": "five_hour", "usedPercent": cinq, "resetsAt": date(remise)},
+                {"kind": "seven_day", "usedPercent": semaine, "resetsAt": date(T + 90000)}]
+    return {"maintenant": T, "taches": taches,
+            "comptes": [{"id": "x", "genre": "codex", "payant": payant, "faite": faite, "usage": {"windows": fenetres}}]}
 
 
 class Garde(unittest.TestCase):
@@ -31,8 +37,18 @@ class Garde(unittest.TestCase):
             return None
         return dits[0], len(lus)
 
-    def test_compte_deja_presque_plein(self):
-        self.assertIsNone(self.joue(releve(), releve(cinq=70, semaine=100)))
+    def test_plafond(self):
+        self.assertIsNone(self.joue(releve(semaine=94), releve(semaine=94.9)))
+        self.assertEqual(self.joue(releve(semaine=94), releve(semaine=95)), ("séance fermée par la garde : 95 % atteints (codex, seven_day)", 2))
+        self.assertIsNone(G.avant(lambda: releve(semaine=94.9)))
+        self.assertIn("95 %", G.avant(lambda: releve(cinq=95)))
+        self.assertIn("illisible", G.avant(lambda: 1 / 0))
+
+    def test_chiffre_perime(self):
+        """Arrêté à 96 %, puis remis à zéro : la première tâche peut tourner, mais doit rapporter un chiffre neuf."""
+        self.assertIsNone(G.avant(lambda: releve(cinq=96, remise=T - 60, faite=None)))
+        self.assertIsNone(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 90)] * 5))
+        self.assertEqual(self.joue(*[releve(cinq=96, remise=T - 60, faite=T - 30)] * 5)[1], 3)
 
     def test_hausses(self):
         self.assertIn("five_hour", self.joue(releve(), releve(cinq=71))[0])
@@ -53,9 +69,12 @@ class Garde(unittest.TestCase):
         self.assertEqual(self.joue(rate, rate, rate)[1], 3)
         self.assertEqual(self.joue(*[releve(cinq="?")] * 3)[1], 3)
 
-    def test_compte_jamais_utilise(self):
-        r = releve(); r["comptes"][0]["usage"] = None
-        self.assertIsNone(self.joue(r, r))
+    def test_consommation_absente(self):
+        for usage in (None, {}, {"windows": []}):
+            r = releve(faite=None); r["comptes"][0]["usage"] = usage
+            self.assertIsNone(self.joue(*[r] * 5))   # compte jamais utilisé
+            r = releve(); r["comptes"][0]["usage"] = usage
+            self.assertEqual(self.joue(*[r] * 5)[1], 3)   # une tâche a tourné
 
 
 if __name__ == "__main__":
