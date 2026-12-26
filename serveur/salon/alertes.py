@@ -102,14 +102,17 @@ def par_canal(appels):
     """Chaque canal a sa réponse, avec ses seuls messages : une conversation ne passe pas dans une autre."""
     lots = {}
     for m in appels:
-        lots.setdefault(m.get("channel_id"), []).append(m)
+        if m.get("channel_id"):
+            lots.setdefault(m["channel_id"], []).append(m)
+        else:                                 # canal inconnu : se taire plutôt que répondre dans un autre
+            print("appel sans canal : ignoré", file=sys.stderr, flush=True)
     return list(lots.values())
 
 
 def chatgpt(salon, appels, dossier, lance=subprocess.run):
-    canal = appels[0].get("channel_id")
-    nom = salon.canal(canal)["name"] if canal else "general"
-    messages = salon.appel("GET", f"/messages?limit={CONTEXTE}" + (f"&channel_id={canal}" if canal else ""))["messages"]
+    canal = appels[0]["channel_id"]
+    nom = salon.canal(canal)["name"]
+    messages = salon.appel("GET", f"/messages?limit={CONTEXTE}&channel_id={canal}")["messages"]
     connus = {m["id"] for m in messages}
     messages = [m for m in appels if m["id"] not in connus] + messages
     vus = [{"de": m["author"]["name"], "genre": "personne" if humain(m) else "ia", "quand": m["created_at"], "texte": m["text"],

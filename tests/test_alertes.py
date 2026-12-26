@@ -1,5 +1,5 @@
 """Les alertes : on ne réveille que l'IA nommée, une fois, sans boucle. Faux salon, faux Codex, faux git."""
-import importlib.util, json, subprocess, tempfile, types, unittest
+import contextlib, importlib.util, io, json, subprocess, tempfile, types, unittest
 from pathlib import Path
 
 CHEMIN = Path(__file__).resolve().parent.parent / "serveur/salon/alertes.py"
@@ -92,6 +92,11 @@ class Alertes(unittest.TestCase):
         self.assertEqual(self.s.ou, ["g", "s"])
         self.assertEqual(["panier" in v for v in vus], [True, False])
         self.assertEqual([("dans #general" in v, "dans #stream-deck" in v, "#CANAL" in v) for v in vus], [(True, False, False), (False, True, False)])
+
+    def test_appel_sans_canal_ignore(self):
+        self.s.parle("@chatgpt-serveur ici"); self.s.parle("@chatgpt-serveur perdu", canal=None)
+        with contextlib.redirect_stderr(io.StringIO()): lots = A.par_canal(self.s.fil)
+        self.assertEqual([[m["text"] for m in lot] for lot in lots], [["@chatgpt-serveur ici"]])
 
     def test_compteur_public_sans_message_et_sans_perte(self):
         (self.d / "depot").mkdir(); self.s.parle("début"); v = self.veille("plume"); v.appels()
