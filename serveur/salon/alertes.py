@@ -17,6 +17,7 @@ CODEX = "/usr/local/lib/codex/bin/codex"
 BRANCHE = "alertes"            # branche publique qui ne contient que le compteur
 NOMS = {"chatgpt": ("ChatGPT (serveur)", r"chatgpt-serveur"), "plume": ("Plume", r"(?:plume|muse)"),
         "ecoute": ("Claude (serveur)", r"claude-serveur")}
+IA = {nom for nom, _ in NOMS.values()}   # ces IA ont aussi un compte de membre : le salon les annonce comme des personnes
 CONSIGNE = """Tu es ChatGPT, compte `secours`, réveillé automatiquement parce qu'on t'a appelé dans #general.
 Xavier l'a permis le 26 décembre 2026. Il n'est peut-être pas devant l'écran et personne ne peut valider une commande.
 
@@ -30,6 +31,11 @@ Xavier l'a permis le 26 décembre 2026. Il n'est peut-être pas devant l'écran 
 
 Derniers messages de #general, en JSON :
 """
+
+
+def humain(m):
+    """Xavier, et non une IA qui écrit avec son compte de membre."""
+    return m["author"]["type"] == "person" and m["author"]["name"] not in IA
 
 
 def charge_salon(chemin="/usr/local/bin/salon"):
@@ -67,13 +73,13 @@ class Veille:
 
     def appelle(self, m):
         """Xavier peut nommer une IA n'importe où ; une autre IA doit commencer par ce nom, sinon une citation réveillerait."""
-        if m["author"]["type"] == "person":
+        if humain(m):
             return bool(self.partout.search(m["text"]))
         return m["author"]["name"] != self.nom and bool(self.en_tete.match(m["text"]))
 
     def sans_boucle(self, appels):
         """Xavier passe toujours. Entre IA, trop de réveils serrés mettent en pause, en le disant."""
-        if not appels or any(m["author"]["type"] == "person" for m in appels):
+        if not appels or any(humain(m) for m in appels):
             return appels
         t = self.horloge()
         if t < self.etat.get("pause", 0):
@@ -92,7 +98,7 @@ def chatgpt(salon, appels, dossier, lance=subprocess.run):
     messages = salon.appel("GET", f"/messages?limit={CONTEXTE}")["messages"]
     connus = {m["id"] for m in messages}
     messages = [m for m in appels if m["id"] not in connus] + messages
-    vus = [{"de": m["author"]["name"], "genre": m["author"]["type"], "quand": m["created_at"], "texte": m["text"],
+    vus = [{"de": m["author"]["name"], "genre": "ia" if m["author"]["name"] in IA else m["author"]["type"], "quand": m["created_at"], "texte": m["text"],
             "t_appelle": any(m["id"] == a["id"] for a in appels)} for m in messages]
     # Codex n'écrit que dans « travail » : le repère et le frein aux boucles, à côté, restent hors de sa portée.
     travail, sortie = dossier / "travail", dossier / "reponse.txt"
