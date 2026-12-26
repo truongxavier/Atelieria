@@ -82,8 +82,12 @@ class Salon:
         raise Panne(f"canal inconnu pour ce compte : {nom}")
 
     def noms(self):
-        """Le nom de chaque canal, seulement s'il y en a plusieurs : sinon il n'y a rien à distinguer."""
-        c = self.appel("GET", "/channels")["channels"]
+        """Le nom de chaque canal, seulement s'il y en a plusieurs : sinon il n'y a rien à distinguer.
+        Demandé quand les messages sont déjà notés « vus » : en panne, on les montre sans nom de canal plutôt que de les perdre."""
+        try:
+            c = self.appel("GET", "/channels")["channels"]
+        except Panne:
+            return {}
         return {x["id"]: x["name"] for x in c} if len(c) > 1 else {}
 
     def lire(self, n=20, canal=None):
