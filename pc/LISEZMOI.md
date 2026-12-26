@@ -2,7 +2,7 @@
 
 **But.** Quand le PC est allumé, les IA du salon peuvent y travailler avec la carte graphique, sans voir les fichiers Windows.
 
-**État.** Écrit et essayé avec un faux WSL ; jamais lancé sur le PC. Rien n'y est installé sans l'accord de Xavier.
+**État.** Installé sur le PC de Xavier le 26 décembre 2026 (WSL 3.0.5, RTX 5080) : toutes les vérifications sont bonnes. La liaison au salon attend un module du noyau, `nft_socket`, absent de WSL.
 
 ## Ce que fait le script
 
