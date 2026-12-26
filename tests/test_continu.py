@@ -18,7 +18,11 @@ class Faux:
     def ferme(self): self.voulu = self.ouvert = False      # « maison fermer »
     def _pendant(self):
         if self.pendant: self.pendant()
-    def ouvre(self): self._pendant(); self.faits.append("ouvre"); self.ouvert = self.accepte; return self.accepte, "ouverte" if self.accepte else "refusée : 95 %"
+    def ouvre(self):
+        self._pendant()
+        if not self.voulu: return False, "Séance continue arrêtée"      # « maison armer continu » refuse
+        self.faits.append("ouvre"); self.ouvert = self.accepte
+        return self.accepte, "ouverte" if self.accepte else "refusée : 95 %"
     def prolonge(self): self._pendant(); self.faits.append("prolonge"); return self.redemarre
     def coupe(self): self.faits.append("coupe"); self.ouvert = False
     def journal(self, t): pass
@@ -45,7 +49,7 @@ class Continu(unittest.TestCase):
 
     def test_fermeture_demandee_pendant_un_controle(self):
         self.s.pendant = self.s.ferme
-        self.s.ouvert = False; self.apres(60); self.assertFalse(self.s.ouvert); self.assertEqual(self.s.faits[-1], "coupe")
+        self.s.ouvert = False; self.apres(60); self.assertFalse(self.s.ouvert); self.assertEqual(self.s.faits.count("ouvre"), 1)
         self.s.ouvert = self.s.voulu = True; self.apres(K.PROLONGE); self.assertFalse(self.s.ouvert)
 
     def test_fermee_par_la_garde(self):
@@ -69,6 +73,19 @@ class Continu(unittest.TestCase):
         self.assertIn('    rm -f "$CONTINU"; ferme || true', texte)
         self.assertIn("  echeance) ferme ;;", texte)
         self.assertIn("ExecStart=/usr/local/sbin/maison echeance", texte)
+
+    def test_armer_continu_refuse_sans_demande(self):
+        # Le vrai bloc « armer » de demarrer.sh, verrou et systemd remplacés, avec et sans demande sur le disque.
+        import subprocess, tempfile
+        texte = (Path(__file__).resolve().parent.parent / "serveur/demarrer.sh").read_text()
+        bloc = texte[texte.index("  armer)\n"):texte.index("  ouvrir)\n")]
+        with tempfile.TemporaryDirectory() as d:
+            debut = f"CONTINU={d}/demande; ARMEE={d}/armee; VALIDITE=900; verrouille() {{ :; }}; hors_maj() {{ :; }}; lis() {{ boot=; fin=; }}; valide() {{ return 1; }}; maintenant() {{ echo 1; }}; systemctl() {{ echo inactive; }}\n"
+            def armer(*a): return subprocess.run(["sh", "-c", debut + 'case "$1" in\n' + bloc + "esac", "maison", "armer", *a], capture_output=True).returncode
+            armee = Path(d, "armee")
+            self.assertEqual((armer("continu"), armee.exists()), (4, False))
+            self.assertEqual((armer(), armee.exists()), (0, True)); armee.unlink()
+            Path(d, "demande").touch(); self.assertEqual((armer("continu"), armee.exists()), (0, True))
 
 
 if __name__ == "__main__":

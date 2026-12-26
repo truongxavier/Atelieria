@@ -35,7 +35,7 @@ class Systeme:
         return any(l.startswith("séance fermée par la garde") for l in r.stdout.splitlines())
 
     def ouvre(self):
-        commande("/usr/local/sbin/maison", "armer")
+        commande("/usr/local/sbin/maison", "armer", "continu")
         r = commande("/usr/local/sbin/maison", "ouvrir", "60")
         return r.returncode == 0, (r.stdout.strip().splitlines() or ["sans réponse"])[-1]
 

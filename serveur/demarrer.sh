@@ -138,6 +138,8 @@ case "$1" in
     # Réservé à l'administrateur : absent des droits du compte de pilotage.
     verrouille || occupe
     hors_maj
+    # Séance continue : demande relue sous le verrou. Retirée ensuite, la fermeture qui suit reprend aussi l'autorisation.
+    [ "${2:-}" != continu ] || [ -f "$CONTINU" ] || { echo "Séance continue arrêtée : pas d'ouverture."; exit 4; }
     case "$(systemctl is-active agentes-runner.service || true)" in
       inactive|failed) ;;
       *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
