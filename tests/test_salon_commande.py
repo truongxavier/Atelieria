@@ -51,6 +51,15 @@ class Commande(unittest.TestCase):
         with self.assertRaises(S.Panne): self.s.neufs()
         self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
 
+    def test_panne_des_noms_montre_quand_meme_les_messages(self):
+        self.parle(); self.s.neufs(); self.parle(); vrai = self.s.appel
+        def appel(methode, chemin, *corps):
+            if chemin == "/channels": raise S.Panne("le salon répond 500")
+            return vrai(methode, chemin, *corps)
+        self.s.appel = appel
+        sortie = S.montre(self.s.neufs(), self.s.noms())
+        self.assertIn("m1", sortie); self.assertNotIn("#", sortie)
+
     def test_attendre(self):
         self.parle(); self.reponse = True
         self.assertEqual([m["author"]["name"] for m in self.s.attendre(10)], ["Plume", "DeepSeek"])

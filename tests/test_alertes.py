@@ -93,6 +93,17 @@ class Alertes(unittest.TestCase):
         self.assertEqual(["panier" in v for v in vus], [True, False])
         self.assertEqual([("dans #general" in v, "dans #stream-deck" in v, "#CANAL" in v) for v in vus], [(True, False, False), (False, True, False)])
 
+    def test_un_canal_en_panne_ne_perd_pas_les_autres(self):
+        self.s.parle("@chatgpt-serveur ici"); self.s.parle("@chatgpt-serveur là", canal="s"); vrai = self.s.canal
+        def canal(ident):
+            if ident == "g": raise OSError
+            return vrai(ident)
+        self.s.canal = canal
+        def lance(cmd, input, **k): Path(cmd[cmd.index("-o") + 1]).write_text("Vu."); return types.SimpleNamespace(returncode=0)
+        with contextlib.redirect_stderr(io.StringIO()) as e:
+            A.chatgpt_partout(self.s, self.s.fil, self.d, types.SimpleNamespace(Panne=KeyError), lance)
+        self.assertEqual((self.s.dits, self.s.ou, e.getvalue()), (["Vu."], ["s"], "panne : OSError\n"))
+
     def test_appel_sans_canal_ignore(self):
         self.s.parle("@chatgpt-serveur ici"); self.s.parle("@chatgpt-serveur perdu", canal=None)
         with contextlib.redirect_stderr(io.StringIO()): lots = A.par_canal(self.s.fil)

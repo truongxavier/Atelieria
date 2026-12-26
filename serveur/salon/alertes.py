@@ -99,7 +99,7 @@ class Veille:
 
 
 def par_canal(appels):
-    """Chaque canal a sa réponse, avec ses seuls messages : une conversation ne passe pas dans une autre."""
+    """Chaque canal a sa réponse, et on n'y transmet que ses messages. Ce n'est pas une barrière : ChatGPT peut lire les autres canaux de son compte."""
     lots = {}
     for m in appels:
         if m.get("channel_id"):
@@ -136,6 +136,14 @@ def chatgpt(salon, appels, dossier, lance=subprocess.run):
     salon.dire(reponse, canal)
 
 
+def chatgpt_partout(salon, appels, dossier, module, lance=subprocess.run):
+    for lot in par_canal(appels):
+        try:                                  # un canal en panne ne fait pas perdre l'appel des autres
+            chatgpt(salon, lot, dossier, lance)
+        except Exception as e:
+            panne(e, module)
+
+
 def git(depot, *args):
     subprocess.run(["git", "-C", str(depot), *args], check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -155,6 +163,10 @@ def compteur(veille, appels, depot, git=git):
     return True
 
 
+def panne(e, module):                         # le type seul : le détail pourrait contenir un message
+    print(f"panne : {e if isinstance(e, module.Panne) else type(e).__name__}", file=sys.stderr, flush=True)
+
+
 def main(args):
     if len(args) != 1 or args[0] not in NOMS:
         print(__doc__)
@@ -172,12 +184,11 @@ def main(args):
                 print("APPEL\n" + module.montre(appels, salon.noms()))
                 return 0
             if qui == "chatgpt":
-                for lot in par_canal(appels):
-                    chatgpt(salon, lot, dossier)
+                chatgpt_partout(salon, appels, dossier, module)
             if qui == "plume":
                 compteur(veille, appels, dossier / "depot")
-        except Exception as e:                # le type seul : le détail pourrait contenir un message
-            print(f"panne : {e if isinstance(e, module.Panne) else type(e).__name__}", file=sys.stderr, flush=True)
+        except Exception as e:
+            panne(e, module)
         if qui == "ecoute" and time.monotonic() > fin:
             print("écoute terminée sans appel")
             return 0
