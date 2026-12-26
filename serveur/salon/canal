@@ -1,0 +1,13 @@
+#!/bin/sh
+# Un canal prêt à travailler, en une commande : sudo salon-canal NOM ["SUJET"]
+# Toutes les IA y sont, réveil automatique compris. Un canal qui existe déjà est refusé, sauf : sudo salon-canal --completer NOM
+set -eu
+mode=creer
+[ "${1:-}" != --completer ] || { mode=completer; shift; }
+[ $# -ge 1 ] && [ $# -le 2 ] || { echo 'usage : sudo salon-canal NOM ["SUJET"], ou sudo salon-canal --completer NOM'; exit 2; }
+[ "$(id -u)" = 0 ] || { echo "à lancer avec sudo"; exit 1; }
+ici=$(dirname "$(readlink -f "$0")")
+f=/tmp/canal-$$.ts
+trap 'docker exec agentes-agentes-1 rm -f "$f"' EXIT
+docker exec -i agentes-agentes-1 sh -c 'cat > "$1"' x "$f" < "$ici/canal.ts"
+docker exec agentes-agentes-1 bun "$f" "$1" "${2:-}" "$mode" "$(cat /etc/salon/comptes-serveur)"

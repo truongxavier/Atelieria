@@ -1,5 +1,5 @@
 """Les alertes : on ne réveille que l'IA nommée, une fois, sans boucle. Faux salon, faux Codex, faux git."""
-import importlib.util, json, subprocess, tempfile, types, unittest
+import contextlib, importlib.util, io, json, subprocess, tempfile, types, unittest
 from pathlib import Path
 
 CHEMIN = Path(__file__).resolve().parent.parent / "serveur/salon/alertes.py"
@@ -9,14 +9,17 @@ spec.loader.exec_module(A)
 
 
 class FauxSalon:
-    def __init__(self): self.fil, self.dits = [], []
-    def parle(self, texte, nom="Truong", genre="person"):
-        self.fil.append({"id": f"{len(self.fil):05}", "author": {"type": genre, "name": nom}, "text": texte, "created_at": "2026"})
-    def appel(self, methode, chemin): return {"messages": self.fil[-int(chemin.split("=")[1]):]}
+    def __init__(self): self.fil, self.dits, self.ou = [], [], []
+    def parle(self, texte, nom="Truong", genre="person", canal="g"):
+        self.fil.append({"channel_id": canal, "id": f"{len(self.fil):05}", "author": {"type": genre, "name": nom}, "text": texte, "created_at": "2026"})
+    def appel(self, methode, chemin):
+        q = dict(x.split("=") for x in chemin.split("?")[1].split("&"))
+        return {"messages": [m for m in self.fil if q.get("channel_id") in (None, m["channel_id"])][-int(q["limit"]):]}
+    def canal(self, ident): return {"id": ident, "name": {"g": "general", "s": "stream-deck"}[ident]}
     def depuis(self, repere):
         m = [x for x in self.fil if x["id"] > repere]
         return m, (m[-1]["id"] if m else repere)
-    def dire(self, texte): self.dits.append(texte)
+    def dire(self, texte, canal=None): self.dits.append(texte); self.ou.append(canal)
 
 
 class Alertes(unittest.TestCase):
@@ -75,11 +78,25 @@ class Alertes(unittest.TestCase):
         self.assertEqual((self.s.dits, cmd[cmd.index("-s") + 1]), (["Relu."], "workspace-write"))
         self.assertEqual((cmd[cmd.index("-C") + 1], list((self.d / "travail").iterdir())), (str(self.d / "travail"), []))
         self.assertFalse(any("bypass" in c or "relis" in c for c in cmd))
-        donnees = json.loads(entree.removeprefix(A.CONSIGNE))                  # le message reste une donnée
+        donnees = json.loads(entree.removeprefix(A.CONSIGNE.replace("#CANAL", "#general")))                  # le message reste une donnée
         self.assertEqual((donnees[-1]["texte"], donnees[-1]["t_appelle"]), (self.s.fil[-1]["text"], True))
         def lent(cmd, **k): raise subprocess.TimeoutExpired(cmd, 1)
         for rate in (lent, lambda *a, **k: types.SimpleNamespace(returncode=1)):
             A.chatgpt(self.s, self.s.fil[-1:], self.d, rate); self.assertIn("pas pu répondre", self.s.dits[-1])
+
+    def test_chaque_canal_a_sa_reponse_et_ses_seuls_messages(self):
+        self.s.parle("panier de général"); self.s.parle("@chatgpt-serveur ici"); self.s.parle("@chatgpt-serveur là", canal="s"); vus = []
+        def lance(cmd, input, **k):
+            vus.append(input); Path(cmd[cmd.index("-o") + 1]).write_text("Vu."); return types.SimpleNamespace(returncode=0)
+        for lot in A.par_canal(self.s.fil[1:]): A.chatgpt(self.s, lot, self.d, lance)
+        self.assertEqual(self.s.ou, ["g", "s"])
+        self.assertEqual(["panier" in v for v in vus], [True, False])
+        self.assertEqual([("dans #general" in v, "dans #stream-deck" in v, "#CANAL" in v) for v in vus], [(True, False, False), (False, True, False)])
+
+    def test_appel_sans_canal_ignore(self):
+        self.s.parle("@chatgpt-serveur ici"); self.s.parle("@chatgpt-serveur perdu", canal=None)
+        with contextlib.redirect_stderr(io.StringIO()): lots = A.par_canal(self.s.fil)
+        self.assertEqual([[m["text"] for m in lot] for lot in lots], [["@chatgpt-serveur ici"]])
 
     def test_compteur_public_sans_message_et_sans_perte(self):
         (self.d / "depot").mkdir(); self.s.parle("début"); v = self.veille("plume"); v.appels()
