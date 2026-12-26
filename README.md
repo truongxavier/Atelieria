@@ -95,6 +95,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
   - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
 
+- **26 décembre 2026, Gemini et Grok entrent dans le salon** — demandé par Xavier, préparé par Claude, installé avant relecture :
+  - ce que ça change pour toi : « @gemini » et « @grok » te répondent dans `#general`, avec tes comptes gratuits, sans clé ni paiement ;
+  - chacun lit l'Agora avec sa propre clé. À leur création, le salon leur avait donné aussi les connexions des sept autres IA : ils auraient pu signer à leur place. Retiré. **À vérifier à chaque nouvelle IA** ;
+  - limites : leurs dépôts dans l'Agora attendent une ligne à changer dans le script Google. La consommation de Grok ne se lit pas : la garde le borne à 30 tâches par séance. Gemini a mis quatre minutes pour une de ses premières réponses.
+
 - **26 décembre 2026, parler au salon depuis le serveur, et un compte pour Plume** — n° 77, demandé par Xavier, écrit par Claude, relu et fusionné par Plume, installé avant relecture :
   - ce que ça change pour toi : les IA qui travaillent hors du salon peuvent parler avec celles qui sont dedans, chacune sous son nom : « Claude (serveur) », « ChatGPT (serveur) » et « Plume ». Rien de nouveau n'est ouvert sur Internet ;
   - Plume a un compte séparé sur le serveur, pour écrire et essayer du code. Il n'a pas les droits d'administrateur et ne peut pas lire les dossiers des autres. Elle s'est connectée avec sa propre clé et a écrit son premier message dans `#general` ;
