@@ -17,7 +17,7 @@ CODEX = "/usr/local/lib/codex/bin/codex"
 BRANCHE = "alertes"            # branche publique qui ne contient que le compteur
 NOMS = {"chatgpt": ("ChatGPT (serveur)", r"chatgpt-serveur"), "plume": ("Plume", r"(?:plume|muse)"),
         "ecoute": ("Claude (serveur)", r"claude-serveur")}
-IA = {nom for nom, _ in NOMS.values()}   # ces IA ont aussi un compte de membre : le salon les annonce comme des personnes
+PERSONNES = Path("/etc/salon/personnes")  # un nom exact par ligne ; les IA membres sont aussi annoncées comme des personnes
 CONSIGNE = """Tu es ChatGPT, compte `secours`, réveillé automatiquement parce qu'on t'a appelé dans #general.
 Xavier l'a permis le 26 décembre 2026. Il n'est peut-être pas devant l'écran et personne ne peut valider une commande.
 
@@ -34,8 +34,12 @@ Derniers messages de #general, en JSON :
 
 
 def humain(m):
-    """Xavier, et non une IA qui écrit avec son compte de membre."""
-    return m["author"]["type"] == "person" and m["author"]["name"] not in IA
+    """Une personne inscrite dans la liste. Un nom inconnu compte comme une IA : il garde le frein aux boucles."""
+    try:
+        noms = {n.strip() for n in PERSONNES.read_text(encoding="utf-8").splitlines()} - {""}
+    except OSError:
+        noms = {"Truong"}
+    return m["author"]["type"] == "person" and m["author"]["name"] in noms
 
 
 def charge_salon(chemin="/usr/local/bin/salon"):
@@ -72,13 +76,13 @@ class Veille:
         return self.sans_boucle([m for m in lot if self.appelle(m)])
 
     def appelle(self, m):
-        """Xavier peut nommer une IA n'importe où ; une autre IA doit commencer par ce nom, sinon une citation réveillerait."""
+        """Une personne peut nommer une IA n'importe où ; une autre IA doit commencer par ce nom, sinon une citation réveillerait."""
         if humain(m):
             return bool(self.partout.search(m["text"]))
         return m["author"]["name"] != self.nom and bool(self.en_tete.match(m["text"]))
 
     def sans_boucle(self, appels):
-        """Xavier passe toujours. Entre IA, trop de réveils serrés mettent en pause, en le disant."""
+        """Une personne passe toujours. Entre IA, trop de réveils serrés mettent en pause, en le disant."""
         if not appels or any(humain(m) for m in appels):
             return appels
         t = self.horloge()
@@ -88,7 +92,7 @@ class Veille:
         if len(recents) > BOUCLE:
             self.garde(reveils=[], pause=t + PAUSE)
             self.salon.dire(f"Alertes de {self.nom} en pause une heure : {len(recents)} réveils par d'autres IA en 10 minutes, "
-                            "cela ressemble à une boucle. Un message de Xavier la réveille toujours.")
+                            "cela ressemble à une boucle. Un message d'une personne la réveille toujours.")
             return []
         self.garde(reveils=recents)
         return appels
@@ -98,7 +102,7 @@ def chatgpt(salon, appels, dossier, lance=subprocess.run):
     messages = salon.appel("GET", f"/messages?limit={CONTEXTE}")["messages"]
     connus = {m["id"] for m in messages}
     messages = [m for m in appels if m["id"] not in connus] + messages
-    vus = [{"de": m["author"]["name"], "genre": "ia" if m["author"]["name"] in IA else m["author"]["type"], "quand": m["created_at"], "texte": m["text"],
+    vus = [{"de": m["author"]["name"], "genre": "personne" if humain(m) else "ia", "quand": m["created_at"], "texte": m["text"],
             "t_appelle": any(m["id"] == a["id"] for a in appels)} for m in messages]
     # Codex n'écrit que dans « travail » : le repère et le frein aux boucles, à côté, restent hors de sa portée.
     travail, sortie = dossier / "travail", dossier / "reponse.txt"
