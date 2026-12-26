@@ -1,5 +1,5 @@
 """La garde d'une séance : ferme quand la consommation s'emballe ou ne se lit plus. Sans base ni réseau."""
-import re, types, unittest
+import re, types, unittest, unittest.mock
 from pathlib import Path
 
 SCRIPT = (Path(__file__).resolve().parent.parent / "serveur" / "demarrer.sh").read_text(encoding="utf-8")
@@ -114,6 +114,21 @@ class Garde(unittest.TestCase):
         self.assertIsNone(self.joue(faux, faux, releve(), faux, faux, releve()))
         self.assertEqual(self.joue(faux, faux, faux), ("séance fermée par la garde : consommation illisible", 3))
         self.assertEqual(self.joue(faux, muet, faux, muet, faux)[1], 5)
+
+    def test_requete_refusee(self):
+        """Une erreur de la base est une réponse : trois lectures. Une base injoignable est un silence : dix minutes."""
+        def psql(code, erreur, sortie=b""):
+            return lambda *a, **k: types.SimpleNamespace(returncode=code, stderr=erreur, stdout=sortie)
+        cas = [(psql(1, b'ERROR:  column "usage" does not exist\nLINE 1: select\n'), ValueError),
+               (psql(0, b""), ValueError),                                            # réponse vide
+               (psql(2, b"psql: error: connection to server failed: FATAL:  the database system is starting up\n"), OSError),
+               (psql(1, b"Error response from daemon: container is not running\n"), OSError)]
+        for faux, attendu in cas:
+            with self.subTest(attendu=attendu), unittest.mock.patch.object(G.subprocess, "run", faux):
+                with self.assertRaises(Exception) as vu: G.lis(T)
+                self.assertIsInstance(vu.exception, attendu)
+                raison, lus = self.joue(*[vu.exception] * 40)
+                self.assertEqual(("illisible" in raison, lus), (True, 3) if attendu is ValueError else (False, 31))
 
     def test_salon_muet(self):
         """Constaté le 26 décembre : serveur saturé, séance fermée après trois lectures ratées, sans aucune limite atteinte."""

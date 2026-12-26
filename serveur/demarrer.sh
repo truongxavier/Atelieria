@@ -413,8 +413,10 @@ def juge(releve, planchers):
 def lis(debut):
     r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc",
                         SQL.format(debut=int(debut))], capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+    if any(l.startswith(b"ERROR:") for l in r.stderr.splitlines()):
+        raise ValueError("requête refusée par la base")   # elle a répondu : ce n'est pas un silence
     if r.returncode:
-        raise OSError("base illisible")
+        raise OSError("base sans réponse")
     return json.loads(r.stdout)
 
 
@@ -430,10 +432,14 @@ def garde(lis, dors, dis, heure=time.monotonic):
     """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
     planchers, rates, muets, lu = {}, 0, 0, heure()
     while True:
-        raison = None
+        raison, muet = None, False
         try:
             releve = lis()
+        except (OSError, subprocess.SubprocessError):
+            muet = True
         except Exception:
+            releve = None            # la base a répondu, mais rien d'utilisable : « juge » le dira illisible
+        if muet:
             # Rien reçu : un serveur lent n'est pas une consommation qui s'emballe. Plusieurs échecs exigés, pour qu'un
             # serveur figé puis revenu ait droit à un nouvel essai.
             muets += 1
