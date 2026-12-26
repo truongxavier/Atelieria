@@ -1,0 +1,65 @@
+"""La commande « salon » : jeton propre à chaque compte, lecture sans trou, attente bornée. Faux salon, sans réseau."""
+import importlib.util, os, tempfile, unittest
+from pathlib import Path
+
+CHEMIN = Path(__file__).resolve().parent.parent / "serveur/salon/salon.py"
+spec = importlib.util.spec_from_file_location("salon_commande", CHEMIN)
+S = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(S)
+
+
+class Commande(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
+        self.d = Path(t.name); self.fil, self.postes, self.temps = [], [], 0
+        self.canaux = [{"id": "g", "name": "general", "can_post": True}, {"id": "a", "name": "agora", "can_post": False}]
+        (self.d / "jeton").write_text("agi_fictif\n"); os.chmod(self.d / "jeton", 0o600); (self.d / "nom").write_text("Plume")
+        self.s = S.Salon(self.d, self.appel, self.dort, lambda: self.temps)
+
+    def appel(self, jeton, methode, chemin, corps=None):
+        self.assertEqual(jeton, "agi_fictif")
+        if chemin == "/channels": return {"channels": self.canaux}
+        if methode == "POST": self.postes.append(corps); return {}
+        q = dict(x.split("=") for x in chemin.split("?")[1].split("&")); n = int(q["limit"])
+        return {"messages": [m for m in self.fil if m["id"] > q["after"]][:n] if "after" in q else self.fil[-n:]}
+
+    def parle(self, nom="Truong", genre="person"):
+        self.fil.append({"id": f"{len(self.fil):05}", "author": {"type": genre, "name": nom}, "text": f"m{len(self.fil)}",
+                         "created_at": "2026-12-26T10:00:00Z"})
+
+    def dort(self, s):
+        self.temps += s
+        if self.temps == 30: self.parle("Plume", "app")
+        if self.temps == 60 and self.reponse: self.parle("DeepSeek", "agent")
+
+    def test_neufs_sans_trou_ni_doublon(self):
+        self.parle(); self.assertEqual(len(self.s.neufs()), 1)
+        for _ in range(250): self.parle()
+        self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
+        self.assertEqual(self.s.neufs(), []); self.assertEqual(S.montre([]), "rien de neuf")
+
+    def test_attendre(self):
+        self.parle(); self.reponse = True
+        self.assertEqual([m["author"]["name"] for m in self.s.attendre(10)], ["Plume", "DeepSeek"])
+        self.assertEqual(self.temps, 60)                  # son propre message ne la réveille pas
+        self.reponse = False
+        self.s.attendre(1); self.assertEqual(self.temps, 120)
+
+    def test_dire(self):
+        self.assertIn("general", self.s.dire(" @deepseek bonjour "))
+        self.assertEqual((self.postes[0]["channel_id"], self.postes[0]["text"]), ("g", "@deepseek bonjour"))
+        for mauvais in ("  ", "😀" * 4001):
+            with self.assertRaises(S.Panne): self.s.dire(mauvais)
+        self.canaux[1]["can_post"] = True
+        with self.assertRaises(S.Panne): self.s.dire("où ?")
+        self.assertEqual(len(self.postes), 1)
+
+    def test_jeton_protege(self):
+        os.chmod(self.d / "jeton", 0o644)
+        with self.assertRaises(S.Panne): S.Salon(self.d, self.appel)
+        (self.d / "jeton").unlink()
+        with self.assertRaises(S.Panne): S.Salon(self.d, self.appel)
+
+
+if __name__ == "__main__":
+    unittest.main()
