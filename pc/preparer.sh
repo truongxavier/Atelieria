@@ -5,12 +5,15 @@ set -eu
 
 case "$1" in
 installer)
+  # Marque lue par preparer.ps1 : un autre Linux du même nom n'est jamais modifié.
+  touch /etc/agora-ia
   # Ni disques Windows, ni programmes Windows dans ce Linux ; la carte graphique reste.
   cat > /etc/wsl.conf <<'FIN'
 [boot]
 systemd=true
 [automount]
 enabled=false
+mountFsTab=false
 [interop]
 enabled=false
 appendWindowsPath=false

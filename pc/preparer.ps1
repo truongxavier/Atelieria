@@ -30,7 +30,10 @@ function Preparer-Agora([string]$Version) {
 
     Write-Host "3/5 Installation du Linux « $nom » (quelques minutes)"
     $presents = @(& wsl.exe --list --quiet | ForEach-Object { $_.Trim() })
-    if ($presents -contains $nom) { Write-Host "  déjà là" }
+    if ($presents -contains $nom) {
+        Wsl @('-d', $nom, '-u', 'root', '--cd', '/', '--exec', 'test', '-f', '/etc/agora-ia') "Un Linux « $nom » existe déjà et ne vient pas de ce script : rien n'a été modifié."
+        Write-Host "  déjà là, créé par ce script"
+    }
     else { Wsl @('--install', '-d', 'Debian', '--name', $nom, '--no-launch') "Installation de Debian refusée." }
     Lancer 'installer' "Réglage du Linux « $nom » échoué."
     Wsl @('--terminate', $nom) "Redémarrage du Linux « $nom » échoué."
