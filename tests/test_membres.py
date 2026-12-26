@@ -243,7 +243,8 @@ class Membres(unittest.TestCase):
 
     def test_majuscules_et_tiret_bas_n_echappent_pas_au_masquage(self):
         cle = "sk-" + "a" * 30
-        for a in ("SALON.B1.TS.NET", "HTTPS://Salon.b1.Ts.Net/Org?m=1", "fd7a:115C:A1E0::1", "FD7A:115C:A1E0::1", "[FD7A::1]:80", "fd7a:115c::", "[FD7A::]:80", "fd7a:115c:a1e0::/48", "fd7a::ffff:10.0.0.1"):
+        for a in ("SALON.B1.TS.NET", "HTTPS://Salon.b1.Ts.Net/Org?m=1", "fd7a:115C:A1E0::1", "FD7A:115C:A1E0::1", "[FD7A::1]:80", "fd7a:115c::", "[FD7A::]:80", "fd7a:115c:a1e0::/48", "fd7a::ffff:10.0.0.1",
+                  "fe80::1", "FE80::a:B%eth0", "[fe80::1%25wlan0]:80", "febf::", "169.254.1.2"):
             self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
         for a in ("_", "CLE_", "é", "-", "="):
             self.assertEqual(membres.texte(a + cle), a + "[masqué]")
