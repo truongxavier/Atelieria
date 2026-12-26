@@ -47,7 +47,9 @@ class Salon:
         f = self.dossier / "vu"
         if ident is None:
             return f.read_text().strip() if f.is_file() else ""
-        f.write_text(ident)
+        neuf = self.dossier / f"vu.{os.getpid()}"
+        neuf.write_text(ident)
+        os.replace(neuf, f)             # d'un coup : un arrêt au milieu ne laisse pas un repère vide
 
     def lire(self, n=20):
         m = self.appel("GET", f"/messages?limit={max(1, min(n, 100))}")["messages"]
@@ -55,28 +57,37 @@ class Salon:
             self.vu(m[-1]["id"])
         return m
 
+    def depuis(self, repere):
+        """Tout ce qui suit ce repère, et le nouveau repère. N'écrit rien : c'est à la remise du lot qu'on note « vu »."""
+        tout = []
+        while True:
+            m = self.appel("GET", f"/messages?limit=100&after={repere}")["messages"]
+            if m and m[-1]["id"] == repere:
+                raise Panne("le salon renvoie toujours la même page")
+            tout += m
+            repere = m[-1]["id"] if m else repere
+            if len(m) < 100:
+                return tout, repere
+
     def neufs(self):
         if not self.vu():
             return self.lire()
-        tout, dernier = [], self.vu()
-        while True:
-            m = self.appel("GET", f"/messages?limit=100&after={dernier}")["messages"]
-            if m:
-                dernier = m[-1]["id"]
-            tout += m
-            if len(m) < 100:
-                self.vu(dernier)        # à la fin seulement : une panne entre deux pages ne fait rien perdre
-                return tout
+        lot, repere = self.depuis(self.vu())
+        self.vu(repere)
+        return lot
 
     def attendre(self, minutes=10):
-        """Le premier lot qui contient un message d'un autre ; les siens seuls ne réveillent pas."""
+        """Le premier lot qui contient un message d'un autre ; les siens seuls ne réveillent pas.
+        Une panne pendant l'attente ne marque rien comme vu : tout revient à l'appel suivant."""
         if not self.vu():
             self.lire(1)
-        fin, lot = self.horloge() + 60 * max(1, min(minutes, 55)), []
+        fin, lot, repere = self.horloge() + 60 * max(1, min(minutes, 55)), [], self.vu()
         moi = (self.dossier / "nom").read_text().strip() if (self.dossier / "nom").is_file() else None
         while True:
-            lot += self.neufs()
-            if any(not (m["author"]["type"] == "app" and m["author"]["name"] == moi) for m in lot) or self.horloge() >= fin:
+            m, repere = self.depuis(repere)
+            lot += m
+            if any(not (x["author"]["type"] == "app" and x["author"]["name"] == moi) for x in lot) or self.horloge() >= fin:
+                self.vu(repere)
                 return lot
             self.dort(PAS)
 

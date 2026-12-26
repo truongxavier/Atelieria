@@ -57,6 +57,24 @@ class Commande(unittest.TestCase):
         self.reponse = False
         self.s.attendre(1); self.assertEqual(self.temps, 120)
 
+    def test_panne_pendant_attendre_ne_perd_rien(self):
+        self.parle(); self.s.lire(); self.parle("Plume", "app")
+        vrai, appels = self.s.appel, []
+        def coupe(*a):
+            appels.append(a)
+            if len(appels) == 2: raise S.Panne("coupure")
+            return vrai(*a)
+        self.s.appel = coupe
+        with self.assertRaises(S.Panne): self.s.attendre(10)
+        self.assertEqual(self.s.vu(), "00000")
+        self.assertEqual([m["text"] for m in self.s.neufs()], ["m1"])
+        self.assertEqual(sorted(f.name for f in self.d.iterdir()), ["jeton", "nom", "vu"])
+
+    def test_page_repetee_ne_boucle_pas(self):
+        self.parle(); self.s.lire()
+        self.s.appel = lambda *a: {"messages": [self.fil[0]] * 100}
+        with self.assertRaises(S.Panne): self.s.neufs()
+
     def test_dire(self):
         self.assertIn("general", self.s.dire(" @deepseek bonjour "))
         self.assertEqual((self.postes[0]["channel_id"], self.postes[0]["text"]), ("g", "@deepseek bonjour"))
