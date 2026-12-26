@@ -21,10 +21,11 @@ class Commande(unittest.TestCase):
         if chemin == "/channels": return {"channels": self.canaux}
         if methode == "POST": self.postes.append(corps); return {}
         q = dict(x.split("=") for x in chemin.split("?")[1].split("&")); n = int(q["limit"])
-        return {"messages": [m for m in self.fil if m["id"] > q["after"]][:n] if "after" in q else self.fil[-n:]}
+        fil = [m for m in self.fil if q.get("channel_id") in (None, m["channel_id"])]
+        return {"messages": [m for m in fil if m["id"] > q["after"]][:n] if "after" in q else fil[-n:]}
 
-    def parle(self, nom="Truong", genre="person"):
-        self.fil.append({"id": f"{len(self.fil):05}", "author": {"type": genre, "name": nom}, "text": f"m{len(self.fil)}",
+    def parle(self, nom="Truong", genre="person", canal="g"):
+        self.fil.append({"channel_id": canal, "id": f"{len(self.fil):05}", "author": {"type": genre, "name": nom}, "text": f"m{len(self.fil)}",
                          "created_at": "2026-12-26T10:00:00Z"})
 
     def dort(self, s):
@@ -49,6 +50,15 @@ class Commande(unittest.TestCase):
         self.s.appel = coupe
         with self.assertRaises(S.Panne): self.s.neufs()
         self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
+
+    def test_panne_des_noms_montre_quand_meme_les_messages(self):
+        self.parle(); self.s.neufs(); self.parle(); vrai = self.s.appel
+        def appel(methode, chemin, *corps):
+            if chemin == "/channels": raise S.Panne("le salon répond 500")
+            return vrai(methode, chemin, *corps)
+        self.s.appel = appel
+        sortie = S.montre(self.s.neufs(), self.s.noms())
+        self.assertIn("m1", sortie); self.assertNotIn("#", sortie)
 
     def test_attendre(self):
         self.parle(); self.reponse = True
@@ -93,6 +103,16 @@ class Commande(unittest.TestCase):
         with self.assertRaises(S.Panne): self.s.dire("où ?")
         self.assertEqual(len(self.postes), 1)
 
+    def test_canal_nomme(self):
+        self.parle(); self.parle(canal="a")
+        self.assertEqual([m["id"] for m in self.s.lire(5, "general")], ["00000"])
+        self.assertEqual(self.s.vu(), "")                      # l'autre canal a peut-être du neuf : rien n'est noté vu
+        self.assertIn("#agora Truong", S.montre(self.s.lire(), self.s.noms())); self.assertEqual(self.s.vu(), "00001")
+        for refus in ("inconnu", "agora"):                     # agora : lecture seule
+            with self.assertRaises(S.Panne): self.s.dire("x", refus)
+        self.s.dire("x", "#general"); self.assertEqual(self.postes[0]["channel_id"], "g")
+        self.canaux.pop(); self.assertNotIn("#general", S.montre(self.s.lire(1), self.s.noms()))
+
     def test_jeton_protege(self):
         os.chmod(self.d / "jeton", 0o644)
         with self.assertRaises(S.Panne): S.Salon(self.d, self.appel)
@@ -113,6 +133,15 @@ class Commande(unittest.TestCase):
         self.assertEqual(self.postes, [])
         os.chmod(self.d / "membre.json", 0o644)
         with self.assertRaisesRegex(S.Panne, "chmod 600"): self.s.dire("x")
+
+
+    def test_en_membre_dans_le_canal_demande(self):
+        import json
+        (self.d / "membre.json").write_text(json.dumps(dict(url="http://salon", email="e", password="p", espace="o", canal="c")))
+        os.chmod(self.d / "membre.json", 0o600); (self.d / "session").write_text("s=1"); ou = []
+        self.s.appel_membre = lambda url, chemin, corps, session: (ou.append(chemin), (201, "s=1"))[1]
+        self.s.dire("x"); self.s.dire("x", "agora")
+        self.assertEqual([c.split("/")[4] for c in ou], ["c", "a"])
 
 
 if __name__ == "__main__":

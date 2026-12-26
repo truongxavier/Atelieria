@@ -179,7 +179,13 @@ U=http://localhost:3000
 api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: application/json' "$@"; }
 id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
 verifie "compte factice du salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Essai\",\"email\":\"a@essai.invalid\",\"password\":\"$(openssl rand -hex 16)\"}" $U/api/auth/sign-up/email)" 200
-api -w ' [%{http_code}]' -d '{"name":"Essai"}' $U/api/app/organizations > /root/g/espace; O=$(id_de < /root/g/espace)
+# La page d'accueil répond avant que le salon ait retrouvé sa base : on réessaie, 60 secondes au plus, et on dit combien de fois.
+debut=$(date +%s); n=0; O=
+while [ -z "$O" ] && { [ "$n" = 0 ] || [ $(( $(date +%s) - debut )) -lt 60 ]; }; do
+  [ "$n" = 0 ] || sleep 5; n=$((n + 1))
+  api -m 10 -w ' [%{http_code}]' -d '{"name":"Essai"}' $U/api/app/organizations > /root/g/espace; O=$(id_de < /root/g/espace)
+done
+echo "INFO  création de l'espace : $n essai(s), $(( $(date +%s) - debut )) s"
 if [ -n "$O" ]; then echo "OK    espace d'essai créé"; else echo "ECHEC espace d'essai non créé, réponse du salon :"; tail -c 600 /root/g/espace; echo; echo ECHEC > /root/g/echec; docker logs --tail 15 agentes-agentes-1 2>&1 | cut -c1-300; fi
 cree() { api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $1\",\"handle\":\"temoin-$1\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents"; }
 sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
@@ -239,8 +245,8 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   echo "INFO  envois/tâches vus pendant le va-et-vient : $(sort /root/g/vus | uniq -c | tr '\n' ';')"
   verifie "va-et-vient : jamais zéro partout, jamais deux fois" "$(grep -cE '^(0/1|1/0)$' /root/g/vus) $(sort -u /root/g/vus | wc -l) $(wc -c < /root/g/va.log)" "80 2 0"
   sql "delete from outbox where kind like 'essai.%'; update agent_runs set status = 'queued', error = null, started_at = null, finished_at = null" >/dev/null
+  verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant" # salon encore figé : il pourrait prendre la tâche
   docker unpause agentes-agentes-1 >/dev/null
-  verifie "lecture sans effet sur la file" "$(sql "select md5(string_agg(r::text, ',' order by id)) from agent_runs r")" "$avant"
   docker stop -t 5 agentes-postgres-1 >/dev/null; maison taches >/dev/null 2>&1; verifie "base arrêtée : illisible, jamais zéro" "$?" 3
   docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu" "$(salon)" 200
   refuse "une tâche en attente : arrêt" "tâche attend"

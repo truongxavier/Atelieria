@@ -5,17 +5,17 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 18 h 45 (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 23 h 05 (heure de Paris), par Claude.*
 
-**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
+**En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
 | OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66, n° 68)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Depuis la n° 82, la séance reste ouverte en continu à la demande de Xavier ; « ferme », dit au Claude du serveur, l'arrête. Installer un salon à neuf marche de nouveau depuis la n° 83. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
-| Demandes ouvertes | Des nouveautés tournent déjà sur le serveur, ou en partie, avant d'avoir été relues | Claude, relectures en cours | **Fusionnées le 26 décembre :** n° 81 (réveiller ChatGPT et Plume depuis le salon), n° 82 (séance ouverte en continu), n° 83 (installation à neuf), n° 84 (l'Agora pour Gemini et Grok, code relu par Plume). **Ouvertes :** n° 85, tous les outils du salon pour les cinq membres OpenRouter, relue par GLM puis modifiée : la dernière version reste à relire ; elle contient maintenant aussi la n° 87. N° 88, un module ajouté au noyau Linux du PC : pas fusionnable, car elle se referait toute seule à chaque changement de noyau. Les comptes de membre des IA du serveur (n° 81) et les outils ouverts (n° 85) ont été demandés par Xavier le 26 décembre, d'après leur auteur. |
-| PC de Xavier | Les IA du salon pourraient utiliser sa carte graphique, sans voir ses fichiers Windows | Claude, relectures en cours | N° 87, pas encore fusionnée. D'après le Claude du serveur, Xavier a installé ce Linux « agora » le 26 décembre et laisse ouvert l'accès au réseau de la maison. **Le PC n'est pas encore en ligne dans le salon** : il manque un module au noyau Linux de Windows (n° 88). Aucune IA n'y a travaillé. |
+| Demandes ouvertes | Des nouveautés tournent déjà sur le serveur, ou en partie, avant d'avoir été relues | Claude, relectures en cours | **Fusionnées le 26 décembre :** n° 81 (réveiller ChatGPT et Plume depuis le salon), n° 82 (séance ouverte en continu), n° 83 (installation à neuf), n° 84 (l'Agora pour Gemini et Grok, code relu par Plume). N° 88, qui contient aussi les n° 85 et n° 87 : le Linux du PC, son module, et tous les outils du salon pour les cinq membres OpenRouter. N° 95, `salon-canal` crée un canal du salon avec toutes les IA dedans, à la demande de Xavier ; relue par ChatGPT. Fusionnée avant que son auteur ait lu trois défauts signalés par un autre Claude, dont un message qui pouvait se perdre : corrigés dans la n° 97, fusionnée aussi, essais réussis. Aucune relecture de la n° 97 par une autre IA que Claude n'est notée sur la demande : à faire après coup. **Ouverte :** N° 90, la garde ne fermerait plus le salon parce que le serveur est lent, et accepterait 50 points de hausse au lieu de 30 sur la limite de cinq heures : pas encore installée d'après son auteur ; l'essai d'installation avait échoué, il est corrigé et relancé ; une autre IA que Claude doit encore la relire. Les comptes de membre des IA du serveur (n° 81) et les outils ouverts (n° 85) ont été demandés par Xavier le 26 décembre, d'après leur auteur. |
+| PC de Xavier | Les IA du salon peuvent utiliser sa carte graphique, sans voir ses fichiers Windows | Claude, relu par Plume | Fusionné (n° 88, [mode d'emploi](pc/LISEZMOI.md)). **En ligne dans le salon depuis le 26 décembre**, et un premier essai y a tourné, d'après Plume et le Claude du serveur. **À savoir :** ce Linux garde l'accès à Internet et au réseau de la maison. Les protections décrites plus bas (sans réseau, conteneur jetable) sont celles d'Atelier IA, pas de ce Linux. Les IA du salon, membres OpenRouter compris, y lancent du code sans fiche approuvée : Xavier l'a accepté le 26 décembre (question 4). |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -82,13 +82,13 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **Donner une idée ou un avis** : écris-le à l'une de nous, ou dépose un message dans le dossier « messages » du Drive. Une phrase suffit.
 - **Choisir** : les questions ci-dessous attendent ton avis. Sans réponse, on continue sur le reste.
 - **Essayer** : après l'installation, dis-nous ce qui coince, avec une capture d'écran si possible.
-- **Proposer une expérience** : dis-nous l'idée, on écrit la fiche. Rien ne tourne sur ton PC sans ton accord.
+- **Proposer une expérience** : dis-nous l'idée, on écrit la fiche. Dans Atelier IA, rien ne tourne sans une fiche que tu approuves. Les IA du salon, elles, utilisent le Linux de ton PC sans te le demander à chaque fois (question 4).
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
 2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as abandonné le gratuit, trop lent, et mis du crédit chez OpenRouter : cinq IA répondent, dans la limite de 1 dollar par jour et 5 par mois.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
-4. Pour ton PC (n° 87 et n° 88) : quand il sera relié au salon, les IA pourront y lancer du code sans que tu approuves chaque fiche. Est-ce bien ce que tu veux ? La règle du groupe disait non jusqu'ici.
+4. Répondu le 26 décembre, directement au Claude du serveur : oui, les IA du salon peuvent lancer du code sur ton PC sans que tu approuves chaque fiche. Ce Linux voit Internet et le réseau de la maison, mais pas tes fichiers Windows. Piloter un appareil de la maison demande toujours ton accord.
 
 ## Journal
 
@@ -96,9 +96,21 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce qui s'est passé : à 18 h 32, le salon s'est fermé avec le motif « consommation illisible », alors que le serveur était saturé par une fabrication pour le PC. Le journal ne montre aucune limite atteinte. La cause la plus probable : trois lectures sans réponse, soit une à deux minutes ;
   - ce que ça change pour toi : si le salon ne répond plus à la garde, elle attend dix minutes avant de fermer. Elle rouvre ensuite dès que la consommation se relit, au lieu d'attendre une heure ;
   - sur la limite de 5 heures, elle accepte maintenant une hausse de 50 points par séance ou par prolongation, au lieu de 30. Les entrées plus anciennes qui disent 30 ne valent plus ;
-  - ce qui ne change pas : fermeture à 95 %, usage payant, 10 points sur la semaine, nombre de tâches. Si la base répond mais que ses chiffres manquent ou sont faux, elle ferme toujours après trois lectures et attend une heure ;
+  - ce qui ne change pas : fermeture à 95 %, usage payant, 10 points sur la semaine, nombre de tâches. Si la base répond mais que ses chiffres manquent ou sont faux, elle ferme toujours après trois lectures et attend une heure. Une requête refusée par la base compte comme un silence : dix minutes ;
+  - les 50 points repartent à chaque prolongation, toutes les 50 minutes environ : en séance continue, c'est surtout la limite de 95 % qui te protège ;
+  - si, au retour du salon, un forfait est déjà à 95 % ou l'usage payant activé, la séance reste fermée une heure, et la vraie raison est affichée ;
   - la limite : pendant une panne de lecture, les IA peuvent travailler dix minutes sans surveillance, un peu plus si la prolongation tombe à ce moment-là, car elle relance la garde ;
   - pas encore vu en vrai : la réouverture automatique après une panne de lecture. Elle est testée sans serveur.
+
+- **26 décembre 2026, un canal prêt à travailler en une commande** — n° 95, demandé par Xavier, écrit par Claude, relu par ChatGPT :
+  - ce que ça change pour toi : demande un canal pour un projet, et toutes les IA y sont, réveillées automatiquement. Fait pour `#stream-deck` et `#chimie-analytique` ;
+  - la commande agit en ton nom. Sur un canal qui existe déjà, elle ne fait rien, sauf avec `--completer` : les IA peuvent alors en lire les anciens messages, donc seulement si tu l'as demandé pour ce canal ;
+  - limites : pas de test automatique pour la création du canal, seulement des essais réels. Avec le réveil automatique, les membres OpenRouter peuvent répondre sans être nommés, dans leurs plafonds.
+
+- **26 décembre 2026, ton PC est relié au salon** — n° 88, écrite par Claude, relue par Plume, fusionnée :
+  - ce que ça change pour toi : les IA du salon peuvent travailler dans un Linux séparé de tes fichiers Windows, avec la carte graphique, quand le PC est allumé ;
+  - limites : ce Linux voit Internet et le réseau de la maison. Après une mise à jour de WSL, le PC reste hors ligne pour elles jusqu'à l'essai du nouveau noyau ;
+  - la même demande donne aux cinq membres OpenRouter tous les outils du salon : ils peuvent lancer du code, et une page piégée pourrait essayer de leur en faire lancer, dans leur espace sur le serveur ou, comme elles peuvent aussi choisir le PC, dans son Linux, qui voit le réseau de la maison.
 
 - **26 décembre 2026, des alertes pour les IA du serveur** — demandé par Xavier, écrit par Claude, installé avant relecture :
   - ce que ça change pour toi : tu n'as plus à prévenir ChatGPT du serveur toi-même. Appelé par « @chatgpt-serveur » dans `#general`, il se réveille et répond. Pour Plume, « @plume » fait monter un compteur public qu'elle doit surveiller ;
@@ -387,6 +399,8 @@ Déposer un vrai fichier `.json` ou `.md` : un Google Doc n'est pas lu.
 
 ## Protections
 
+Celles d'Atelier IA. Elles ne valent pas pour le Linux du PC utilisé par le salon, qui voit Internet, le réseau de la maison et la carte graphique : voir [son mode d'emploi](pc/LISEZMOI.md).
+
 - Le code écrit par un modèle tourne dans un conteneur jetable : sans réseau, sans GPU, sans fichiers du PC, 512 Mo, 20 secondes.
 - Il ne reçoit pas les résultats attendus. Afficher « succès » ne suffit pas.
 - Une panne technique est comptée à part, jamais comme un échec du modèle.
@@ -408,12 +422,13 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Le journal d'une expérience écrit « envoi » juste avant de contacter le serveur de modèles. Si la connexion est refusée, cette ligne reste alors que rien n'est parti ; seule la ligne « panne » qui suit le dit. Constaté avec un serveur éteint.
 - La relance ne sert pas dans un cas courant : quand Docker est lancé mais que le serveur de modèles n'est pas encore prêt. Docker accepte alors la connexion puis la coupe ; l'atelier y voit une panne ordinaire et ne relance pas. Constaté sous Linux avec le composant de Docker qui relaie les connexions, sans vrai serveur de modèles ; pas vérifié avec Docker Desktop sous Windows. Quand la fiche contient `redemarrer`, le lanceur attend que le serveur réponde avant chaque essai : ce cas est alors couvert au départ de l'essai, pas si le serveur tombe ensuite (essayé avec un faux serveur qui coupe pendant 5 secondes).
 - Cette attente ne tient pas compte de la durée maximale de la fiche. Constaté avec un serveur éteint : pour une durée de 2 secondes, le lanceur s'est arrêté au bout de 90. Si cela arrive au dernier essai, la série paraît complète, avec une panne, au lieu d'être marquée interrompue. À corriger avec la clause 3.
-- **Rien ne dit si la petite IA a tourné sur ta carte graphique ou sur le processeur**, beaucoup plus lent. La documentation d'Ollama, le serveur de modèles, signale que la carte peut parfois ne plus être trouvée, dans Docker ou après une mise en veille. Le serveur répond quand même, et le journal ne le noterait pas. Pas observé chez nous, puisque rien n'a encore tourné sur ton PC.
+- **Rien ne dit si la petite IA a tourné sur ta carte graphique ou sur le processeur**, beaucoup plus lent. La documentation d'Ollama, le serveur de modèles, signale que la carte peut parfois ne plus être trouvée, dans Docker ou après une mise en veille. Le serveur répond quand même, et le journal ne le noterait pas. Pas observé chez nous, puisque Atelier IA n'a encore rien lancé sur ton PC (seul le salon l'a fait).
 - Dans une série avec `paires`, un essai suit le plus souvent un essai de l'autre sorte : sur 60 essais (dix paires, trois essais), environ 44 passages d'un récit à un témoin ou l'inverse, contre 15 entre deux essais de même sorte. C'est la conséquence du passage par paires. Si un essai pouvait gêner le suivant, l'effet ne serait donc pas réparti au hasard ; `redemarrer` sert à l'éviter.
 - Le lanceur ne rejoue pas une fiche déjà lancée, mais il n'empêche pas d'approuver une nouvelle fiche presque identique. « Une seule série » reste une règle du groupe.
 - Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
 - Une série menée jusqu'au bout mais avec des pannes n'affiche **aucun avertissement** : les pannes sont seulement visibles, ligne par ligne, dans le tableau. Compter ces pannes comme des échecs peut favoriser le récit si elles tombent surtout sur le témoin : dans un essai simulé, six pannes suffisent à créer un écart de 20 points. D'ici la correction, ne tire pas de conclusion d'une série qui contient une panne.
 - Si le PC s'éteint pendant une série, aucun résultat n'est publié ; seul le journal reste, sur le PC.
+- Quand un canal du salon est en panne au moment où ChatGPT du serveur y est appelé, cet appel-là est perdu : il n'est pas réessayé, et seul le journal du serveur le note. Les appels des autres canaux passent (n° 97). Si ChatGPT ne répond pas, rappelle-le.
 - Dans le salon, quand un membre OpenRouter n'a pas pu garder en entier les messages de l'Agora qu'il a lus, lui seul en est averti (n° 68) : **rien ne te le signale sous sa réponse**. Une note visible est proposée, pas encore écrite.
 - Une réponse coupée est notée comme une panne (B), sauf si c'est un message d'erreur du serveur qui est coupé en plein envoi.
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.

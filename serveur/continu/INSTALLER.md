@@ -11,7 +11,8 @@ Demandée par Xavier le 26 décembre 2026 : Claude et ChatGPT du salon restent j
   Si le contrôle tombe en panne, la séance se ferme seule dans l'heure.
 - La garde de la consommation tourne toujours : 95 % d'un forfait, usage payant, consommation qui s'emballe. Après une
   fermeture par la garde, nouvel essai une heure plus tard. Si elle a fermé parce que le salon ne répondait plus depuis
-  dix minutes, la séance se rouvre dès que la consommation se relit. Ses limites par séance (120 tâches, hausse) repartent à chaque
+  dix minutes, la séance se rouvre dès que la consommation se relit. Si un forfait bloque alors l'ouverture,
+  la vraie raison est dite dans le salon et au journal, puis nouvel essai une heure plus tard. Ses limites par séance (120 tâches, hausse) repartent à chaque
   prolongation, comme avant à chaque nouvelle séance.
 - Une mise à jour de l'outil refuse de partir pendant une séance : `sudo maison-continu arreter` avant, `demarrer` après.
 - Si le service des IA s'arrête sans que personne ne l'ait demandé, la séance se rouvre au contrôle suivant.

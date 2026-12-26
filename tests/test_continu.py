@@ -10,12 +10,12 @@ lecteur.exec_module(K); sys.dont_write_bytecode = avant
 
 
 class Faux:
-    def __init__(self): self.ouvert, self.voulu, self.maj, self.garde, self.relu, self.accepte, self.redemarre, self.pendant, self.faits = False, True, False, None, False, True, True, None, []
+    def __init__(self): self.ouvert, self.voulu, self.maj, self.garde, self.refuse, self.accepte, self.redemarre, self.pendant, self.faits = False, True, False, None, "Séance refusée : consommation illisible.", True, True, None, []
     def actif(self): return self.ouvert
     def demande(self): return self.voulu
     def en_maj(self): return self.maj
     def garde_a_ferme(self, depuis): return self.garde
-    def lisible(self): return self.relu
+    def refus(self): return self.refuse
     def ferme(self): self.voulu = self.ouvert = False      # « maison fermer »
     def _pendant(self):
         if self.pendant: self.pendant()
@@ -57,12 +57,33 @@ class Continu(unittest.TestCase):
         self.s.ouvert, self.s.garde = False, "salon sans réponse depuis 10 minutes"
         for _ in range(5): self.apres(60)
         self.assertEqual(self.s.faits, ["ouvre"])           # toujours muet : aucune ouverture tentée
-        self.s.relu = True; self.apres(60); self.assertTrue(self.s.ouvert)
+        self.s.refuse = None; self.apres(60); self.assertTrue(self.s.ouvert)
         self.assertNotIn("relire", self.e)
+
+    def test_salon_revenu_mais_forfait_plein(self):
+        """Le salon répond, un forfait bloque : la vraie raison est dite une fois, puis une heure de repos."""
+        self.s.ouvert, self.s.garde = False, "salon sans réponse depuis 10 minutes"; self.apres(60)
+        self.s.refuse = "Séance refusée : 95 % atteints."
+        for _ in range(5): self.apres(60)
+        self.assertEqual(self.s.faits, ["ouvre", "salon"]); self.assertEqual(self.e["raison"], self.s.refuse)
+        self.apres(K.REPOS); self.assertTrue(self.s.ouvert)
+
+    def test_refus_lu_de_la_garde(self):
+        import types
+        avant = K.commande
+        def rend(code, texte):
+            K.commande = lambda *c: types.SimpleNamespace(returncode=code, stdout=texte)
+            return K.Systeme().refus()
+        try:
+            self.assertIsNone(rend(0, "")); self.assertIn(K.ILLISIBLE, rend(1, ""))
+            self.assertEqual(rend(1, "Séance refusée : 95 % atteints.\n"), "Séance refusée : 95 % atteints.")
+        finally: K.commande = avant
+        texte = (Path(__file__).resolve().parent.parent / "serveur/demarrer.sh").read_text()
+        self.assertIn(f'return "{K.ILLISIBLE}"', texte)
 
     def test_salon_muet_puis_fermeture_demandee(self):
         self.s.ouvert, self.s.garde = False, "salon sans réponse depuis 10 minutes"; self.apres(60)
-        self.s.ferme(); self.s.relu = True; self.apres(60); self.assertEqual(self.s.faits, ["ouvre"])
+        self.s.ferme(); self.s.refuse = None; self.apres(60); self.assertEqual(self.s.faits, ["ouvre"])
 
     def test_raison_lue_au_journal(self):
         import types

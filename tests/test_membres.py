@@ -14,7 +14,7 @@ FLUX = (b': OPENROUTER PROCESSING\n\n', b'data: {"choices":[{"delta":{"content":
         b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"cost":%s}}\n\n', b'data: [DONE]\n\n')
 
 
-OUTILS = [{"type": "function", "function": {"name": n}} for n in ("ask_agent", "use_tool")]
+OUTILS = [{"type": "function", "function": {"name": n}} for n in ("ask_agent", "find_tools", "use_tool")]
 
 
 class Faux(BaseHTTPRequestHandler):
@@ -74,8 +74,8 @@ class Membres(unittest.TestCase):
         self.assertEqual(recu["provider"], {"allow_fallbacks": True, "data_collection": "deny",
                                             "max_price": dict(prompt=0.15, completion=0.7, request=0, image=0)})
         self.assertEqual(recu["max_tokens"], membres.SORTIE_MAX)
-        self.assertEqual([t["type"] for t in recu["tools"]], ["openrouter:web_search", "openrouter:web_fetch", "function"])
-        self.assertEqual(len(recu["tools"][2]["function"]["parameters"]["properties"]["tool"]["enum"]), 4)
+        self.assertEqual([t["type"] for t in recu["tools"]], ["openrouter:web_search", "openrouter:web_fetch", "function", "function"])
+        self.assertEqual([t["function"]["name"] for t in recu["tools"][2:]], ["use_tool", "find_tools"])
         self.assertIn("mémoire partagée", recu["messages"][0]["content"])
         self.assertNotIn("motsecret", self.journal.getvalue())
         self.assertNotIn(CLE, self.journal.getvalue())
@@ -232,8 +232,7 @@ class Membres(unittest.TestCase):
             self.heure += 61
             self.appelle({"model": modele})
             recu = self.faux.recus[-1][1]
-            noms = recu["tools"][2]["function"]["parameters"]["properties"]["tool"]["enum"]
-            self.assertEqual({n.split("_agora_")[0] for n in noms}, {"agora_" + nom.lower()})
+            self.assertIn(f"agora_{nom.lower()}_agora_lire", recu["tools"][2]["function"]["description"])
             self.assertNotIn("agora_claude", json.dumps(recu))
 
     def test_adresses_privees_masquees(self):
@@ -241,6 +240,21 @@ class Membres(unittest.TestCase):
             self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
         for a in ("8.8.8.8", "172.15.0.1", "100.63.0.1", "version 1.10.0.0.5", "110.1.2.3", "le 10.12.2026", "https://exemple.fr/a"):
             self.assertEqual(membres.texte(a), a)
+
+    def test_majuscules_et_tiret_bas_n_echappent_pas_au_masquage(self):
+        cle = "sk-" + "a" * 30
+        for a in ("SALON.B1.TS.NET", "HTTPS://Salon.b1.Ts.Net/Org?m=1", "fd7a:115C:A1E0::1", "FD7A:115C:A1E0::1", "[FD7A::1]:80", "fd7a:115c::", "[FD7A::]:80", "fd7a:115c:a1e0::/48", "fd7a::ffff:10.0.0.1",
+                  "fe80::1", "FE80::a:B%eth0", "[fe80::1%25wlan0]:80", "febf::", "169.254.1.2",
+                  "::ffff:c0a8:0105", "[::FFFF:a00:5]:80", "0:0:0:0:0:ffff:c0a8:105", "::ffff:10.0.0.1", "64:ff9b::a00:5"):
+            self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
+        self.assertEqual(membres.texte("voir...10.0.0.5... et …192.168.1.5…"), "voir...[masqué]... et …[masqué]…")
+        for a in ("std::ffff", "a::before", "version 1.10.0.0.5", "10.0.0.5.6"):
+            self.assertEqual(membres.texte(a), a)
+        for a in ("_", "CLE_", "é", "-", "="):
+            self.assertEqual(membres.texte(a + cle), a + "[masqué]")
+        self.assertEqual(membres.texte("IP_fd7a:115c::1_x"), "IP_[masqué]_x")
+        self.assertEqual(membres.masque({"CLE_" + cle: ["X.B.TS.NET"]}), {"CLE_[masqué]": ["[masqué]"]})
+        self.assertEqual(membres.texte("task-" + "a" * 30), "task-" + "a" * 30)      # « sk- » au milieu d'un mot : rien à cacher
 
     def test_masquage_rapide_sur_un_texte_sans_espace(self):
         debut = time.monotonic()
@@ -344,8 +358,26 @@ class Membres(unittest.TestCase):
 
     def test_file_et_raison_pour_l_agora(self):
         self.assertGreaterEqual(membres.Accueil.request_queue_size, 64)
-        champs = membres.outil_agora([{"function": {"name": "use_tool"}}], "DeepSeek")[0]["function"]["parameters"]["properties"]
+        champs = membres.outils_du_salon([{"function": {"name": "use_tool"}}], "DeepSeek")[0]["function"]["parameters"]["properties"]
         self.assertEqual(set(champs), {"tool", "arguments"})  # le salon lit « why » dans « arguments »
+
+    def test_outils_et_role_du_salon(self):
+        offerts = [{"function": {"name": "find_tools", "description": "Code (4), voir 10.0.0.5"}}, *OUTILS[2:]]
+        systeme = "# About the organization\nx\n\n# Your instructions\nRelis le code.\n\nEt teste.\n\n# Tools\nmode d'emploi"
+        self.appelle({"tools": offerts, "messages": [{"role": "system", "content": systeme}, {"role": "user", "content": "q"}]})
+        recu = self.faux.recus[-1][1]
+        self.assertEqual([o["function"]["name"] for o in recu["tools"][2:]], ["use_tool", "find_tools"])
+        self.assertEqual(recu["tools"][3]["function"]["description"], "Code (4), voir [masqué]")
+        consigne = recu["messages"][0]["content"]
+        self.assertTrue(consigne.endswith("Relis le code.\n\nEt teste."))
+        self.assertIn('{"tool": "run_code"', consigne)
+        self.assertNotIn("mode d'emploi", consigne)
+
+    def test_sans_outils_du_salon_le_dit(self):
+        self.appelle({"tools": OUTILS[:1]})
+        recu = self.faux.recus[-1][1]
+        self.assertEqual(len(recu["tools"]), 2)
+        self.assertIn("pas les outils du salon", recu["messages"][0]["content"])
 
 
 if __name__ == "__main__":
