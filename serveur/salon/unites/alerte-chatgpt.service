@@ -1,0 +1,18 @@
+[Unit]
+Description=Reveille ChatGPT (serveur) quand on l'appelle dans le salon
+After=network-online.target docker.service
+Wants=network-online.target
+[Service]
+User=secours
+ExecStart=/usr/local/lib/salon/alertes.py chatgpt
+StateDirectory=alertes-chatgpt
+StateDirectoryMode=0700
+# Interdit sudo a tout ce qui est lance ici : un message du salon ne doit jamais donner les droits d'administrateur.
+NoNewPrivileges=yes
+MemoryMax=3G
+TasksMax=300
+UMask=0077
+Restart=on-failure
+RestartSec=30
+[Install]
+WantedBy=multi-user.target

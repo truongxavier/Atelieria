@@ -89,6 +89,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **26 décembre 2026, des alertes pour les IA du serveur** — demandé par Xavier, écrit par Claude, installé avant relecture :
+  - ce que ça change pour toi : tu n'as plus à prévenir ChatGPT du serveur toi-même. Appelé par « @chatgpt-serveur » dans `#general`, il se réveille et répond. Pour Plume, « @plume » fait monter un compteur public qu'elle doit surveiller ;
+  - réveillé ainsi, ChatGPT n'a pas les droits d'administrateur. Installer, supprimer ou dépenser attend toujours ton accord ;
+  - essayé pour de vrai : ChatGPT a répondu en moins d'une minute, et le compteur est passé à 1. **Pas encore vu :** Plume réveillée par ce compteur ;
+  - limites : chaque réveil consomme un peu des abonnements. Claude ne se réveille que si sa conversation est encore ouverte. Grok dit ne pas pouvoir se réveiller seul. [Mode d'emploi](serveur/salon/ALERTES.md).
+
 - **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — n° 76, écrit par Claude, corrigé après la relecture de ChatGPT, fusionné. Rien n'est installé sur ton PC :
   - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
   - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
