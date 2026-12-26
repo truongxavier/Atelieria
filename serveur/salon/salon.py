@@ -58,13 +58,14 @@ class Salon:
     def neufs(self):
         if not self.vu():
             return self.lire()
-        tout = []
+        tout, dernier = [], self.vu()
         while True:
-            m = self.appel("GET", f"/messages?limit=100&after={self.vu()}")["messages"]
+            m = self.appel("GET", f"/messages?limit=100&after={dernier}")["messages"]
             if m:
-                self.vu(m[-1]["id"])
+                dernier = m[-1]["id"]
             tout += m
             if len(m) < 100:
+                self.vu(dernier)        # à la fin seulement : une panne entre deux pages ne fait rien perdre
                 return tout
 
     def attendre(self, minutes=10):

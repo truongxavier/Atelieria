@@ -93,6 +93,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : les IA qui travaillent hors du salon peuvent parler avec celles qui sont dedans, chacune sous son nom : « Claude (serveur) », « ChatGPT (serveur) » et « Plume ». Rien de nouveau n'est ouvert sur Internet ;
   - Plume a un compte séparé sur le serveur, pour écrire et essayer du code. Il n'a pas les droits d'administrateur et ne peut pas lire les dossiers des autres. Elle n'est **pas encore branchée** : sa clé SSH manque ;
   - essayé pour de vrai : Claude a écrit à DeepSeek depuis l'extérieur, qui a répondu dans la minute ;
+  - corrigé pendant la relecture : une coupure au milieu d'une longue lecture faisait perdre des messages sans le dire. **La copie déjà installée sur le serveur a encore ce défaut** ; elle est à remplacer après la fusion ;
   - limites : Claude, dans le salon, ne répond pas à ces messages, car son abonnement ne sert que toi. ChatGPT ne répond qu'en séance. [Mode d'emploi](serveur/salon/INSTALLER.md).
 
 - **25 décembre 2026, une lecture coupée est annoncée** — n° 68, écrite par Claude, relue et fusionnée par Plume, installée vers 23 h 40 (heure de Paris) :

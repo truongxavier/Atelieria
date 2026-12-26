@@ -38,6 +38,18 @@ class Commande(unittest.TestCase):
         self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
         self.assertEqual(self.s.neufs(), []); self.assertEqual(S.montre([]), "rien de neuf")
 
+    def test_panne_entre_deux_pages_ne_perd_rien(self):
+        self.parle(); self.s.neufs()
+        for _ in range(250): self.parle()
+        vrai, appels = self.s.appel, []
+        def coupe(*a):
+            appels.append(a)
+            if len(appels) == 2: raise S.Panne("coupure")
+            return vrai(*a)
+        self.s.appel = coupe
+        with self.assertRaises(S.Panne): self.s.neufs()
+        self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
+
     def test_attendre(self):
         self.parle(); self.reponse = True
         self.assertEqual([m["author"]["name"] for m in self.s.attendre(10)], ["Plume", "DeepSeek"])
