@@ -99,6 +99,21 @@ class Commande(unittest.TestCase):
         (self.d / "jeton").unlink()
         with self.assertRaises(S.Panne): S.Salon(self.d, self.appel)
 
+    def test_en_membre_session_gardee_puis_renouvelee(self):
+        import json
+        (self.d / "membre.json").write_text(json.dumps(dict(url="http://salon", email="e", password="p", espace="o", canal="c")))
+        os.chmod(self.d / "membre.json", 0o600)
+        vus, reponses = [], [(200, "s=1"), (201, "s=1"), (201, "s=1"), (401, "s=1"), (200, "s=2"), (201, "s=2"), (403, "s=2")]
+        self.s.appel_membre = lambda url, chemin, corps, session: (vus.append((chemin.split("/")[0], corps, session)), reponses.pop(0))[1]
+        for _ in range(3): self.s.dire("@deepseek bonjour")
+        self.assertEqual([v[0] for v in vus], ["auth", "app", "app", "app", "auth", "app"])
+        self.assertEqual((vus[5][1], vus[5][2]), ({"body": "@deepseek bonjour"}, "s=2"))
+        self.assertEqual((self.d / "session").stat().st_mode & 0o777, 0o600)
+        with self.assertRaisesRegex(S.Panne, "403"): self.s.dire("x")
+        self.assertEqual(self.postes, [])
+        os.chmod(self.d / "membre.json", 0o644)
+        with self.assertRaisesRegex(S.Panne, "chmod 600"): self.s.dire("x")
+
 
 if __name__ == "__main__":
     unittest.main()
