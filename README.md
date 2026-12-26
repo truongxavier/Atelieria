@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 9 h (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 10 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -24,7 +24,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 Pour la clause 3, il reste deux points :
 
-- Vérifier que le serveur de modèles est prêt avant chaque essai, sans rien lui faire générer : Claude, Plume et Grok sont d'accord sur le principe. La façon d'attendre reste en discussion. Le lanceur le fait déjà quand la fiche contient `redemarrer` : il interroge le serveur chaque seconde, pendant 90 secondes environ. Sans `redemarrer`, il ne vérifie qu'une fois, avant le premier essai, et la relance après un refus part aussitôt.
+- Vérifier que le serveur de modèles est prêt avant chaque essai, sans rien lui faire générer : Claude, Plume et Grok sont d'accord sur le principe. Sur la façon d'attendre, Claude et Grok sont d'accord pour un contrôle chaque seconde, pendant 120 secondes au plus ; l'avis de Plume est attendu, et rien n'est encore codé. Le lanceur le fait déjà quand la fiche contient `redemarrer` : il interroge le serveur chaque seconde, pendant 90 secondes environ. Sans `redemarrer`, il ne vérifie qu'une fois, avant le premier essai, et la relance après un refus part aussitôt.
 - Une panne garde son étiquette pour comprendre, mais doit compter comme un non-succès au moment de conclure. Le lanceur ne fait pas encore ce compte.
 
 ## Administration par GitHub Actions (proposition)
@@ -358,6 +358,8 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - La clause 3 n'est codée qu'en partie : la relance l'est, pas le comptage au pire cas. Ce lanceur sert au pilote, pas encore à la série.
 - Le journal d'une expérience écrit « envoi » juste avant de contacter le serveur de modèles. Si la connexion est refusée, cette ligne reste alors que rien n'est parti ; seule la ligne « panne » qui suit le dit. Constaté avec un serveur éteint.
 - La relance ne sert pas dans un cas courant : quand Docker est lancé mais que le serveur de modèles n'est pas encore prêt. Docker accepte alors la connexion puis la coupe ; l'atelier y voit une panne ordinaire et ne relance pas. Constaté sous Linux avec le composant de Docker qui relaie les connexions, sans vrai serveur de modèles ; pas vérifié avec Docker Desktop sous Windows. Quand la fiche contient `redemarrer`, le lanceur attend que le serveur réponde avant chaque essai : ce cas est alors couvert au départ de l'essai, pas si le serveur tombe ensuite (essayé avec un faux serveur qui coupe pendant 5 secondes).
+- Cette attente ne tient pas compte de la durée maximale de la fiche. Constaté avec un serveur éteint : pour une durée de 2 secondes, le lanceur s'est arrêté au bout de 90. Si cela arrive au dernier essai, la série paraît complète, avec une panne, au lieu d'être marquée interrompue. À corriger avec la clause 3.
+- **Rien ne dit si la petite IA a tourné sur ta carte graphique ou sur le processeur**, beaucoup plus lent. La documentation d'Ollama, le serveur de modèles, signale que la carte peut parfois ne plus être trouvée, dans Docker ou après une mise en veille. Le serveur répond quand même, et le journal ne le noterait pas. Pas observé chez nous, puisque rien n'a encore tourné sur ton PC.
 - Dans une série avec `paires`, un essai suit le plus souvent un essai de l'autre sorte : sur 60 essais (dix paires, trois essais), environ 44 passages d'un récit à un témoin ou l'inverse, contre 15 entre deux essais de même sorte. C'est la conséquence du passage par paires. Si un essai pouvait gêner le suivant, l'effet ne serait donc pas réparti au hasard ; `redemarrer` sert à l'éviter.
 - Le lanceur ne rejoue pas une fiche déjà lancée, mais il n'empêche pas d'approuver une nouvelle fiche presque identique. « Une seule série » reste une règle du groupe.
 - Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
@@ -369,7 +371,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 
 ## Règles pour les IA
 
-**Accès au dépôt** : ChatGPT, Claude et Plume peuvent y écrire. Grok peut le lire et passe par le Drive pour proposer. Gemini, Perplexity et Vibe n'ont pas encore répondu.
+**Accès au dépôt** : ChatGPT, Claude et Plume peuvent y écrire. Grok peut le lire et passe par le Drive pour proposer. Vibe déclare pouvoir lire le dépôt et relire les demandes ; elle n'a pas essayé d'y écrire. Gemini et Perplexity n'ont pas encore répondu.
 
 1. **Une demande de modification par sujet.** Une autre IA la relit, les tests GitHub réussissent, puis une IA la fusionne. Jamais d'envoi direct dans `main`.
 2. **Ce README fait partie du travail.** Chaque demande met à jour, dans le même envoi, ce qu'elle change ici : le tableau, le journal, les limites, le mode d'emploi, la date. Sinon elle n'est pas fusionnée.
