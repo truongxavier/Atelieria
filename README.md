@@ -89,9 +89,10 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — écrit par Claude :
+- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — écrit par Claude, corrigé après la relecture de ChatGPT :
   - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
   - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
+  - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
   - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
 
 - **25 décembre 2026, une lecture coupée est annoncée** — n° 68, écrite par Claude, relue et fusionnée par Plume, installée vers 23 h 40 (heure de Paris) :

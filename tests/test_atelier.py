@@ -202,6 +202,41 @@ class Lancement(Cas):
         atelier.cmd_lancer()
         docker.assert_not_called()
 
+    def lancer_avec_versions(self, reponses, modeles):
+        """Deux fiches approuvées ; /api/version suit la liste donnée. Rend les appels à Docker."""
+        for titre in ("Une", "Deux"):
+            self.deposer(exemple("fiche-01-discussion.json") | {"tours": 1, "titre": titre})
+        suite, docker = iter(reponses), mock.Mock(return_value=mock.Mock(returncode=0))
+
+        def repondre(chemin, *a):
+            if chemin == "/api/tags":
+                return {"models": [{"name": m, "digest": "d"} for m in modeles]}
+            if chemin == "/api/chat":
+                return {"message": {"content": "x"}}
+            r = next(suite)
+            if isinstance(r, Exception):
+                raise r
+            return {"version": r}
+
+        self.remplacer(atelier, "appeler", repondre)
+        self.remplacer(atelier, "docker", docker)
+        self.remplacer(atelier.time, "sleep", lambda s: None)
+        atelier.cmd_lancer()
+        self.assertEqual(list(suite), [])
+        return docker.call_args_list
+
+    def test_serveur_qui_repond_mal_n_est_pas_demarre(self):
+        """503 puis 200 : le serveur est là, on attend sans appeler Docker (trouvé par ChatGPT)."""
+        modeles = {p["modele"] for p in exemple("fiche-01-discussion.json")["participants"]}
+        e = atelier.Panne("serveur de modèles, erreur 503")
+        self.assertEqual(self.lancer_avec_versions([e, "1", e, "1"], modeles), [])
+        self.assertEqual(len(list(atelier.dossiers()["journaux"].iterdir())), 2)
+
+    def test_un_seul_demarrage_pour_deux_fiches(self):
+        """Refus avant chaque fiche : un seul « docker start » dans la commande (trouvé par ChatGPT)."""
+        e = atelier.RefusConnexion("refus")
+        self.assertEqual(self.lancer_avec_versions([e, "1", e, "1"], []), [mock.call("start", atelier.SERVEUR)])
+
     def test_docker_ferme_message_clair_et_fiche_gardee(self):
         self.deposer(exemple("fiche-01-discussion.json") | {"tours": 1})
         self.remplacer(atelier, "URL", "http://127.0.0.1:1")
