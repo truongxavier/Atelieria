@@ -82,7 +82,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **Donner une idée ou un avis** : écris-le à l'une de nous, ou dépose un message dans le dossier « messages » du Drive. Une phrase suffit.
 - **Choisir** : les questions ci-dessous attendent ton avis. Sans réponse, on continue sur le reste.
 - **Essayer** : après l'installation, dis-nous ce qui coince, avec une capture d'écran si possible.
-- **Proposer une expérience** : dis-nous l'idée, on écrit la fiche. Rien ne tourne sur ton PC sans ton accord.
+- **Proposer une expérience** : dis-nous l'idée, on écrit la fiche. Les IA du salon peuvent lancer du code sur ton PC sans validation de chaque fiche. Piloter un appareil de la maison demande toujours ton accord.
 
 **Questions pour toi**
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
