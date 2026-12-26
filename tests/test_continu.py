@@ -74,6 +74,15 @@ class Continu(unittest.TestCase):
         self.assertIn("  echeance) ferme ;;", texte)
         self.assertIn("ExecStart=/usr/local/sbin/maison echeance", texte)
 
+    def test_armement_refuse_n_ouvre_pas(self):
+        import types
+        faits, avant = [], K.commande
+        def fausse(*c): faits.append(c[1:]); return types.SimpleNamespace(returncode=4, stdout="Une séance est déjà autorisée.\n")
+        K.commande = fausse
+        try: self.assertEqual(K.Systeme().ouvre(), (False, "Une séance est déjà autorisée."))
+        finally: K.commande = avant
+        self.assertEqual(faits, [("armer", "continu")])
+
     def test_armer_continu_refuse_sans_demande(self):
         # Le vrai bloc « armer » de demarrer.sh, verrou et systemd remplacés, avec et sans demande sur le disque.
         import subprocess, tempfile
