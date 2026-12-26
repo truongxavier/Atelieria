@@ -343,12 +343,14 @@ cat > /usr/local/sbin/maison-garde <<'P'
 import datetime, json, subprocess, sys, time
 PAS = 20                                     # secondes entre deux relevés
 PLAFOND = 95                                 # décidé par Xavier : 5 points lui restent sur chaque fenêtre
-HAUSSE = {"five_hour": 30, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
+HAUSSE = {"five_hour": 50, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
 TACHES = 120                                 # tâches au plus par séance ; une tâche peut compter plusieurs appels
 SANS_JAUGE = {"grok", "opencode", "cursor", "devin"}  # leur consommation ne se lit pas dans l'outil : comptés en tâches
 TACHES_SANS_JAUGE = 30                       # tâches au plus par séance pour chacun de ces genres de compte
 PERIME = 600                                 # secondes : relevé plus tôt avant la séance, un chiffre ne sert plus de départ
-ILLISIBLES = 3                               # relevés illisibles de suite avant de fermer
+ILLISIBLES = 3                               # relevés reçus mais illisibles de suite avant de fermer
+SANS_LECTURE = 600                           # secondes sans aucun relevé (serveur saturé, base muette) avant de fermer
+MUETTE = "salon sans réponse"                # début de la raison dite alors ; « maison-continu » la reconnaît
 # « faite » : fin de la dernière tâche de la séance avec ce genre de compte, réussie ou non. Une tâche reprise peut garder
 # un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
@@ -411,8 +413,10 @@ def juge(releve, planchers):
 def lis(debut):
     r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc",
                         SQL.format(debut=int(debut))], capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+    if any(l.startswith(b"ERROR:") for l in r.stderr.splitlines()):
+        raise ValueError("requête refusée par la base")   # elle a répondu : ce n'est pas un silence
     if r.returncode:
-        raise OSError("base illisible")
+        raise OSError("base sans réponse")
     return json.loads(r.stdout)
 
 
@@ -424,15 +428,30 @@ def avant(lis):
         return "consommation illisible"
 
 
-def garde(lis, dors, dis):
+def garde(lis, dors, dis, heure=time.monotonic):
     """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
-    planchers, rates = {}, 0
+    planchers, rates, muets, lu = {}, 0, 0, heure()
     while True:
+        raison, muet = None, False
         try:
-            raison, rates = juge(lis(), planchers), 0
+            releve = lis()
+        except (OSError, subprocess.SubprocessError):
+            muet = True
         except Exception:
-            rates += 1
-            raison = "consommation illisible" if rates >= ILLISIBLES else None
+            releve = None            # la base a répondu, mais rien d'utilisable : « juge » le dira illisible
+        if muet:
+            # Rien reçu : un serveur lent n'est pas une consommation qui s'emballe. Plusieurs échecs exigés, pour qu'un
+            # serveur figé puis revenu ait droit à un nouvel essai.
+            muets += 1
+            if muets >= ILLISIBLES and heure() - lu >= SANS_LECTURE:
+                raison = f"{MUETTE} depuis {SANS_LECTURE // 60} minutes"
+        else:
+            muets, lu = 0, heure()
+            try:
+                raison, rates = juge(releve, planchers), 0
+            except Exception:
+                rates += 1
+                raison = "consommation illisible" if rates >= ILLISIBLES else None
         if raison:
             dis(f"séance fermée par la garde : {raison}")
             return 1

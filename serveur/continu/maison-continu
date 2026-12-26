@@ -8,7 +8,8 @@
 
 La séance est prolongée d'une heure avant sa fin, sans couper une IA qui travaille. Si ce programme s'arrête, elle se
 ferme donc seule dans l'heure. La garde de la consommation reste maîtresse : après l'une de ses fermetures, on attend
-une heure. « maison fermer » et « maison tout-couper » retirent la demande : rien ne rouvre ensuite la séance."""
+une heure, sauf si elle a fermé faute de réponse du salon : on rouvre alors dès que la garde relit la
+consommation. « maison fermer » et « maison tout-couper » retirent la demande : rien ne rouvre ensuite la séance."""
 import json, os, subprocess, sys, time
 from pathlib import Path
 
@@ -19,6 +20,9 @@ DUREE = Path("/run/systemd/system/maison-coupure.timer.d/duree.conf")
 PROLONGE = 50 * 60         # après ce temps, une heure de plus
 REPOS = 3600               # après une fermeture par la garde
 ESSAI = 300                # entre deux ouvertures refusées
+FERMETURE = "séance fermée par la garde : "
+MUETTE = "salon sans réponse"   # la même que dans maison-garde (serveur/demarrer.sh)
+ILLISIBLE = "consommation illisible"   # elle aussi
 
 
 def commande(*c):
@@ -31,8 +35,15 @@ class Systeme:
     def en_maj(self): return MAJ.exists()
 
     def garde_a_ferme(self, depuis):
+        """La raison de la dernière fermeture par la garde, ou None."""
         r = commande("journalctl", "-t", "maison", "--since", f"@{int(depuis)}", "-o", "cat", "--no-pager")
-        return any(l.startswith("séance fermée par la garde") for l in r.stdout.splitlines())
+        raisons = [l.removeprefix(FERMETURE) for l in r.stdout.splitlines() if l.startswith(FERMETURE)]
+        return raisons[-1] if raisons else None
+
+    def refus(self):
+        """Pourquoi la garde refuserait d'ouvrir, ou None. Ne touche ni à la séance ni à l'autorisation."""
+        r = commande("/usr/local/sbin/maison-garde", "avant")
+        return None if r.returncode == 0 else (r.stdout.strip().splitlines() or [ILLISIBLE])[-1]
 
     def ouvre(self):
         a = commande("/usr/local/sbin/maison", "armer", "continu")
@@ -74,12 +85,21 @@ def passe(etat, s, t):
         s.journal("séance prolongée d'une heure" if ok else "prolongation ratée, séance fermée")
         if not ok: s.coupe()
         etat = {"ouverte": t if ok else 0, "attendre": 0 if ok else t + ESSAI, "raison": "séance prolongée" if ok else "prolongation ratée"}
-    elif etat.get("ouverte") and s.garde_a_ferme(etat["ouverte"]):
+    elif etat.get("ouverte") and (raison := s.garde_a_ferme(etat["ouverte"])):
+        if raison.startswith(MUETTE):
+            s.journal("fermée par la garde faute de réponse, réouverture dès que la consommation se relit")
+            return {"ouverte": 0, "attendre": 0, "relire": True, "raison": "salon sans réponse, relecture chaque minute"}
         s.journal("fermée par la garde, nouvel essai dans une heure")
         s.salon("Séance fermée par la garde de la consommation. Nouvel essai dans une heure.")
         return {"ouverte": 0, "attendre": t + REPOS, "raison": "fermée par la garde, au repos"}
     elif t < etat.get("attendre", 0):
         return etat
+    elif etat.get("relire") and (refus := s.refus()):
+        if ILLISIBLE in refus:
+            return etat                                    # toujours muet : relecture dans une minute
+        s.journal(f"le salon répond, mais {refus} Nouvel essai dans une heure")
+        s.salon(f"Le salon répond de nouveau, mais la séance reste fermée. {refus} Nouvel essai dans une heure.")
+        etat = {"ouverte": 0, "attendre": t + REPOS, "raison": refus}
     else:
         ok, raison = s.ouvre()
         if raison != etat.get("raison"): s.journal(raison)
