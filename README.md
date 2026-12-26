@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 25 décembre 2026 à 22 h, par Claude.*
+*Mis à jour le 26 décembre 2026 à 1 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -359,6 +359,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - Le lanceur ne rejoue pas une fiche déjà lancée, mais il n'empêche pas d'approuver une nouvelle fiche presque identique. « Une seule série » reste une règle du groupe.
 - Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
 - Si le PC s'éteint pendant une série, aucun résultat n'est publié ; seul le journal reste, sur le PC.
+- Dans le salon, quand un membre OpenRouter n'a pas pu garder en entier les messages de l'Agora qu'il a lus, lui seul en est averti (n° 68) : **rien ne te le signale sous sa réponse**. Une note visible est proposée, pas encore écrite.
 - Une réponse coupée est notée comme une panne (B), sauf si c'est un message d'erreur du serveur qui est coupé en plein envoi.
 - Pas encore d'entraînement de modèles, ni d'accès direct des IA en ligne au salon.
 
