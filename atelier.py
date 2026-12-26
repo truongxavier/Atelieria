@@ -270,6 +270,18 @@ def attendre_serveur(secondes=90):
             time.sleep(1)
 
 
+def allumer_serveur():
+    """Rallume le serveur de modèles s'il est éteint : PC redémarré, ou commande « arreter »."""
+    try:
+        return appeler("/api/version")["version"]
+    except Panne:
+        pass
+    if docker("start", SERVEUR).returncode:
+        raise Panne("le serveur de modèles ne démarre pas. Ouvrez Docker Desktop, attendez qu'il soit prêt, puis "
+                    "recommencez. Si l'atelier n'a jamais été installé : python atelier.py installer")
+    return attendre_serveur()
+
+
 def demander(modele, messages, graine, reflexion, fin):
     # Clause 3 v3 : une seule relance, seulement sur refus de connexion avéré
     # (aucun octet envoyé, aucune génération commencée). La relance se fait ici,
@@ -635,7 +647,7 @@ def cmd_lancer():
             print(f"{p.name} a changé depuis l'accord : ignorée.")
             continue
         f = lire_fiche(octets)
-        version = attendre_serveur()
+        version = allumer_serveur()
         poids = {m["name"]: m["digest"] for m in appeler("/api/tags")["models"]}
         voulus = {f["modele"]} if f["type"] == "code" else {x["modele"] for x in f["participants"]}
         if absents := voulus - poids.keys():

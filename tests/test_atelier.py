@@ -178,6 +178,38 @@ class Lancement(Cas):
         atelier.cmd_lancer()                       # une fiche faite n'est pas rejouée
         self.assertEqual(len(recues), 2)
 
+    def test_serveur_eteint_est_rallume_avant_la_fiche(self):
+        """PC redémarré : Docker ne relance pas le conteneur, « lancer » doit le faire, une seule fois."""
+        self.deposer(exemple("fiche-01-discussion.json") | {"tours": 1})
+        self.remplacer(atelier, "URL", "http://127.0.0.1:1")
+        appels = []
+
+        def demarrer(*args, **k):
+            appels.append(args)
+            self.faux_serveur(["a", "b"])
+            return mock.Mock(returncode=0)
+
+        self.remplacer(atelier, "docker", demarrer)
+        atelier.cmd_lancer()
+        self.assertEqual(appels, [("start", atelier.SERVEUR)])
+        self.assertIn("**Brune** : b", self.resultat())
+
+    def test_serveur_deja_allume_docker_n_est_pas_appele(self):
+        self.deposer(exemple("fiche-01-discussion.json") | {"tours": 1})
+        self.faux_serveur(["a", "b"])
+        docker = mock.Mock()
+        self.remplacer(atelier, "docker", docker)
+        atelier.cmd_lancer()
+        docker.assert_not_called()
+
+    def test_docker_ferme_message_clair_et_fiche_gardee(self):
+        self.deposer(exemple("fiche-01-discussion.json") | {"tours": 1})
+        self.remplacer(atelier, "URL", "http://127.0.0.1:1")
+        self.remplacer(atelier, "docker", mock.Mock(return_value=mock.Mock(returncode=1)))
+        with self.assertRaisesRegex(atelier.Panne, "Docker Desktop"):
+            atelier.cmd_lancer()
+        self.assertEqual(list(atelier.dossiers()["journaux"].iterdir()), [])   # la fiche pourra être relancée
+
     def test_discussion(self):
         f = exemple("fiche-01-discussion.json") | {"tours": 1}
         recues = self.faux_serveur(["Un potager.", "Non, un carnet."])

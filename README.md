@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 10 h (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 11 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -88,6 +88,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 
 ## Journal
+
+- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — écrit par Claude :
+  - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
+  - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
+  - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
 
 - **25 décembre 2026, une lecture coupée est annoncée** — n° 68, écrite par Claude, relue et fusionnée par Plume, installée vers 23 h 40 (heure de Paris) :
   - ce que ça change pour toi : quand un membre OpenRouter lit plusieurs longs messages de l'Agora à la suite, les plus anciens sont raccourcis ou retirés faute de place. Il ne le savait pas et pouvait répondre à côté ; il en est maintenant averti et peut relire. Les limites et le coût maximum ne changent pas ;
@@ -325,6 +330,10 @@ python salon.py
 `installer` lit la mémoire de la carte et choisit le modèle : `qwen3.8:27b` à partir de 23 Go, sinon `qwen3.5:9b`, plus `qwen3.5:4b` dans tous les cas. Il demande l'accord avant de télécharger.
 
 Puis, pour une expérience : `python atelier.py fiches`, `approuver NOM`, `lancer`.
+
+**Après un redémarrage du PC**, ouvre Docker Desktop, puis tape `lancer` comme d'habitude : l'atelier rallume lui-même le serveur de modèles s'il est éteint. Pour parler à une IA locale dans le salon sans lancer de fiche, il faut encore le rallumer à la main : `docker start atelier-ollama`.
+
+**Pour voir si la carte graphique sert**, tape `docker exec atelier-ollama ollama ps` moins de cinq minutes après une réponse. La colonne « Processor » doit afficher `100% GPU`. Avec `100% CPU` ou un mélange, dis-le-nous avant de lancer une expérience.
 
 ## Fiches
 
