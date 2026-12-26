@@ -1,0 +1,116 @@
+#!/usr/bin/python3 -I
+"""maison-continu : garde la séance des IA du salon ouverte, à la demande de Xavier (26 décembre 2026).
+
+  maison-continu demarrer    ouvre la séance et la garde ouverte
+  maison-continu arreter     la ferme et arrête le mode continu
+  maison-continu etat
+  maison-continu passe       un contrôle, lancé chaque minute par maison-continu.timer
+
+La séance est prolongée d'une heure avant sa fin, sans couper une IA qui travaille. Si ce programme s'arrête, elle se
+ferme donc seule dans l'heure. La garde de la consommation reste maîtresse : après l'une de ses fermetures, on attend
+une heure. « maison fermer » et « maison tout-couper » retirent la demande : rien ne rouvre ensuite la séance."""
+import json, os, subprocess, sys, time
+from pathlib import Path
+
+DEMANDE = Path("/var/lib/maison-continu/demande")       # posée par « demarrer » seul, retirée par « maison fermer » et « tout-couper »
+ETAT = Path("/var/lib/maison-continu/etat.json")
+MAJ, DEBUT = Path("/run/maison-mise-a-jour"), Path("/run/maison-debut")
+DUREE = Path("/run/systemd/system/maison-coupure.timer.d/duree.conf")
+PROLONGE = 50 * 60         # après ce temps, une heure de plus
+REPOS = 3600               # après une fermeture par la garde
+ESSAI = 300                # entre deux ouvertures refusées
+
+
+def commande(*c):
+    return subprocess.run(c, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+
+
+class Systeme:
+    def actif(self): return commande("systemctl", "is-active", "agentes-runner.service").stdout.strip() in ("active", "activating")
+    def demande(self): return DEMANDE.exists()
+    def en_maj(self): return MAJ.exists()
+
+    def garde_a_ferme(self, depuis):
+        r = commande("journalctl", "-t", "maison", "--since", f"@{int(depuis)}", "-o", "cat", "--no-pager")
+        return any(l.startswith("séance fermée par la garde") for l in r.stdout.splitlines())
+
+    def ouvre(self):
+        a = commande("/usr/local/sbin/maison", "armer", "continu")
+        if a.returncode:                                   # ne jamais se servir d'une autorisation donnée par quelqu'un
+            return False, (a.stdout.strip().splitlines() or ["sans réponse"])[-1]
+        r = commande("/usr/local/sbin/maison", "ouvrir", "60")
+        return r.returncode == 0, (r.stdout.strip().splitlines() or ["sans réponse"])[-1]
+
+    def prolonge(self):
+        r = commande("systemctl", "show", "-P", "ActiveEnterTimestampMonotonic", "maison-coupure.timer")
+        depart = int(r.stdout.strip() or 0) // 1_000_000
+        if not depart:
+            return False
+        # systemd compte depuis le départ de la minuterie : temps écoulé + une heure
+        DUREE.write_text(f"[Timer]\nOnActiveSec=\nOnActiveSec={int(time.monotonic()) - depart + 3600}s\n")
+        commande("systemctl", "daemon-reload")
+        DEBUT.write_text(f"{int(time.time())}\n")          # les limites de la garde valent par heure, comme avant
+        return commande("systemctl", "restart", "maison-garde.service").returncode == 0
+
+    def coupe(self): commande("/usr/local/sbin/maison", "echeance")
+    def journal(self, texte): commande("logger", "-t", "maison", f"continu : {texte}")
+    def salon(self, texte): commande("runuser", "-u", "maison", "--", "/usr/local/bin/salon", "dire", texte)
+
+
+def garde(etat):
+    neuf = ETAT.with_suffix(".neuf")
+    neuf.write_text(json.dumps(etat))
+    os.replace(neuf, ETAT)
+
+
+def passe(etat, s, t):
+    """Un contrôle, tant que la demande existe. Rend le nouvel état."""
+    if s.en_maj() or not s.demande():
+        return etat
+    if s.actif():
+        if t - etat.get("ouverte", 0) < PROLONGE:
+            return etat
+        ok = s.prolonge()
+        s.journal("séance prolongée d'une heure" if ok else "prolongation ratée, séance fermée")
+        if not ok: s.coupe()
+        etat = {"ouverte": t if ok else 0, "attendre": 0 if ok else t + ESSAI, "raison": "séance prolongée" if ok else "prolongation ratée"}
+    elif etat.get("ouverte") and s.garde_a_ferme(etat["ouverte"]):
+        s.journal("fermée par la garde, nouvel essai dans une heure")
+        s.salon("Séance fermée par la garde de la consommation. Nouvel essai dans une heure.")
+        return {"ouverte": 0, "attendre": t + REPOS, "raison": "fermée par la garde, au repos"}
+    elif t < etat.get("attendre", 0):
+        return etat
+    else:
+        ok, raison = s.ouvre()
+        if raison != etat.get("raison"): s.journal(raison)
+        etat = {"ouverte": t if ok else 0, "attendre": 0 if ok else t + ESSAI, "raison": raison}
+    if not s.demande(): s.coupe()                          # fermeture demandée pendant ce contrôle : elle l'emporte
+    return etat
+
+
+def main(args):
+    if args not in (["demarrer"], ["arreter"], ["etat"], ["passe"]):
+        print(__doc__)
+        return 2
+    if os.getuid():
+        os.execvp("sudo", ["sudo", sys.argv[0], *args])
+    s, ordre = Systeme(), args[0]
+    if ordre == "arreter":
+        return subprocess.run(["/usr/local/sbin/maison", "fermer"]).returncode
+    if ordre == "demarrer":
+        DEMANDE.parent.mkdir(mode=0o700, exist_ok=True)
+        if not s.demande():
+            ETAT.unlink(missing_ok=True); DEMANDE.touch()
+        commande("systemctl", "enable", "--now", "maison-continu.timer")
+        commande("systemctl", "start", "maison-continu.service")
+    etat = json.loads(ETAT.read_text()) if ETAT.is_file() else {}
+    if ordre == "passe":
+        if s.demande(): garde(passe(etat, s, time.time()))
+        return 0
+    print("Mode continu : " + (f"demandé, {etat.get('raison', 'premier contrôle à venir')}" if s.demande() else "arrêté"))
+    print("Séance : " + ("ouverte" if s.actif() else "fermée"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
