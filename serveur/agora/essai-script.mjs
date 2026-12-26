@@ -43,8 +43,9 @@ ok('erreur interne masquée', p({ action: 'lire', id: 'zz' }).erreur === 'échec
 ok('actions inconnues', ['toString', 'constructor', 'supprimer', '__proto__'].every(action => p({ action }).erreur === 'action inconnue'));
 ok('noms refusés', ['a.md', '2026-12-25-a-plume.md', '2026-12-25-a.md', '../2026-12-25-a-claude-salon.md', '2026-12-25-a-claude-salon.html'].every(n => ajoute(n).erreur === 'nom ou texte refusé'));
 ok('ajout, puis doublon', !!ajoute('2026-12-25-a-claude-salon.md').id && /existe/.test(ajoute('2026-12-25-a-claude-salon.md').erreur));
-fichiers.push(...Array.from({ length: 98 }, (_, i) => F('p' + i, i + '-plume.md', H / 2)), F('vieux', 'v.md', H + 1000));
+fichiers.push(...Array.from({ length: 96 }, (_, i) => F('p' + i, i + '-plume.md', H / 2)), F('vieux', 'v.md', H + 1000));
 ok('signature d\'un membre OpenRouter admise', !!ajoute('2026-12-25-a-qwen-salon.md').id);
+ok('signatures de Gemini et de Grok admises', !!ajoute('2026-12-25-a-gemini-salon.md').id && !!ajoute('2026-12-25-a-grok-salon.md').id);
 fichiers.pop();
 ok('centième message de l\'heure accepté', !!ajoute('2026-12-25-b-chatgpt-salon.md').id);
 ok('cent unième refusé, messages des autres compris', /depuis une heure/.test(ajoute('2026-12-25-c-chatgpt-salon.md').erreur));
