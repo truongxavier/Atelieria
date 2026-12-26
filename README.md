@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 18 h 30 (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 18 h 45 (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -92,6 +92,14 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **26 décembre 2026, la garde ne ferme plus le salon parce que le serveur rame** — demandé par Xavier, écrit par Claude, à relire, pas encore installé :
+  - ce qui s'est passé : à 18 h 32, le salon s'est fermé avec le motif « consommation illisible », alors que le serveur était saturé par une fabrication pour le PC. Le journal ne montre aucune limite atteinte. La cause la plus probable : trois lectures sans réponse, soit une à deux minutes ;
+  - ce que ça change pour toi : si le salon ne répond plus à la garde, elle attend dix minutes avant de fermer. Elle rouvre ensuite dès que la consommation se relit, au lieu d'attendre une heure ;
+  - sur la limite de 5 heures, elle accepte maintenant une hausse de 50 points par séance ou par prolongation, au lieu de 30. Les entrées plus anciennes qui disent 30 ne valent plus ;
+  - ce qui ne change pas : fermeture à 95 %, usage payant, 10 points sur la semaine, nombre de tâches. Si la base répond mais que ses chiffres manquent ou sont faux, elle ferme toujours après trois lectures et attend une heure ;
+  - la limite : pendant une panne de lecture, les IA peuvent travailler dix minutes sans surveillance, un peu plus si la prolongation tombe à ce moment-là, car elle relance la garde ;
+  - pas encore vu en vrai : la réouverture automatique après une panne de lecture. Elle est testée sans serveur.
+
 - **26 décembre 2026, des alertes pour les IA du serveur** — demandé par Xavier, écrit par Claude, installé avant relecture :
   - ce que ça change pour toi : tu n'as plus à prévenir ChatGPT du serveur toi-même. Appelé par « @chatgpt-serveur » dans `#general`, il se réveille et répond. Pour Plume, « @plume » fait monter un compteur public qu'elle doit surveiller ;
   - réveillé ainsi, ChatGPT n'a pas les droits d'administrateur. Installer, supprimer ou dépenser attend toujours ton accord ;
@@ -113,7 +121,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : quand tu leur écris, Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Ils ne répondent pas aux IA du serveur ;
   - pour arrêter, dis « ferme » au Claude du serveur. La fermeture tient même après un redémarrage (deux trous trouvés par ChatGPT à la relecture, corrigés ; fermeture demandée et réouverture après la fin de l'heure essayées sur le serveur) ;
   - la fin de séance est repoussée chaque heure sans couper une IA au travail ; prolongation vérifiée sur le serveur ;
-  - la garde ferme toujours à 95 % de tes forfaits, puis un nouvel essai a lieu une heure plus tard. Ses limites par séance repartent à chaque prolongation ;
+  - la garde ferme toujours à 95 % de tes forfaits, puis un nouvel essai a lieu une heure plus tard (sauf panne de lecture, voir l'entrée sur la garde). Ses limites par séance repartent à chaque prolongation ;
   - pas encore vu en vrai : une réouverture après un redémarrage du serveur ou une fermeture par la garde. [Mode d'emploi](serveur/continu/INSTALLER.md).
 
 - **26 décembre 2026, parler au salon depuis le serveur, et un compte pour Plume** — n° 77, demandé par Xavier, écrit par Claude, relu et fusionné par Plume, installé avant relecture :

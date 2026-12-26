@@ -165,7 +165,13 @@ maison fermer; verifie "fermer arrête aussi la garde, sans échec" "$(garde)" i
 maison armer; maison ouvrir 5; fausse_ia; systemctl kill -s KILL maison-garde; sleep 8
 verifie "garde tuée : séance fermée" "$(actif) $(ia)" "inactive 0"
 maison armer; maison ouvrir 5; fausse_ia; docker stop -t 5 agentes-postgres-1 >/dev/null; sleep 75
-verifie "consommation illisible : séance fermée" "$(actif) $(ia)" "inactive 0"
+verifie "base muette une minute : séance gardée" "$(actif)" active
+# Le vrai délai est de dix minutes : raccourci ici à une minute, puis remis.
+sed -i 's/^SANS_LECTURE = 600 /SANS_LECTURE = 60 /' /usr/local/sbin/maison-garde; systemctl restart maison-garde; sleep 90
+verifie "base muette trop longtemps : séance fermée" "$(actif) $(ia)" "inactive 0"
+verifie "raison au journal" "$(journalctl -t maison -o cat | grep -c 'garde : salon sans réponse depuis 1 minutes')" 1
+/usr/local/sbin/maison-garde avant >/dev/null; verifie "base muette : ouverture refusée" "$?" 1
+sed -i 's/^SANS_LECTURE = 60 /SANS_LECTURE = 600 /' /usr/local/sbin/maison-garde; verifie "délai remis" "$(grep -c '^SANS_LECTURE = 600 ' /usr/local/sbin/maison-garde)" 1
 docker start agentes-postgres-1 >/dev/null; sleep 8; verifie "salon revenu après la garde" "$(salon)" 200
 echo "== Témoin avec de vraies IA du salon, sans compte"
 M=marqueur-fictif-7f3a
@@ -244,13 +250,13 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   sleep 20; maison fermer
   echo "INFO  file après : $(sql "select status || ' ' || turns || ' ' || coalesce(error, '') from agent_runs" | tr '\n' ';') ; utilisateurs : $(getent passwd | grep -c '^ag-') ; processus : $(ia)"
   sql "update agent_runs set status = 'canceled'" >/dev/null
-  # Un compte factice, sans identifiant, dont la consommation monte de 31 points pendant la séance. Le salon efface
+  # Un compte factice, sans identifiant, dont la consommation monte de 51 points pendant la séance. Le salon efface
   # un compte que l'ordinateur ne connaît pas : on le repose sans cesse, sous le même identifiant.
   F=$(cat /proc/sys/kernel/random/uuid)
   usage() { for _ in $(seq ${2:-15}); do sql "insert into machine_accounts (id, org_id, machine_id, kind, label, usage) select '$F', org_id, id, 'codex', 'factice', '{\"windows\": [{\"kind\": \"five_hour\", \"usedPercent\": $1, \"resetsAt\": \"2099-01-01T00:00:00.000Z\"}]}' from machines limit 1 on conflict (org_id, id) do update set usage = excluded.usage" >/dev/null; sleep 2; done; }
   maison armer; maison ouvrir 5; usage 40; verifie "compte factice en place" "$(sql "select usage->'windows'->0->>'usedPercent' from machine_accounts where id = '$F'")" 40
-  usage 70; verifie "hausse de 30 points : séance gardée" "$(actif)" active
-  usage 71; sleep 5; verifie "hausse de 31 points : séance fermée" "$(actif) $(ia)" "inactive 0"
+  usage 90; verifie "hausse de 50 points : séance gardée" "$(actif)" active
+  usage 91; sleep 5; verifie "hausse de 51 points : séance fermée" "$(actif) $(ia)" "inactive 0"
   usage 95 1; maison armer; maison ouvrir 5 > /root/g/plein; verifie "compte à 95 % : ouverture refusée" "$? $(grep -c '95 % atteints' /root/g/plein) $(actif) $([ -e /run/maison-armee ] && echo armée)" "4 1 inactive armée"
   usage 94 1; maison ouvrir 5; usage 94; verifie "94 % : séance gardée" "$(actif)" active
   usage 95; sleep 5; verifie "95 % en séance : fermée" "$(actif) $(ia)" "inactive 0"

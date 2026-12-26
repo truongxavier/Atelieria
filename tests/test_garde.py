@@ -21,7 +21,7 @@ def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 
 class Garde(unittest.TestCase):
     def joue(self, *releves):
         """Raison dite et nombre de relevés lus avant de fermer ; None si la séance a tenu."""
-        suite, dits, lus = iter(releves), [], []
+        suite, dits, lus, horloge = iter(releves), [], [], [0]
 
         class Fin(BaseException): pass
 
@@ -31,8 +31,9 @@ class Garde(unittest.TestCase):
             lus.append(r)
             if isinstance(r, Exception): raise r
             return r
+        def dors(s): horloge[0] += s
         try:
-            self.assertEqual(G.garde(lis, lambda s: None, dits.append), 1)
+            self.assertEqual(G.garde(lis, dors, dits.append, lambda: horloge[0]), 1)
         except Fin:
             return None
         return dits[0], len(lus)
@@ -56,17 +57,18 @@ class Garde(unittest.TestCase):
         self.assertIn("r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})", G.SQL)
 
     def test_hausses(self):
-        self.assertIn("five_hour", self.joue(releve(), releve(cinq=71))[0])
+        self.assertIn("five_hour", self.joue(releve(), releve(cinq=91))[0])
+        self.assertIsNone(self.joue(releve(), releve(cinq=90)))
         self.assertIn("seven_day", self.joue(releve(semaine=20), releve(semaine=31))[0])
 
     def test_remise_a_zero(self):
-        self.assertIsNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=30)))
-        self.assertIsNotNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=31)))
+        self.assertIsNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=50)))
+        self.assertIsNotNone(self.joue(releve(cinq=90), releve(cinq=0), releve(cinq=51)))
 
     def test_remise_pendant_la_seance(self):
         perime = releve(cinq=90, remise=T - 60, faite=T - 90)
         self.assertEqual(self.joue(releve(cinq=90), perime, releve(cinq=60))[1], 3)
-        self.assertIsNone(self.joue(releve(cinq=90), perime, releve(cinq=30)))
+        self.assertIsNone(self.joue(releve(cinq=90), perime, releve(cinq=50)))
         # Remise avant l'ouverture : ce qui a été consommé ailleurs entre-temps n'est pas une hausse de la séance.
         self.assertIsNone(self.joue(releve(cinq=90, remise=T - 700, faite=None), releve(cinq=60)))
 
@@ -84,13 +86,13 @@ class Garde(unittest.TestCase):
         """Constaté le 25 décembre : 15 % relevés trois heures avant, 58 % au premier chiffre de la séance."""
         def pris(quand, **k):
             r = releve(**k); r["comptes"][0]["usage"]["at"] = date(quand); return r
-        avant, neuf = pris(T - 10800, cinq=15), pris(T - 5, cinq=58)
-        self.assertIsNone(self.joue(avant, neuf, pris(T, cinq=88)))
-        self.assertEqual(self.joue(avant, neuf, pris(T, cinq=89))[1], 3)
+        avant, neuf = pris(T - 10800, cinq=5), pris(T - 5, cinq=58)
+        self.assertIsNone(self.joue(avant, pris(T - 5, cinq=44), pris(T, cinq=94)))
+        self.assertEqual(self.joue(avant, pris(T - 5, cinq=43), pris(T, cinq=94))[1], 3)
         self.assertIn("95 %", self.joue(pris(T - 10800, cinq=95))[0])
         # Relevé juste avant l'ouverture (la séance commence à T - 600) : la première tâche compte dans la hausse.
-        self.assertEqual(self.joue(pris(T - 1200, cinq=15), neuf)[1], 2)
-        self.assertIsNone(self.joue(pris(T - 1201, cinq=15), neuf))
+        self.assertEqual(self.joue(pris(T - 1200, cinq=5), neuf)[1], 2)
+        self.assertIsNone(self.joue(pris(T - 1201, cinq=5), neuf))
 
     def test_date_de_releve_illisible(self):
         for faux in ("?", 5):
@@ -107,10 +109,27 @@ class Garde(unittest.TestCase):
         self.assertIn("120", self.joue(releve(taches=121))[0])
 
     def test_illisible(self):
-        rate = OSError("base")
-        self.assertIsNone(self.joue(rate, rate, releve(), rate, rate, releve()))
-        self.assertEqual(self.joue(rate, rate, rate)[1], 3)
-        self.assertEqual(self.joue(*[releve(cinq="?")] * 3)[1], 3)
+        """Des chiffres reçus mais inutilisables : la garde reste stricte, même entrecoupés de silences."""
+        faux, muet = releve(cinq="?"), OSError("base")
+        self.assertIsNone(self.joue(faux, faux, releve(), faux, faux, releve()))
+        self.assertEqual(self.joue(faux, faux, faux), ("séance fermée par la garde : consommation illisible", 3))
+        self.assertEqual(self.joue(faux, muet, faux, muet, faux)[1], 5)
+
+    def test_salon_muet(self):
+        """Constaté le 26 décembre : serveur saturé, séance fermée après trois lectures ratées, sans aucune limite atteinte."""
+        muet = G.subprocess.TimeoutExpired("docker", 15)
+        self.assertIsNone(self.joue(*[muet] * 30, releve(), *[muet] * 29, releve()))
+        self.assertEqual(self.joue(*[muet] * 40), ("séance fermée par la garde : salon sans réponse depuis 10 minutes", 31))
+        self.assertIn("95 %", self.joue(*[muet] * 20, releve(cinq=95))[0])   # au retour, les limites valent aussitôt
+        self.assertIn("payant", self.joue(*[muet] * 20, releve(payant=True))[0])
+
+    def test_serveur_fige(self):
+        """Onze minutes entre deux lectures : un seul échec ne ferme pas."""
+        temps = iter([0, 660, 661, 662])
+        dits, suite = [], iter([OSError(), OSError(), OSError()])
+        def lis(): raise next(suite)
+        self.assertEqual(G.garde(lis, lambda s: None, dits.append, lambda: next(temps, 662)), 1)
+        self.assertRaises(StopIteration, next, suite)
 
     def test_genre_sans_jauge(self):
         """Grok ou OpenCode : l'outil ne lit pas leur consommation. La séance tient, avec un plafond de tâches."""

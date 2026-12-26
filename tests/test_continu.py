@@ -10,11 +10,12 @@ lecteur.exec_module(K); sys.dont_write_bytecode = avant
 
 
 class Faux:
-    def __init__(self): self.ouvert, self.voulu, self.maj, self.garde, self.accepte, self.redemarre, self.pendant, self.faits = False, True, False, False, True, True, None, []
+    def __init__(self): self.ouvert, self.voulu, self.maj, self.garde, self.relu, self.accepte, self.redemarre, self.pendant, self.faits = False, True, False, None, False, True, True, None, []
     def actif(self): return self.ouvert
     def demande(self): return self.voulu
     def en_maj(self): return self.maj
     def garde_a_ferme(self, depuis): return self.garde
+    def lisible(self): return self.relu
     def ferme(self): self.voulu = self.ouvert = False      # « maison fermer »
     def _pendant(self):
         if self.pendant: self.pendant()
@@ -44,7 +45,7 @@ class Continu(unittest.TestCase):
         self.assertEqual(self.s.faits, ["ouvre"])
 
     def test_fermeture_demandee_pendant_le_repos(self):
-        self.s.ouvert, self.s.garde = False, True; self.apres(60); self.s.ferme(); self.apres(7200)
+        self.s.ouvert, self.s.garde = False, "95 % atteints"; self.apres(60); self.s.ferme(); self.apres(7200)
         self.assertEqual(self.s.faits, ["ouvre", "salon"])
 
     def test_fermeture_demandee_pendant_un_controle(self):
@@ -52,8 +53,34 @@ class Continu(unittest.TestCase):
         self.s.ouvert = False; self.apres(60); self.assertFalse(self.s.ouvert); self.assertEqual(self.s.faits.count("ouvre"), 1)
         self.s.ouvert = self.s.voulu = True; self.apres(K.PROLONGE); self.assertFalse(self.s.ouvert)
 
+    def test_salon_muet_rouvre_des_la_relecture(self):
+        self.s.ouvert, self.s.garde = False, "salon sans réponse depuis 10 minutes"
+        for _ in range(5): self.apres(60)
+        self.assertEqual(self.s.faits, ["ouvre"])           # toujours muet : aucune ouverture tentée
+        self.s.relu = True; self.apres(60); self.assertTrue(self.s.ouvert)
+        self.assertNotIn("relire", self.e)
+
+    def test_salon_muet_puis_fermeture_demandee(self):
+        self.s.ouvert, self.s.garde = False, "salon sans réponse depuis 10 minutes"; self.apres(60)
+        self.s.ferme(); self.s.relu = True; self.apres(60); self.assertEqual(self.s.faits, ["ouvre"])
+
+    def test_raison_lue_au_journal(self):
+        import types
+        avant = K.commande
+        def journal(texte):
+            K.commande = lambda *c: types.SimpleNamespace(returncode=0, stdout=texte)
+            return K.Systeme().garde_a_ferme(0)
+        try:
+            self.assertIsNone(journal("démarrage réalisé\n"))
+            self.assertEqual(journal("séance fermée par la garde : salon sans réponse depuis 10 minutes\nSéance fermée.\n"), "salon sans réponse depuis 10 minutes")
+            self.assertEqual(journal("séance fermée par la garde : salon sans réponse depuis 10 minutes\nséance fermée par la garde : 95 % atteints\n"), "95 % atteints")
+        finally: K.commande = avant
+        texte = (Path(__file__).resolve().parent.parent / "serveur/demarrer.sh").read_text()
+        self.assertIn(f'MUETTE = "{K.MUETTE}"', texte)       # les deux programmes disent la même chose
+        self.assertIn(f'dis(f"{K.FERMETURE}{{raison}}")', texte)
+
     def test_fermee_par_la_garde(self):
-        self.s.ouvert, self.s.garde = False, True
+        self.s.ouvert, self.s.garde = False, "consommation illisible"
         self.apres(60); self.apres(3500); self.assertEqual(self.s.faits, ["ouvre", "salon"])
         self.s.accepte = False; self.apres(200); self.apres(60); self.assertEqual(self.s.faits.count("ouvre"), 2)
         self.s.accepte = True; self.apres(300); self.assertTrue(self.s.ouvert)
