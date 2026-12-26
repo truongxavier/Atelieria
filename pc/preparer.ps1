@@ -24,7 +24,8 @@ function Preparer-Agora([string]$Version) {
     $arguments = "--headless wsl.exe -d $nom -u root --cd / --exec sleep infinity"
     $chemin = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agora.lnk'
     $lien = (New-Object -ComObject WScript.Shell).CreateShortcut($chemin)
-    if ((Test-Path $chemin) -and $lien.Arguments -ne $arguments) { throw "Un autre raccourci « Agora » démarre déjà avec Windows : rien n'a été modifié." }
+    $cible = "$env:SystemRoot\System32\conhost.exe"
+    if ((Test-Path $chemin) -and ($lien.Arguments -ne $arguments -or $lien.TargetPath -ne $cible)) { throw "Un autre raccourci « Agora » démarre déjà avec Windows : rien n'a été modifié." }
 
     Write-Host "2/5 Téléchargement du script Linux"
     $url = "https://raw.githubusercontent.com/truongxavier/Atelieria/$Version/pc/preparer.sh"
@@ -48,10 +49,11 @@ function Preparer-Agora([string]$Version) {
     Write-Host "4/5 Vérifications"
     [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:SystemRoot\System32\hostname.exe")) |
         & wsl.exe -d $nom -u root --cd / --exec sh -c "base64 -di > /root/essai.exe"
+    if ($LASTEXITCODE -ne 0) { throw "Envoi du programme d'essai échoué." }
     Lancer 'verifier' "Une vérification a échoué : envoie une photo de cet écran, ne relie pas le PC."
 
     Write-Host "5/5 Démarrage avec ta session Windows"
-    $lien.TargetPath = "$env:SystemRoot\System32\conhost.exe"
+    $lien.TargetPath = $cible
     $lien.Arguments = $arguments
     $lien.Save()
     Start-Process -FilePath $lien.TargetPath -ArgumentList $arguments -WindowStyle Hidden

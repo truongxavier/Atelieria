@@ -52,7 +52,10 @@ verifier)
   r=0; if ls /mnt/[a-z]/Windows >/dev/null 2>&1; then r=1; fi; dit $r "dossiers Windows illisibles"
   # hostname.exe, envoyé par preparer.ps1, écrirait le nom du PC si les programmes Windows marchaient.
   r=0; [ "$(head -c 2 /root/essai.exe 2>/dev/null)" = MZ ] || r=1; dit $r "programme Windows d'essai reçu"
-  install -m 755 /root/essai.exe /tmp/essai.exe 2>/dev/null || true
+  # Un programme Linux passe d'abord par le même chemin : un refus ne peut pas venir d'une copie ratée.
+  r=0; { install -m 755 /bin/true /tmp/essai.exe && sans_droits /tmp/essai.exe && install -m 755 /root/essai.exe /tmp/essai.exe &&
+    cmp -s /root/essai.exe /tmp/essai.exe; } || r=1
+  dit $r "programme d'essai copié et lançable"
   r=0; sortie=$(sans_droits timeout 20 /tmp/essai.exe 2>/dev/null) && r=1; [ -z "$sortie" ] || r=1
   rm -f /tmp/essai.exe /root/essai.exe; dit $r "programmes Windows refusés"
   # L'affichage d'un autre Linux ouvert (Ubuntu) passe par le réseau commun : on frappe à toutes les portes connues.
