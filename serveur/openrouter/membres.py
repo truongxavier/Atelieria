@@ -72,9 +72,11 @@ ROLE_MAX, DESCRIPTION_MAX = 8000, 4000
 # Ce qui ne doit pas partir chez un fournisseur : l'adresse privée du salon, une adresse IP privée (Tailscale compris),
 # et ce qui ressemble à une clé. « (?<!…) » : un seul départ par mot, sinon un long texte sans espace prend des minutes.
 OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
-IP = (rf"(?:(?:10|127)\.{OCTET}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.{OCTET}\.{OCTET}(?![\d.]*\d)"
-      r"|(?i:\[?(?<![0-9a-z])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]*[0-9a-f:](?:(?:\.\d{1,3}){3})?(?![0-9a-z])(?:%[\w.-]+)?\]?)")
-PRIVE = re.compile(rf"(?:https?://)?(?<![\d.])(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*)?|" r"(?i:(?:https?://)?(?<![\w.-])[\w.-]+\.ts\.net)[^\s)\]>\"']*|(?<![A-Za-z0-9])(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
+IP = (rf"(?:(?:10|127)\.{OCTET}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.{OCTET}\.{OCTET}(?!\.?\d)"
+      r"|(?i:\[?(?<![0-9a-z])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):[0-9a-f:]*[0-9a-f:](?:(?:\.\d{1,3}){3})?(?![0-9a-z])(?:%[\w.-]+)?\]?)"
+      # une IPv4 écrite en IPv6 (::ffff:c0a8:105, 64:ff9b::…) : masquée sans chercher si elle est privée
+      r"|(?i:\[?(?<![0-9a-z:])(?:(?:::|(?:0{1,4}:){2,7}:?)ffff|64:ff9b):[0-9a-f:.]*[0-9a-f](?![0-9a-z])\]?)")
+PRIVE = re.compile(rf"(?:https?://)?(?<!\d)(?<!\d\.)(?:{IP})(?::\d+)?(?:/[^\s)\]>\"']*)?|" r"(?i:(?:https?://)?(?<![\w.-])[\w.-]+\.ts\.net)[^\s)\]>\"']*|(?<![A-Za-z0-9])(?:agi_|sk-|gh[pousr]_|github_pat_|AIza|xox[a-z]-|tskey-|eyJ)[\w.-]{16,}")
 ADRESSE = ("172.18.0.1", 8766)
 CORPS_MAX, REPONSE_MAX, SORTIE_MAX = 4_000_000, 8_000_000, 5500      # 5 500 jetons : un message de 2 000 mots, et un peu de réflexion
 DELAI = 60               # secondes sans rien recevoir du fournisseur

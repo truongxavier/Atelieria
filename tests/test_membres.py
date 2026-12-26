@@ -244,8 +244,12 @@ class Membres(unittest.TestCase):
     def test_majuscules_et_tiret_bas_n_echappent_pas_au_masquage(self):
         cle = "sk-" + "a" * 30
         for a in ("SALON.B1.TS.NET", "HTTPS://Salon.b1.Ts.Net/Org?m=1", "fd7a:115C:A1E0::1", "FD7A:115C:A1E0::1", "[FD7A::1]:80", "fd7a:115c::", "[FD7A::]:80", "fd7a:115c:a1e0::/48", "fd7a::ffff:10.0.0.1",
-                  "fe80::1", "FE80::a:B%eth0", "[fe80::1%25wlan0]:80", "febf::", "169.254.1.2"):
+                  "fe80::1", "FE80::a:B%eth0", "[fe80::1%25wlan0]:80", "febf::", "169.254.1.2",
+                  "::ffff:c0a8:0105", "[::FFFF:a00:5]:80", "0:0:0:0:0:ffff:c0a8:105", "::ffff:10.0.0.1", "64:ff9b::a00:5"):
             self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
+        self.assertEqual(membres.texte("voir...10.0.0.5... et …192.168.1.5…"), "voir...[masqué]... et …[masqué]…")
+        for a in ("std::ffff", "a::before", "version 1.10.0.0.5", "10.0.0.5.6"):
+            self.assertEqual(membres.texte(a), a)
         for a in ("_", "CLE_", "é", "-", "="):
             self.assertEqual(membres.texte(a + cle), a + "[masqué]")
         self.assertEqual(membres.texte("IP_fd7a:115c::1_x"), "IP_[masqué]_x")
