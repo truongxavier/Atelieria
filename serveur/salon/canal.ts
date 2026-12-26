@@ -17,18 +17,22 @@ const lignes = async (q: any): Promise<any[]> => { const x = await db.execute(q)
 
 // Xavier : le seul propriétaire, et celui qui a créé #general. Au moindre doute (deux espaces, deux propriétaires), on s'arrête.
 const proprios = await lignes(sql`select org_id, user_id from organization_members where role = 'owner'`);
-const generaux = await lignes(sql`select org_id, created_by_user_id as par from channels where name = 'general' and kind = 'channel' and archived_at is null and deleted_at is null`);
+const generaux = await lignes(sql`select id, org_id, created_by_user_id as par from channels where name = 'general' and kind = 'channel' and archived_at is null and deleted_at is null`);
 if (proprios.length !== 1 || generaux.length !== 1 || generaux[0].org_id !== proprios[0].org_id || generaux[0].par !== proprios[0].user_id)
   throw new Error("je ne reconnais pas à coup sûr l'espace et le compte de Xavier : rien n'est fait");
 const { org_id: org, user_id: xavier } = proprios[0];
+// Les IA du serveur : membres du #general vérifié ci-dessus. Un nom porté deux fois arrête tout : on n'invite pas un homonyme.
+const personnes = await lignes(sql`select distinct u.id, u.name from users u join channel_members m on m.user_id = u.id join organization_members o on o.user_id = u.id and o.org_id = ${org}
+  where m.channel_id = ${generaux[0].id} and u.name in (${sql.join(SERVEUR.map((n) => sql`${n}`), sql`, `)})`);
+const apps = await lignes(sql`select id, name from integration_apps where org_id = ${org} and name in (${sql.join(SERVEUR.map((n) => sql`${n}`), sql`, `)})`);
+for (const liste of [personnes, apps])
+  if (new Set(liste.map((x) => x.name)).size !== liste.length) throw new Error("deux comptes d'IA du serveur portent le même nom : rien n'est fait");
 let [canal] = await lignes(sql`select id from channels where org_id = ${org} and name = ${nom} and kind = 'channel' and archived_at is null and deleted_at is null`);
 const neuf = !canal;
 if (!neuf && mode !== "completer") throw new Error(`#${nom} existe déjà : rien n'est changé. Pour y mettre toutes les IA, qui en liront les messages : --completer`);
 if (neuf && mode === "completer") throw new Error(`#${nom} n'existe pas : rien à compléter`);
 canal ??= await createChannel(db, xavier, org, { name: nom, topic: sujet ?? "" });
 
-const personnes = await lignes(sql`select distinct u.id, u.name from users u join channel_members m on m.user_id = u.id join channels c on c.id = m.channel_id
-  where c.org_id = ${org} and c.name = 'general' and u.name in (${sql.join(SERVEUR.map((n) => sql`${n}`), sql`, `)})`);
 for (const p of personnes) await addChannelMember(db, xavier, org, canal.id, { userId: p.id });
 const ias = await lignes(sql`select id, name from agents where org_id = ${org} and archived_at is null and deleted_at is null and builtin is null order by name`);
 const dedans: string[] = [], refus: string[] = [];
@@ -38,7 +42,6 @@ for (const a of ias) {
 }
 // Les IA du serveur lisent le salon par une application : elle garde ses canaux et reçoit celui-ci, en lecture.
 const deps = { db, keyWrappers: [createLocalKeyWrapper(process.env.AGENTES_SECRET!)] } as any;
-const apps = await lignes(sql`select id, name from integration_apps where org_id = ${org} and name in (${sql.join(SERVEUR.map((n) => sql`${n}`), sql`, `)})`);
 for (const a of apps) {
   const deja = await lignes(sql`select channel_id, can_post from integration_app_channels where app_id = ${a.id}`);
   if (deja.some((c) => c.channel_id === canal.id)) continue;
