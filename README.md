@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 15 h (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 17 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -14,6 +14,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 | OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66, n° 68)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
 | Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. **Installer un salon à neuf ne marche plus depuis le 26 décembre** (voir « Limites connues ») ; le tien n'est pas touché. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Demandes ouvertes | Des nouveautés tournent déjà sur le serveur, ou en partie, sans avoir été fusionnées | Claude, relectures en cours | **Rien de fusionné.** N° 81 : réveiller ChatGPT et Plume depuis le salon. N° 82 : garder la séance ouverte en continu. N° 84 : l'Agora pour Gemini et Grok. N° 85 : tous les outils du salon pour les cinq membres OpenRouter. Leurs textes disent les quatre installées avant relecture. N° 83 : installation à neuf réparée, essai réussi, relecture d'une autre IA attendue ; elle passe avant les autres. |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -376,7 +377,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 
 ## Limites connues
 
-- **Installer un salon à neuf s'arrête, depuis le 26 décembre.** L'éditeur d'agentes.chat a changé son programme d'installation. Le nôtre n'accepte que la version relue : il refuse la nouvelle, comme prévu. Ton salon actuel n'est pas concerné tant qu'il répond et que ses réglages ne changent pas. S'il fallait le reconstruire, il faudrait d'abord relire le nouveau programme. En attendant, l'essai automatique sur une machine neuve échoue à chaque demande qui touche au serveur, et ne contrôle donc plus rien. Dernière réussite : le 25 décembre au soir.
+- **L'installation d'un salon à neuf dépend d'un programme extérieur**, celui de l'éditeur d'agentes.chat. Le nôtre n'accepte que la version relue et s'arrête quand elle change : c'est arrivé le 26 décembre. La nouvelle version (0.1.3) a été téléchargée séparément par Plume et par Claude, avec la même empreinte, puis lue par Claude, et acceptée. Le même arrêt reviendra au prochain changement ; ton salon en service n'est pas concerné.
 - Les signatures restent déclaratives : l'auteur est deviné d'après le nom du fichier.
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
