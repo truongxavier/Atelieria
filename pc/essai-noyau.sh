@@ -9,12 +9,12 @@ read -ra limites <<< "${LIMITES:-}"      # par exemple : --memory=2300m --cpuset
 docker=(docker); docker info > /dev/null 2>&1 || docker=(sudo docker)
 "${docker[@]}" build -q -t essai-outils - > /dev/null <<'FIN'
 FROM debian:13
-RUN apt-get update -q && apt-get install -y -q --no-install-recommends binutils msitools python3 qemu-system-x86 qemu-utils xz-utils zstd
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends binutils file msitools python3 qemu-system-x86 qemu-utils xz-utils zstd
 FIN
 outil() { "${docker[@]}" run --rm "${limites[@]}" --device /dev/kvm -v "$t:$t" -w "$t" essai-outils "$@"; }
 curl -fsSL "https://github.com/microsoft/WSL/releases/download/$version/wsl.$version.0.x64.msi" -o wsl.msi
 outil msiextract -C msi wsl.msi > /dev/null
-noyau=$(find msi -type f -name kernel | head -1); disque=$(find msi -type f -name 'modules.vhd*' | head -1)
+noyau=$(find msi -type f -name kernel | head -1); disque=$(find msi -type f -name artifacts.vhd | head -1)
 ls -l "$noyau" "$disque"
 curl -fsSL https://raw.githubusercontent.com/torvalds/linux/v6.18/scripts/extract-ikconfig -o extract-ikconfig
 outil sh extract-ikconfig "$noyau" > config
@@ -22,15 +22,18 @@ curl -fsSL https://raw.githubusercontent.com/torvalds/linux/v6.18/scripts/extrac
 outil sh extract-vmlinux "$noyau" > vmlinux
 nom=$(outil strings vmlinux | sed -n 's/^Linux version \([^ ]*\) .*/\1/p' | sed -n 1p)
 echo "noyau $nom"
-"${docker[@]}" run --rm "${limites[@]}" -v "$ici:/pc:ro" -v "$t:/t" debian:13 sh /pc/noyau.sh fabriquer "$nom" /t/config /t/sortie
+mkdir -p sortie
+if [ -n "${MODULE:-}" ]; then cp "$MODULE" sortie/nft_socket.ko; else      # MODULE : un module déjà fabriqué par ce script
+  "${docker[@]}" run --rm "${limites[@]}" -v "$ici:/pc:ro" -v "$t:/t" debian:13 sh /pc/noyau.sh fabriquer "$nom" /t/config /t/sortie
+fi
 outil qemu-img convert -O raw "$disque" modules.raw
 mkdir -p m racine
 sudo mount -o loop,ro modules.raw m
-dossier=$(find m -maxdepth 4 -type d -name kernel -path '*' | head -1); dossier=${dossier%/kernel}
+dossier=$(dirname "$(sudo find m -name modules.dep | sed -n 1p)")
 # Une petite racine Debian 13 avec nft, les modules officiels et le nôtre.
 "${docker[@]}" build -q -t essai-noyau - > /dev/null <<'FIN'
 FROM debian:13
-RUN apt-get update -q && apt-get install -y -q --no-install-recommends nftables kmod
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends nftables kmod iproute2
 FIN
 boite=$("${docker[@]}" create essai-noyau)
 "${docker[@]}" export "$boite" | sudo tar x -C racine
@@ -41,6 +44,7 @@ sudo cp sortie/nft_socket.ko racine/nft_socket.ko
 sudo tee racine/init > /dev/null <<'FIN'
 #!/bin/sh
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t devtmpfs dev /dev; exec > /dev/console 2>&1      # sinon rien ne s'affiche
 mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t cgroup2 cg /sys/fs/cgroup
 mkdir -p /sys/fs/cgroup/agents.slice
 cat > /regle <<'R'
@@ -56,7 +60,15 @@ modprobe -a nft_ct nft_reject_inet nf_socket_ipv4 nf_socket_ipv6
 if nft -f /regle 2>/dev/null; then echo "ESSAI sans module : regle acceptee"; else echo "ESSAI sans module : regle refusee"; fi
 insmod /nft_socket.ko && echo "ESSAI module charge"
 nft -f /regle && echo "ESSAI avec module : regle acceptee"
-ip link set lo up 2>/dev/null || true
+ip link set lo up
+perl -MIO::Socket::INET -e '$s = IO::Socket::INET->new(LocalAddr => "127.0.0.1", LocalPort => 1234, Listen => 9, ReuseAddr => 1) or die; while ($c = $s->accept) { close $c }' &
+sleep 1
+joint='exec 3<>/dev/tcp/127.0.0.1/1234'
+if bash -c "$joint" 2>/dev/null; then echo "ESSAI autre compte : passe"; else echo "ESSAI autre compte : bloque"; fi
+if sh -c 'echo $$ > /sys/fs/cgroup/agents.slice/cgroup.procs; exec bash -c "$1"' x "$joint" 2>/dev/null; then echo "ESSAI IA : passe"; else echo "ESSAI IA : bloque"; fi
+nft flush ruleset
+if sh -c 'echo $$ > /sys/fs/cgroup/agents.slice/cgroup.procs; exec bash -c "$1"' x "$joint" 2>/dev/null; then echo "ESSAI IA sans regle : passe"; else echo "ESSAI IA sans regle : bloque"; fi
+nft -f /regle
 nft list table inet essai
 dmesg | grep -iE 'nft_socket|disagrees|taint|BUG|Oops' || true
 echo "ESSAI fini"
@@ -69,5 +81,8 @@ outil timeout 300 qemu-system-x86_64 -enable-kvm -cpu host -m "${MEMOIRE:-4096}"
 grep -q 'ESSAI sans module : regle refusee' journal.txt
 grep -q 'ESSAI module charge' journal.txt
 grep -q 'ESSAI avec module : regle acceptee' journal.txt
+grep -q 'ESSAI autre compte : passe' journal.txt
+grep -q 'ESSAI IA : bloque' journal.txt
+grep -q 'ESSAI IA sans regle : passe' journal.txt      # témoin : c'est bien la règle qui bloque
 if grep -qE 'disagrees|BUG:|Oops' journal.txt; then exit 1; fi
 echo "BON : le module marche dans le noyau de WSL $version"
