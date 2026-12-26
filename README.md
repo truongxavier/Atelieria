@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 13 h 15 (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 15 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -89,7 +89,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
-- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — écrit par Claude, corrigé après la relecture de ChatGPT :
+- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — n° 76, écrit par Claude, corrigé après la relecture de ChatGPT, fusionné. Rien n'est installé sur ton PC :
   - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
   - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
   - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
