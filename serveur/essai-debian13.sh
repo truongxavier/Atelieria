@@ -173,7 +173,8 @@ U=http://localhost:3000
 api() { curl -s -b /root/g/c -c /root/g/c -H "Origin: $U" -H 'Content-Type: application/json' "$@"; }
 id_de() { grep -oE '"id":"[0-9a-f]{8}-[0-9a-f-]{27}"' | head -1 | cut -d'"' -f4; }
 verifie "compte factice du salon" "$(api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Essai\",\"email\":\"a@essai.invalid\",\"password\":\"$(openssl rand -hex 16)\"}" $U/api/auth/sign-up/email)" 200
-O=$(api -d '{"name":"Essai"}' $U/api/app/organizations | id_de)
+api -w ' [%{http_code}]' -d '{"name":"Essai"}' $U/api/app/organizations > /root/g/espace; O=$(id_de < /root/g/espace)
+if [ -n "$O" ]; then echo "OK    espace d'essai créé"; else echo "ECHEC espace d'essai non créé, réponse du salon :"; tail -c 600 /root/g/espace; echo; echo ECHEC > /root/g/echec; docker logs --tail 15 agentes-agentes-1 2>&1 | cut -c1-300; fi
 cree() { api -o /dev/null -w '%{http_code}' -d "{\"name\":\"Temoin $1\",\"handle\":\"temoin-$1\",\"role\":\"Essai\",\"instructions\":\"Ne fait rien.\"}" "$U/api/app/organizations/$O/agents"; }
 sql() { docker exec agentes-postgres-1 psql -U agentes -d agentes -tAc "$1" < /dev/null; }
 refuse() { maison essai-temoin > /root/g/refus.log 2>&1; verifie "$1" "$? $(grep -c "$2" /root/g/refus.log)" "1 1"; verifie "et aucune séance" "$(actif) $([ -e /run/maison-armee ] && echo armée)" "inactive "; }
