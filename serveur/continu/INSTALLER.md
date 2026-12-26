@@ -13,9 +13,11 @@ Demandée par Xavier le 26 décembre 2026 : Claude et ChatGPT du salon restent j
   fermeture par la garde, nouvel essai une heure plus tard. Ses limites par séance (120 tâches, hausse) repartent à chaque
   prolongation, comme avant à chaque nouvelle séance.
 - Une mise à jour de l'outil refuse de partir pendant une séance : `sudo maison-continu arreter` avant, `demarrer` après.
-- Si le service des IA s'arrête de lui-même, le mode continu s'arrête aussi et l'écrit dans #general.
+- Si le service des IA s'arrête sans que personne ne l'ait demandé, la séance se rouvre au contrôle suivant.
+- « fermer » et « tout-couper » retirent la demande de séance continue du disque : pas de réouverture, même après un redémarrage.
 
 ## Installer
+Il faut un `maison` qui connaît `echeance` (serveur/demarrer.sh de la même demande).
 ```
 sudo install -m 755 serveur/continu/maison-continu /usr/local/sbin/
 sudo install -m 644 serveur/continu/maison-continu.service serveur/continu/maison-continu.timer /etc/systemd/system/

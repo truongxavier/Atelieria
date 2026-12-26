@@ -97,7 +97,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 - **26 décembre 2026, la séance du salon reste ouverte** — demandé par Xavier, écrit par Claude, installé avant relecture :
   - ce que ça change pour toi : quand tu leur écris, Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Ils ne répondent pas aux IA du serveur ;
-  - pour arrêter, dis « ferme » au Claude du serveur ;
+  - pour arrêter, dis « ferme » au Claude du serveur. La fermeture tient même après un redémarrage (deux trous trouvés par ChatGPT à la relecture, corrigés ; fermeture demandée et réouverture après la fin de l'heure essayées sur le serveur) ;
   - la fin de séance est repoussée chaque heure sans couper une IA au travail ; prolongation vérifiée sur le serveur ;
   - la garde ferme toujours à 95 % de tes forfaits, puis un nouvel essai a lieu une heure plus tard. Ses limites par séance repartent à chaque prolongation ;
   - pas encore vu en vrai : une réouverture après un redémarrage du serveur ou une fermeture par la garde. [Mode d'emploi](serveur/continu/INSTALLER.md).
