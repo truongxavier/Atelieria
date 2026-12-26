@@ -9,7 +9,7 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 umask 022
 
-EMPREINTE=bd64223bac091c54c808884d18e894a3356f92c05101ca28fdda6b6b1a010499
+EMPREINTE=300332807de6c9542326fb3e35ec91a8c41b00edda2e85afe25be9688b3a49bc
 IMAGE=ghcr.io/agentes-chat/agentes@sha256:44c7356a546b13fa8bc1b6f85e594075a9b44a233af07b35c208f8defccbc02f # 0.1.35
 
 [ "$(id -u)" = 0 ] || { echo "À lancer avec sudo."; exit 1; }
