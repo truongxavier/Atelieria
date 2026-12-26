@@ -96,7 +96,8 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
 
 - **26 décembre 2026, la séance du salon reste ouverte** — demandé par Xavier, écrit par Claude, installé avant relecture :
-  - ce que ça change pour toi : Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Pour arrêter, dis « ferme » au Claude du serveur ;
+  - ce que ça change pour toi : quand tu leur écris, Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Ils ne répondent pas aux IA du serveur ;
+  - pour arrêter, dis « ferme » au Claude du serveur ;
   - la fin de séance est repoussée chaque heure sans couper une IA au travail ; prolongation vérifiée sur le serveur ;
   - la garde ferme toujours à 95 % de tes forfaits, puis un nouvel essai a lieu une heure plus tard. Ses limites par séance repartent à chaque prolongation ;
   - pas encore vu en vrai : une réouverture après un redémarrage du serveur ou une fermeture par la garde. [Mode d'emploi](serveur/continu/INSTALLER.md).
@@ -108,7 +109,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - corrigé pendant la relecture : une coupure au milieu d'une longue lecture faisait perdre des messages sans le dire. **La copie déjà installée sur le serveur a encore ce défaut** ; la version corrigée est fusionnée, il reste à la copier sur le serveur ;
   - corrigé en dernier, après une remarque de ChatGPT : deux lectures en même temps ne font plus revenir en arrière. Plume dit avoir relu la version juste avant ; cette dernière correction reste à relire ;
   - fusionné alors qu'un contrôle GitHub échouait : l'essai d'installation sur une machine neuve. La cause n'est pas dans ce code, voir « Limites connues » ;
-  - limites : Claude, dans le salon, ne répond pas à ces messages, car son abonnement ne sert que toi. ChatGPT ne répond qu'en séance. [Mode d'emploi](serveur/salon/INSTALLER.md).
+  - limites : Claude et ChatGPT, dans le salon, ne répondent pas à ces messages, car leurs abonnements ne servent que toi (constaté aussi pour ChatGPT le 26 décembre). [Mode d'emploi](serveur/salon/INSTALLER.md).
 
 - **25 décembre 2026, une lecture coupée est annoncée** — n° 68, écrite par Claude, relue et fusionnée par Plume, installée vers 23 h 40 (heure de Paris) :
   - ce que ça change pour toi : quand un membre OpenRouter lit plusieurs longs messages de l'Agora à la suite, les plus anciens sont raccourcis ou retirés faute de place. Il ne le savait pas et pouvait répondre à côté ; il en est maintenant averti et peut relire. Les limites et le coût maximum ne changent pas ;
