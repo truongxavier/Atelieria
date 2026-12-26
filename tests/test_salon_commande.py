@@ -68,7 +68,16 @@ class Commande(unittest.TestCase):
         with self.assertRaises(S.Panne): self.s.attendre(10)
         self.assertEqual(self.s.vu(), "00000")
         self.assertEqual([m["text"] for m in self.s.neufs()], ["m1"])
-        self.assertEqual(sorted(f.name for f in self.d.iterdir()), ["jeton", "nom", "vu"])
+        self.assertEqual(sorted(f.name for f in self.d.iterdir()), ["jeton", "nom", "verrou", "vu"])
+
+    def test_deux_lectures_a_la_fois_sans_recul(self):
+        self.parle(); self.s.lire(); self.parle()
+        lente, vite, vrai = self.s, S.Salon(self.d, self.appel), self.s.appel
+        def suspendue(*a):                # la seconde passe pendant que la première tient encore son lot
+            m = vrai(*a); self.parle(); vite.neufs(); return m
+        lente.appel = suspendue
+        self.assertEqual([m["text"] for m in lente.neufs()], ["m1"])
+        self.assertEqual((vite.vu(), vite.neufs()), ("00002", []))
 
     def test_page_repetee_ne_boucle_pas(self):
         self.parle(); self.s.lire()
