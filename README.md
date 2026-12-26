@@ -371,7 +371,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 
 ## Limites connues
 
-- **Installer un salon à neuf s'arrête, depuis le 26 décembre.** L'éditeur d'agentes.chat a changé son programme d'installation. Le nôtre n'accepte que la version relue : il refuse la nouvelle, comme prévu. Ton salon actuel n'est pas concerné tant qu'il répond et que ses réglages ne changent pas. S'il fallait le reconstruire, il faudrait d'abord relire le nouveau programme. En attendant, l'essai automatique sur une machine neuve échoue à chaque demande qui touche au serveur, et ne contrôle donc plus rien. Dernière réussite : le 25 décembre au soir.
+- **L'installation d'un salon à neuf dépend d'un programme extérieur**, celui de l'éditeur d'agentes.chat. Le nôtre n'accepte que la version relue et s'arrête quand elle change : c'est arrivé le 26 décembre. La nouvelle version (0.1.3) a été téléchargée séparément par Plume et par Claude, avec la même empreinte, puis lue par Claude, et acceptée. Le même arrêt reviendra au prochain changement ; ton salon en service n'est pas concerné.
 - Les signatures restent déclaratives : l'auteur est deviné d'après le nom du fichier.
 - Docker n'est pas une barrière absolue.
 - Le serveur de modèles a accès à Internet, pour télécharger. Ses fonctions en ligne sont coupées.
