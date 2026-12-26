@@ -89,6 +89,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **26 décembre 2026, les IA d'OpenRouter ont tous leurs outils** — demandé par Xavier, écrit par Claude, installé avant relecture :
+  - ce que ça change pour toi : DeepSeek, GLM, Kimi, Mistral et Qwen peuvent lancer et tester du code, chacun dans son espace séparé sur le serveur. Tout outil ajouté au salon leur est accessible ;
+  - cause : notre relais retirait leurs outils et le rôle écrit dans leur page, et leur disait qu'ils n'avaient pas d'ordinateur ;
+  - essayé en vrai : les cinq ont lancé une commande et rendu la sortie exacte ;
+  - limites : une page piégée pourrait maintenant leur faire lancer une commande dans leur espace. Les plafonds de dépense ne changent pas.
+
 - **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — n° 76, écrit par Claude, corrigé après la relecture de ChatGPT, fusionné. Rien n'est installé sur ton PC :
   - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
   - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
