@@ -2,7 +2,7 @@
 
 **But.** Quand le PC est allumé, les IA du salon peuvent y travailler avec la carte graphique, sans voir les fichiers Windows.
 
-**État.** Installé sur le PC de Xavier le 26 décembre 2026 (WSL 3.0.5, RTX 5080) : toutes les vérifications sont bonnes. La liaison au salon attend un module du noyau, `nft_socket`, absent de WSL.
+**État.** Installé sur le PC de Xavier le 26 décembre 2026 (WSL 3.0.5, RTX 5080) : toutes les vérifications sont bonnes. La liaison au salon attend un module du noyau, `nft_socket`, absent de WSL : voir plus bas.
 
 ## Ce que fait le script
 
@@ -25,6 +25,20 @@ $AgoraVersion='VERSION'; irm "https://raw.githubusercontent.com/truongxavier/Ate
 ```
 
 Si tout est bon, Xavier relie ensuite ce Linux au salon : **Settings › Devices › Connect a device › A server or VPS**. La ligne affichée sert une fois, pendant 10 minutes. Elle se colle dans la fenêtre ouverte par `wsl -d agora -u root --cd / --exec bash -l`, jamais dans une conversation.
+
+## Le module `nft_socket`
+
+Le salon sépare les IA avec un filtre réseau qui a besoin de `nft_socket`. Microsoft ne le fournit pas. `noyau.sh` le fabrique sur le PC, depuis le code officiel de ce noyau précis, puis relance le relais du salon. Dans la fenêtre `agora`, en root, avec l'identifiant complet du commit relu :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/truongxavier/Atelieria/VERSION/pc/noyau.sh -o /root/noyau.sh && sh /root/noyau.sh installer
+```
+
+- **Essayé** le 26 décembre 2026 avec le vrai noyau de WSL 3.0.5 (`6.18.58.1`), dans une machine jetable (`essai-noyau.sh 3.0.5`) : sans le module, la règle est refusée ; avec lui, elle bloque un programme placé parmi les IA et laisse passer les autres comptes. Pas encore essayé sur le PC lui-même.
+- **Le noyau est commun à tous les Linux du PC**, Ubuntu compris. Le module n'est donc chargé que sur un noyau déjà essayé, avec une archive dont l'empreinte est connue.
+- **Après une mise à jour de WSL**, le noyau change : rien n'est chargé et le PC reste hors ligne pour les IA, le temps d'essayer le nouveau noyau et de l'ajouter à la liste.
+- **Compilateur** : gcc 13, comme Microsoft. Avec gcc 14, Linux refuse le module.
+- **Retirer** : `systemctl disable --now agentes-runner agora-noyau`, supprimer `/usr/local/lib/agora`, puis `wsl --shutdown` depuis Windows.
 
 ## Limites
 
