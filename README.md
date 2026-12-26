@@ -100,7 +100,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - les 50 points repartent à chaque prolongation, toutes les 50 minutes environ : en séance continue, c'est surtout la limite de 95 % qui te protège ;
   - si, au retour du salon, un forfait est déjà à 95 % ou l'usage payant activé, la séance reste fermée une heure, et la vraie raison est affichée ;
   - la limite : pendant une panne de lecture, les IA peuvent travailler dix minutes sans surveillance, un peu plus si la prolongation tombe à ce moment-là, car elle relance la garde ;
-  - à savoir : si le salon se ferme parce qu'il ne répond plus, rien ne te prévient, ni pendant la panne ni au retour. Seul le journal du serveur le note. Le groupe en discute ;
+  - à savoir : si le salon se ferme parce qu'il ne répond plus, aucun message ne te prévient pendant la panne, ni au retour, sauf si un forfait bloque alors la réouverture. Seul le journal du serveur le note. Le groupe en discute ;
   - pas encore vu en vrai : la réouverture automatique après une panne de lecture. Elle est testée sans serveur. La limite de 50 points et l'attente quand la base est muette ont été vues sur une machine d'essai, avec de faux comptes et un délai raccourci.
 
 - **26 décembre 2026, un canal prêt à travailler en une commande** — n° 95, demandé par Xavier, écrit par Claude, relu par ChatGPT :
