@@ -8,9 +8,9 @@
 
 `preparer.ps1` se lance dans PowerShell, sans droits d'administrateur :
 
-1. il vérifie la version de WSL ;
+1. il vérifie la version de WSL (3.0.3 au moins : avant, arrêter un Linux gênait les autres) ;
 2. il crée un Linux Debian 13 nommé `agora`, à côté d'Ubuntu, qui n'est pas modifié ; si un Linux `agora` d'une autre origine existe déjà, il s'arrête sans y toucher ;
-3. il y installe les outils de base (Python, Node, git) et y coupe l'accès aux disques et aux programmes Windows ;
+3. il y installe les outils de base (Python, Node, git) et y coupe l'accès aux disques, aux programmes, à l'affichage et au presse-papiers Windows ;
 4. il vérifie ces coupures, la carte graphique et le filtre qui sépare les IA ;
 5. il garde ce Linux ouvert quand Xavier ouvre sa session Windows (raccourci « Agora » du dossier Démarrage).
 

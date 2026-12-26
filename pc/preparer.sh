@@ -7,8 +7,10 @@ case "$1" in
 installer)
   # Marque lue par preparer.ps1 : un autre Linux du même nom n'est jamais modifié.
   touch /etc/agora-ia
-  # Ni disques Windows, ni programmes Windows dans ce Linux ; la carte graphique reste.
+  # Ni disques, ni programmes, ni affichage (donc presse-papiers) Windows dans ce Linux ; la carte graphique reste.
   cat > /etc/wsl.conf <<'FIN'
+[general]
+guiApplications=false
 [boot]
 systemd=true
 [automount]
@@ -31,6 +33,7 @@ FIN
 verifier)
   defaut=0
   dit() { if [ "$1" -eq 0 ]; then echo "  bon     $2"; else echo "  DEFAUT  $2"; defaut=1; fi; }
+  sans_droits() { setpriv --reuid=65534 --regid=65534 --clear-groups "$@"; }
   i=0
   while [ "$i" -lt 30 ]; do
     case "$(systemctl is-system-running 2>/dev/null || true)" in running|degraded) break ;; esac
@@ -47,8 +50,32 @@ verifier)
   dit $r "filtre du réseau entre IA"
   r=0; if grep -qE ' (9p|drvfs|virtiofs) .*(drvfs|[A-Za-z]:)' /proc/mounts; then r=1; fi; dit $r "disques Windows absents"
   r=0; if ls /mnt/[a-z]/Windows >/dev/null 2>&1; then r=1; fi; dit $r "dossiers Windows illisibles"
+  # hostname.exe, envoyé par preparer.ps1, écrirait le nom du PC si les programmes Windows marchaient.
+  r=0; [ "$(head -c 2 /root/essai.exe 2>/dev/null)" = MZ ] || r=1; dit $r "programme Windows d'essai reçu"
+  install -m 755 /root/essai.exe /tmp/essai.exe 2>/dev/null || true
+  r=0; sortie=$(sans_droits timeout 20 /tmp/essai.exe 2>/dev/null) && r=1; [ -z "$sortie" ] || r=1
+  rm -f /tmp/essai.exe /root/essai.exe; dit $r "programmes Windows refusés"
+  # L'affichage d'un autre Linux ouvert (Ubuntu) passe par le réseau commun : on frappe à toutes les portes connues.
+  r=0; sans_droits python3 - <<'FIN' || r=1
+import glob, socket, struct, sys
+portes = [("x11", "\0/tmp/.X11-unix/X%d" % n) for n in range(3)] + [("x11", p) for p in glob.glob("/tmp/.X11-unix/X*") + glob.glob("/mnt/wslg/.X11-unix/X*")]
+portes += [("wayland", p) for p in glob.glob("/mnt/wslg/runtime-dir/wayland-?")]
+for genre, porte in portes:
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(5)
+    try:
+        s.connect(porte)
+        if genre == "wayland":
+            sys.exit(1)
+        s.sendall(struct.pack("<cxHHHHxx", b"l", 11, 0, 0, 0))
+        if s.recv(1) == b"\x01":
+            sys.exit(1)
+    except OSError:
+        pass
+FIN
+  dit $r "affichage et presse-papiers Windows hors de portée"
   ldconfig
-  r=0; carte=$(setpriv --reuid=65534 --regid=65534 --clear-groups /usr/lib/wsl/lib/nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null) || r=1
+  r=0; carte=$(sans_droits /usr/lib/wsl/lib/nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null) || r=1
   dit $r "carte graphique : ${carte:-non trouvée}"
   exit $defaut
   ;;

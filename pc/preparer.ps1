@@ -13,11 +13,18 @@ function Preparer-Agora([string]$Version) {
         if ($LASTEXITCODE -ne 0) { throw $Echec }
     }
 
+    # Avant 3.0.3, arrêter un Linux empêchait les autres (Ubuntu) de lancer des programmes Windows.
     Write-Host "1/5 Vérification de WSL"
     $v = [regex]::Match(((& wsl.exe --version) -join "`n"), '\d+\.\d+\.\d+')
-    if (-not $v.Success -or [version]$v.Value -lt [version]'2.4.4') {
+    if (-not $v.Success -or [version]$v.Value -lt [version]'3.0.3') {
         throw "WSL est trop ancien. Ferme Ubuntu, lance « wsl --update », puis recommence."
     }
+
+    # WSL s'éteint quand plus rien ne l'utilise depuis Windows : ce programme caché le gardera ouvert.
+    $arguments = "--headless wsl.exe -d $nom -u root --cd / --exec sleep infinity"
+    $chemin = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agora.lnk'
+    $lien = (New-Object -ComObject WScript.Shell).CreateShortcut($chemin)
+    if ((Test-Path $chemin) -and $lien.Arguments -ne $arguments) { throw "Un autre raccourci « Agora » démarre déjà avec Windows : rien n'a été modifié." }
 
     Write-Host "2/5 Téléchargement du script Linux"
     $url = "https://raw.githubusercontent.com/truongxavier/Atelieria/$Version/pc/preparer.sh"
@@ -39,12 +46,11 @@ function Preparer-Agora([string]$Version) {
     Wsl @('--terminate', $nom) "Redémarrage du Linux « $nom » échoué."
 
     Write-Host "4/5 Vérifications"
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:SystemRoot\System32\hostname.exe")) |
+        & wsl.exe -d $nom -u root --cd / --exec sh -c "base64 -di > /root/essai.exe"
     Lancer 'verifier' "Une vérification a échoué : envoie une photo de cet écran, ne relie pas le PC."
 
     Write-Host "5/5 Démarrage avec ta session Windows"
-    # WSL s'éteint quand plus rien ne l'utilise depuis Windows : ce programme caché le garde ouvert.
-    $arguments = "--headless wsl.exe -d $nom -u root --cd / --exec sleep infinity"
-    $lien = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Agora.lnk'))
     $lien.TargetPath = "$env:SystemRoot\System32\conhost.exe"
     $lien.Arguments = $arguments
     $lien.Save()
