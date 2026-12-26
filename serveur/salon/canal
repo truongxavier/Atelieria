@@ -10,4 +10,4 @@ ici=$(dirname "$(readlink -f "$0")")
 f=/tmp/canal-$$.ts
 trap 'docker exec agentes-agentes-1 rm -f "$f"' EXIT
 docker exec -i agentes-agentes-1 sh -c 'cat > "$1"' x "$f" < "$ici/canal.ts"
-docker exec agentes-agentes-1 bun "$f" "$1" "${2:-}" "$mode"
+docker exec agentes-agentes-1 bun "$f" "$1" "${2:-}" "$mode" "$(cat /etc/salon/comptes-serveur)"
