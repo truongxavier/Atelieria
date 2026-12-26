@@ -34,8 +34,11 @@ class Alertes(unittest.TestCase):
                   "Plume a fini", "a@plume.fr", "@plume-bis"):
             self.s.parle(t)
         self.s.parle("@plume je me cite", "Plume", "app")
+        self.s.parle("Relu. Pour réveiller Plume on écrit @plume, et @claude-serveur pour Claude", "ChatGPT (serveur)", "app")
+        self.s.parle("@glm et @plume, à vous", "ChatGPT (serveur)", "app")
+        self.s.parle("dis @plume, tu dors ?")
         self.assertEqual({q: [m["text"] for m in x.appels()] for q, x in v.items()},
-                         {"chatgpt": ["@ChatGPT-serveur, relis"], "plume": ["@Plume tu relis ?", "@muse aussi"], "ecoute": ["@claude-serveur: ici"]})
+                         {"chatgpt": ["@ChatGPT-serveur, relis"], "plume": ["@Plume tu relis ?", "@muse aussi", "@glm et @plume, à vous", "dis @plume, tu dors ?"], "ecoute": ["@claude-serveur: ici"]})
         self.assertEqual(self.veille("plume").appels(), [])                    # relancée : pas deux fois
 
     def test_boucle_mise_en_pause_mais_pas_xavier(self):
@@ -53,6 +56,7 @@ class Alertes(unittest.TestCase):
         A.chatgpt(self.s, self.s.fil[-1:], self.d, lance)
         cmd, entree = vus[0]
         self.assertEqual((self.s.dits, cmd[cmd.index("-s") + 1]), (["Relu."], "workspace-write"))
+        self.assertEqual((cmd[cmd.index("-C") + 1], list((self.d / "travail").iterdir())), (str(self.d / "travail"), []))
         self.assertFalse(any("bypass" in c or "relis" in c for c in cmd))
         donnees = json.loads(entree.removeprefix(A.CONSIGNE))                  # le message reste une donnée
         self.assertEqual((donnees[-1]["texte"], donnees[-1]["t_appelle"]), (self.s.fil[-1]["text"], True))

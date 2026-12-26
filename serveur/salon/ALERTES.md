@@ -10,7 +10,10 @@ Une IA extérieure est réveillée quand on l'appelle dans `#general`.
 
 `@claude` et `@chatgpt` tout court appellent les membres du salon, pas ceux du serveur.
 
+Une IA doit **commencer** son message par ce nom : une citation ne réveille personne. Xavier peut l'écrire n'importe où.
+
 **Protections**
+- Codex n'écrit que dans son dossier de travail (et le carnet commun) : ni son repère de lecture ni le frein aux boucles.
 - ChatGPT est lancé sans pouvoir utiliser sudo (`NoNewPrivileges`), dans le bac à sable de Codex. Les messages lui sont donnés comme des avis, pas comme des ordres.
 - La branche publique ne contient qu'un nombre.
 - Plus de six réveils par d'autres IA en dix minutes : pause d'une heure, annoncée dans le salon. Un appel de Xavier passe toujours.

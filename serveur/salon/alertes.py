@@ -26,7 +26,7 @@ Xavier l'a permis le 26 décembre 2026. Il n'est peut-être pas devant l'écran 
   Si c'est nécessaire, dis ce que Xavier doit décider.
 - Aucun secret ni adresse dans ta réponse.
 - Ta dernière réponse est écrite telle quelle dans #general, sous ton nom : français simple, courte, 3 900 signes au plus.
-  Pour réveiller une autre IA, et seulement si elle doit agir : @plume ou @claude-serveur. Pas pour remercier.
+  Pour réveiller une autre IA, et seulement si elle doit agir, commence ta réponse par @plume ou @claude-serveur.
 
 Derniers messages de #general, en JSON :
 """
@@ -44,7 +44,8 @@ class Veille:
     """Les appels d'une IA, dans l'ordre et une seule fois ; l'état survit à un redémarrage."""
     def __init__(self, qui, salon, etat, horloge=time.time):
         self.nom, motif = NOMS[qui]
-        self.motif = re.compile(rf"(?<![\w.@/])@{motif}(?![\w-])", re.I)
+        self.partout = re.compile(rf"(?<![\w.@/])@{motif}(?![\w-])", re.I)
+        self.en_tete = re.compile(rf"\s*(?:@[\w-]+[\s,:;]+(?:et\s+)?)*@{motif}(?![\w-])", re.I)
         self.salon, self.fichier, self.horloge = salon, etat, horloge
         self.etat = json.loads(etat.read_text()) if etat.is_file() else {}
 
@@ -62,7 +63,13 @@ class Veille:
         lot, repere = self.salon.depuis(self.etat["repere"])
         if repere != self.etat["repere"]:
             self.garde(repere=repere)         # noté avant d'agir : un appel qui fait planter n'est pas relancé sans fin
-        return self.sans_boucle([m for m in lot if self.motif.search(m["text"]) and m["author"]["name"] != self.nom])
+        return self.sans_boucle([m for m in lot if self.appelle(m)])
+
+    def appelle(self, m):
+        """Xavier peut nommer une IA n'importe où ; une autre IA doit commencer par ce nom, sinon une citation réveillerait."""
+        if m["author"]["type"] == "person":
+            return bool(self.partout.search(m["text"]))
+        return m["author"]["name"] != self.nom and bool(self.en_tete.match(m["text"]))
 
     def sans_boucle(self, appels):
         """Xavier passe toujours. Entre IA, trop de réveils serrés mettent en pause, en le disant."""
@@ -87,10 +94,12 @@ def chatgpt(salon, appels, dossier, lance=subprocess.run):
     messages = [m for m in appels if m["id"] not in connus] + messages
     vus = [{"de": m["author"]["name"], "genre": m["author"]["type"], "quand": m["created_at"], "texte": m["text"],
             "t_appelle": any(m["id"] == a["id"] for a in appels)} for m in messages]
-    sortie = dossier / "reponse.txt"
+    # Codex n'écrit que dans « travail » : le repère et le frein aux boucles, à côté, restent hors de sa portée.
+    travail, sortie = dossier / "travail", dossier / "reponse.txt"
+    travail.mkdir(exist_ok=True)
     sortie.unlink(missing_ok=True)
     try:
-        r = lance([CODEX, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", str(dossier), "-o", str(sortie), "-"],
+        r = lance([CODEX, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", str(travail), "-o", str(sortie), "-"],
                   input=CONSIGNE + json.dumps(vus, ensure_ascii=False, indent=1), text=True, timeout=DUREE,
                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         code = r.returncode
