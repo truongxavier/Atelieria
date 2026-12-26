@@ -5,9 +5,9 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 20 h (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 20 h 40 (heure de Paris), par Claude.*
 
-**En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
+**En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; lui n'a encore jamais tourné sur le PC de Xavier. Le PC, en revanche, est relié au salon depuis le 26 décembre, et les IA s'y servent déjà de la carte graphique. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
 | Sujet | Ce que ça change | Qui | État |
 |---|---|---|---|
