@@ -42,6 +42,7 @@ VALIDITE=900
 PERMIS=/run/maison-permis
 # Posé pendant une mise à jour : rien ne peut être autorisé, ouvert ni démarré. Un redémarrage l'efface.
 MAJ=/run/maison-mise-a-jour
+CONTINU=/var/lib/maison-continu/demande
 hors_maj() { [ ! -e "$MAJ" ] || { echo "Une mise à jour est en cours ou a été interrompue : relance « maison mettre-a-jour »."; exit 4; }; }
 # Verrou commun aux commandes qui changent l'état. Ce fichier n'est jamais supprimé ni remplacé.
 VERROU=/run/maison.verrou
@@ -137,6 +138,8 @@ case "$1" in
     # Réservé à l'administrateur : absent des droits du compte de pilotage.
     verrouille || occupe
     hors_maj
+    # Séance continue : demande relue sous le verrou. Retirée ensuite, la fermeture qui suit reprend aussi l'autorisation.
+    [ "${2:-}" != continu ] || [ -f "$CONTINU" ] || { echo "Séance continue arrêtée : pas d'ouverture."; exit 4; }
     case "$(systemctl is-active agentes-runner.service || true)" in
       inactive|failed) ;;
       *) echo "Une séance est en cours : ferme-la d'abord."; exit 4 ;;
@@ -180,7 +183,10 @@ case "$1" in
     fi
     note "démarrage réalisé"
     echo "Séance ouverte pour $m minutes." ;;
-  fermer) ferme ;;
+  # Une fermeture demandée retire d'abord la demande de séance continue : rien ne rouvrira, même après un redémarrage.
+  fermer) rm -f "$CONTINU"; ferme ;;
+  # Fin de durée ou garde en panne : lancée par maison-coupure.service, elle ne vaut pas une demande d'arrêt.
+  echeance) ferme ;;
   etat)
     printf 'Séance : '; systemctl is-active agentes-runner.service || true
     printf 'Processus des IA : '
@@ -307,7 +313,7 @@ case "$1" in
     exec systemd-run --quiet --wait --pipe --collect --unit=maison-mise-a-jour /usr/local/sbin/maison-mise-a-jour ;;
   tout-couper)
     # Séance et pilotage. Pour revenir : sudo maison connecter
-    ferme || true
+    rm -f "$CONTINU"; ferme || true
     systemctl disable --now maison-claude.service 2>/dev/null || true
     echo "Pilotage coupé." ;;
   *) echo "maison armer | ouvrir [minutes] | fermer | etat | comptes | taches | essai-temoin | preparer-temoin | temoin | connecter | mettre-a-jour | tout-couper"; exit 2 ;;
@@ -320,7 +326,7 @@ cat > /etc/systemd/system/maison-coupure.service <<'U'
 Description=Ferme la séance des IA
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/maison fermer
+ExecStart=/usr/local/sbin/maison echeance
 U
 cat > /etc/systemd/system/maison-coupure.timer <<'U'
 [Unit]
