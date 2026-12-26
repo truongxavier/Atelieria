@@ -88,13 +88,16 @@ FIN
   mkdir -p /etc/systemd/system/agentes-runner.service.d
   printf '[Unit]\nRequires=agora-noyau.service\nAfter=agora-noyau.service\n' > /etc/systemd/system/agentes-runner.service.d/agora.conf
   systemctl daemon-reload
+  systemctl stop agentes-runner.service      # arrêté d'abord : si le chargement échoue, le salon ne tourne pas ici sans filtre
   "$RESERVE/noyau.sh" charger
   systemctl enable --now agora-noyau.service
   grep -q '^nft_socket ' /proc/modules || { echo "Module absent : le salon n'est pas démarré ici."; exit 1; }
   systemctl reset-failed agentes-runner.service 2>/dev/null || true
   systemctl restart agentes-runner.service
-  sleep 20
+  sleep "${ATTENTE:-20}"
+  systemctl is-active --quiet agentes-runner.service || { echo "Le salon n'a pas démarré ici : journalctl -u agentes-runner -n 30"; exit 1; }
   agentes-runner status | head -12
+  echo "BON : module chargé, salon démarré."
 }
 
 case "${1:-}" in

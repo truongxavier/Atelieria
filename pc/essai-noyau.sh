@@ -24,7 +24,7 @@ nom=$(outil strings vmlinux | sed -n 's/^Linux version \([^ ]*\) .*/\1/p' | sed 
 echo "noyau $nom"
 mkdir -p sortie
 if [ -n "${MODULE:-}" ]; then cp "$MODULE" sortie/nft_socket.ko; else      # MODULE : un module déjà fabriqué par ce script
-  "${docker[@]}" run --rm "${limites[@]}" -v "$ici:/pc:ro" -v "$t:/t" debian:13 sh /pc/noyau.sh fabriquer "$nom" /t/config /t/sortie
+  "${docker[@]}" run --rm "${limites[@]}" -e EMPREINTE="${EMPREINTE:-}" -v "$ici:/pc:ro" -v "$t:/t" debian:13 sh /pc/noyau.sh fabriquer "$nom" /t/config /t/sortie
 fi
 outil qemu-img convert -O raw "$disque" modules.raw
 mkdir -p m racine
