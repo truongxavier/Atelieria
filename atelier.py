@@ -270,6 +270,20 @@ def attendre_serveur(secondes=90):
             time.sleep(1)
 
 
+def allumer_serveur():
+    """Rallume le serveur de modèles s'il est éteint : PC redémarré, ou commande « arreter »."""
+    try:
+        return appeler("/api/version")["version"]
+    except RefusConnexion:
+        pass                            # rien n'écoute : le conteneur est éteint, ou en train de démarrer
+    except Panne:
+        return attendre_serveur()       # quelque chose répond, même mal : attendre, ne rien démarrer
+    if docker("start", SERVEUR).returncode:
+        raise Panne("le serveur de modèles ne démarre pas. Ouvrez Docker Desktop, attendez qu'il soit prêt, puis "
+                    "recommencez. Si l'atelier n'a jamais été installé : python atelier.py installer")
+    return attendre_serveur()
+
+
 def demander(modele, messages, graine, reflexion, fin):
     # Clause 3 v3 : une seule relance, seulement sur refus de connexion avéré
     # (aucun octet envoyé, aucune génération commencée). La relance se fait ici,
@@ -625,7 +639,7 @@ def cmd_approuver(nom):
 
 
 def cmd_lancer():
-    d, faites = dossiers(), 0
+    d, faites, verifie = dossiers(), 0, False
     for p in sorted(d["approuvees"].glob("*.json"), key=lambda x: x.stat().st_mtime):
         rep = d["journaux"] / p.stem
         if rep.exists():
@@ -635,7 +649,9 @@ def cmd_lancer():
             print(f"{p.name} a changé depuis l'accord : ignorée.")
             continue
         f = lire_fiche(octets)
-        version = attendre_serveur()
+        # Un seul démarrage possible par commande : les fiches suivantes attendent, sans rien démarrer.
+        version = attendre_serveur() if verifie else allumer_serveur()
+        verifie = True
         poids = {m["name"]: m["digest"] for m in appeler("/api/tags")["models"]}
         voulus = {f["modele"]} if f["type"] == "code" else {x["modele"] for x in f["participants"]}
         if absents := voulus - poids.keys():

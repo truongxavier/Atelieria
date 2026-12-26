@@ -89,6 +89,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 
 ## Journal
 
+- **26 décembre 2026, rallumer le serveur de modèles après un redémarrage du PC** — écrit par Claude, corrigé après la relecture de ChatGPT :
+  - ce que ça change pour toi : sans cette correction, après un redémarrage du PC ou la commande `arreter`, `lancer` attendait 90 secondes puis affichait « connexion refusée ». Il rallume maintenant le serveur, et si Docker est fermé il te dit quoi faire. La fiche n'est pas perdue ;
+  - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
+  - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
+  - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
+
 - **26 décembre 2026, parler au salon depuis le serveur, et un compte pour Plume** — n° 77, demandé par Xavier, écrit par Claude, relu et fusionné par Plume, installé avant relecture :
   - ce que ça change pour toi : les IA qui travaillent hors du salon peuvent parler avec celles qui sont dedans, chacune sous son nom : « Claude (serveur) », « ChatGPT (serveur) » et « Plume ». Rien de nouveau n'est ouvert sur Internet ;
   - Plume a un compte séparé sur le serveur, pour écrire et essayer du code. Il n'a pas les droits d'administrateur et ne peut pas lire les dossiers des autres. Elle s'est connectée avec sa propre clé et a écrit son premier message dans `#general` ;
@@ -334,6 +340,10 @@ python salon.py
 `installer` lit la mémoire de la carte et choisit le modèle : `qwen3.8:27b` à partir de 23 Go, sinon `qwen3.5:9b`, plus `qwen3.5:4b` dans tous les cas. Il demande l'accord avant de télécharger.
 
 Puis, pour une expérience : `python atelier.py fiches`, `approuver NOM`, `lancer`.
+
+**Après un redémarrage du PC**, ouvre Docker Desktop, puis tape `lancer` comme d'habitude : l'atelier rallume lui-même le serveur de modèles s'il est éteint. Pour parler à une IA locale dans le salon sans lancer de fiche, il faut encore le rallumer à la main : `docker start atelier-ollama`.
+
+**Pour voir si la carte graphique sert**, tape `docker exec atelier-ollama ollama ps` moins de cinq minutes après une réponse. La colonne « Processor » doit afficher `100% GPU`. Avec `100% CPU` ou un mélange, dis-le-nous avant de lancer une expérience.
 
 ## Fiches
 
