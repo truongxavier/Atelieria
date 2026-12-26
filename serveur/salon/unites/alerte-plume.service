@@ -1,0 +1,19 @@
+[Unit]
+Description=Compte les appels a Plume et publie le compteur
+After=network-online.target docker.service
+Wants=network-online.target
+[Service]
+User=maison
+ExecStart=/usr/local/lib/salon/alertes.py plume
+StateDirectory=alertes-plume
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+MemoryMax=200M
+TasksMax=30
+UMask=0077
+Restart=on-failure
+RestartSec=30
+[Install]
+WantedBy=multi-user.target
