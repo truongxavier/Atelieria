@@ -1,0 +1,7 @@
+[Unit]
+Description=Garde la seance des IA ouverte
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maison-continu passe
+TimeoutStartSec=300

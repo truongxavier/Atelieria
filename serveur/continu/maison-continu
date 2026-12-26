@@ -1,0 +1,125 @@
+#!/usr/bin/python3 -I
+"""maison-continu : garde la séance des IA du salon ouverte, à la demande de Xavier (26 décembre 2026).
+
+  maison-continu demarrer    ouvre la séance et la garde ouverte
+  maison-continu arreter     la ferme et arrête le mode continu
+  maison-continu etat
+  maison-continu passe       un contrôle, lancé chaque minute par maison-continu.timer
+
+La séance est prolongée d'une heure avant sa fin, sans couper une IA qui travaille. Si ce programme s'arrête, elle se
+ferme donc seule dans l'heure. La garde de la consommation reste maîtresse : après l'une de ses fermetures, on attend
+une heure. Toute autre fermeture vient de quelqu'un : le mode continu s'arrête aussi, et le dit dans le salon."""
+import json, os, subprocess, sys, time
+from pathlib import Path
+
+ETAT = Path("/var/lib/maison-continu/etat.json")       # présent : le mode continu est demandé
+MAJ, DEBUT = Path("/run/maison-mise-a-jour"), Path("/run/maison-debut")
+DUREE = Path("/run/systemd/system/maison-coupure.timer.d/duree.conf")
+PROLONGE = 50 * 60         # après ce temps, une heure de plus
+REPOS = 3600               # après une fermeture par la garde
+ESSAI = 300                # entre deux ouvertures refusées
+
+
+def commande(*c):
+    return subprocess.run(c, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
+
+
+class Systeme:
+    def actif(self): return commande("systemctl", "is-active", "agentes-runner.service").stdout.strip() in ("active", "activating")
+    def demarrage(self): return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    def en_maj(self): return MAJ.exists()
+
+    def garde_a_ferme(self, depuis):
+        r = commande("journalctl", "-t", "maison", "--since", f"@{int(depuis)}", "-o", "cat", "--no-pager")
+        return any(l.startswith("séance fermée par la garde") for l in r.stdout.splitlines())
+
+    def ouvre(self):
+        commande("/usr/local/sbin/maison", "armer")
+        r = commande("/usr/local/sbin/maison", "ouvrir", "60")
+        return r.returncode == 0, (r.stdout.strip().splitlines() or ["sans réponse"])[-1]
+
+    def prolonge(self):
+        r = commande("systemctl", "show", "-P", "ActiveEnterTimestampMonotonic", "maison-coupure.timer")
+        depart = int(r.stdout.strip() or 0) // 1_000_000
+        if not depart:
+            return False
+        # systemd compte depuis le départ de la minuterie : temps écoulé + une heure
+        DUREE.write_text(f"[Timer]\nOnActiveSec=\nOnActiveSec={int(time.monotonic()) - depart + 3600}s\n")
+        commande("systemctl", "daemon-reload")
+        DEBUT.write_text(f"{int(time.time())}\n")          # les limites de la garde valent par heure, comme avant
+        return commande("systemctl", "restart", "maison-garde.service").returncode == 0
+
+    def ferme(self): commande("/usr/local/sbin/maison", "fermer")
+    def journal(self, texte): commande("logger", "-t", "maison", f"continu : {texte}")
+    def salon(self, texte): commande("runuser", "-u", "maison", "--", "/usr/local/bin/salon", "dire", texte)
+
+
+def garde(etat):
+    neuf = ETAT.with_suffix(".neuf")
+    neuf.write_text(json.dumps(etat))
+    os.replace(neuf, ETAT)
+
+
+def passe(etat, s, t):
+    """Un contrôle. Rend le nouvel état, ou None si le mode continu s'arrête."""
+    if s.en_maj():
+        return etat | {"maj": True}
+    if s.actif():
+        if t - etat.get("ouverte", 0) >= PROLONGE:
+            if not s.prolonge():
+                s.journal("garde non redémarrée, séance fermée"); s.ferme()
+                return etat | {"ouverte": 0, "attendre": t + ESSAI}
+            s.journal("séance prolongée d'une heure")
+            etat = etat | {"ouverte": t}
+        return etat | {"maj": False}
+    if etat.get("ouverte") and etat.get("demarrage") == s.demarrage() and not etat.get("maj") \
+            and t - etat["ouverte"] < 3600:                # au-delà, c'est la minuterie qui a fermé : on rouvre
+        if not s.garde_a_ferme(etat["ouverte"]):
+            s.journal("fermée par quelqu'un, mode continu arrêté")
+            s.salon("Séance fermée avant l'heure, sans que ce soit la garde : le mode continu est arrêté. Xavier peut demander à Claude de le relancer.")
+            return None
+        s.journal("fermée par la garde, nouvel essai dans une heure")
+        s.salon("Séance fermée par la garde de la consommation. Nouvel essai dans une heure.")
+        return etat | {"ouverte": 0, "attendre": t + REPOS}
+    if t < etat.get("attendre", 0) and etat.get("demarrage") == s.demarrage():
+        return etat
+    ok, raison = s.ouvre()
+    if raison != etat.get("raison"):
+        s.journal(raison)
+    return {"demarrage": s.demarrage(), "ouverte": t if ok else 0, "attendre": 0 if ok else t + ESSAI, "maj": False, "raison": raison}
+
+
+def main(args):
+    if args not in (["demarrer"], ["arreter"], ["etat"], ["passe"]):
+        print(__doc__)
+        return 2
+    if os.getuid():
+        os.execvp("sudo", ["sudo", sys.argv[0], *args])
+    s, ordre = Systeme(), args[0]
+    if ordre == "arreter":
+        commande("systemctl", "disable", "--now", "maison-continu.timer")
+        commande("systemctl", "stop", "maison-continu.service")
+        ETAT.unlink(missing_ok=True); s.ferme(); print("Séance fermée, mode continu arrêté.")
+        return 0
+    if ordre == "demarrer":
+        if s.actif() and not ETAT.is_file():
+            print("Une séance est déjà ouverte : ferme-la d'abord avec « maison fermer »."); return 4
+        ETAT.parent.mkdir(mode=0o700, exist_ok=True)
+        if not ETAT.is_file(): garde({})
+        commande("systemctl", "enable", "--now", "maison-continu.timer")
+        commande("systemctl", "start", "maison-continu.service")
+    if ordre == "passe":
+        if ETAT.is_file():
+            etat = passe(json.loads(ETAT.read_text()), s, time.time())
+            if not ETAT.is_file(): pass                    # arrêté pendant ce contrôle : ne pas le relancer
+            elif etat is None: ETAT.unlink(); commande("systemctl", "disable", "--now", "maison-continu.timer")
+            else: garde(etat)
+        return 0
+    etat = json.loads(ETAT.read_text()) if ETAT.is_file() else None
+    print("Mode continu : " + ("arrêté" if etat is None else f"demandé, {etat.get('raison', 'premier contrôle à venir')}"))
+    print("Séance : " + ("ouverte" if s.actif() else "fermée"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

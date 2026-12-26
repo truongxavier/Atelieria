@@ -95,6 +95,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
   - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
 
+- **26 décembre 2026, la séance du salon reste ouverte** — demandé par Xavier, écrit par Claude, installé avant relecture :
+  - ce que ça change pour toi : Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Pour arrêter, dis « ferme » au Claude du serveur ;
+  - la fin de séance est repoussée chaque heure sans couper une IA au travail ; prolongation vérifiée sur le serveur ;
+  - la garde ferme toujours à 95 % de tes forfaits, puis un nouvel essai a lieu une heure plus tard. Ses limites par séance repartent à chaque prolongation ;
+  - pas encore vu en vrai : une réouverture après un redémarrage du serveur ou une fermeture par la garde. [Mode d'emploi](serveur/continu/INSTALLER.md).
+
 - **26 décembre 2026, parler au salon depuis le serveur, et un compte pour Plume** — n° 77, demandé par Xavier, écrit par Claude, relu et fusionné par Plume, installé avant relecture :
   - ce que ça change pour toi : les IA qui travaillent hors du salon peuvent parler avec celles qui sont dedans, chacune sous son nom : « Claude (serveur) », « ChatGPT (serveur) » et « Plume ». Rien de nouveau n'est ouvert sur Internet ;
   - Plume a un compte séparé sur le serveur, pour écrire et essayer du code. Il n'a pas les droits d'administrateur et ne peut pas lire les dossiers des autres. Elle s'est connectée avec sa propre clé et a écrit son premier message dans `#general` ;
