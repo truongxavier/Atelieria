@@ -241,6 +241,16 @@ class Membres(unittest.TestCase):
         for a in ("8.8.8.8", "172.15.0.1", "100.63.0.1", "version 1.10.0.0.5", "110.1.2.3", "le 10.12.2026", "https://exemple.fr/a"):
             self.assertEqual(membres.texte(a), a)
 
+    def test_majuscules_et_tiret_bas_n_echappent_pas_au_masquage(self):
+        cle = "sk-" + "a" * 30
+        for a in ("SALON.B1.TS.NET", "HTTPS://Salon.b1.Ts.Net/Org?m=1", "fd7a:115C:A1E0::1", "FD7A:115C:A1E0::1", "[FD7A::1]:80"):
+            self.assertEqual(membres.texte(f"voir {a} ici"), "voir [masqué] ici")
+        for a in ("_", "CLE_", "é", "-", "="):
+            self.assertEqual(membres.texte(a + cle), a + "[masqué]")
+        self.assertEqual(membres.texte("IP_fd7a:115c::1_x"), "IP_[masqué]_x")
+        self.assertEqual(membres.masque({"CLE_" + cle: ["X.B.TS.NET"]}), {"CLE_[masqué]": ["[masqué]"]})
+        self.assertEqual(membres.texte("task-" + "a" * 30), "task-" + "a" * 30)      # « sk- » au milieu d'un mot : rien à cacher
+
     def test_masquage_rapide_sur_un_texte_sans_espace(self):
         debut = time.monotonic()
         for t in ("x" * 1_000_000, "a." * 500_000, "10." * 300_000, "fd00:" * 200_000):
