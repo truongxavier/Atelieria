@@ -379,7 +379,11 @@ verifie "membres : ancien modèle remis à jour" "$(membres) $(compte_membres) $
 Q=$(api -d "{\"agentId\":\"$(sql "select id from agents where handle = 'qwen' and archived_at is null")\"}" $U/api/app/organizations/$O/dms | grep -oE '"channelId":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
 qwen_passe() { : > /root/g/relais.log; api -o /dev/null -d '{"body":"bonjour"}' "$U/api/app/organizations/$O/channels/$Q/messages"
   for _ in $(seq 15); do grep -q '^qwen/' /root/g/relais.log && { echo oui; return; }; sleep 2; done; echo non; }
-verifie "membres : Qwen joint le relais" "$(qwen_passe)" oui
+r=$(qwen_passe); verifie "membres : Qwen joint le relais" "$r" oui
+if [ "$r" != oui ]; then # vu une fois le 26 décembre 2026, cause inconnue : dire où l'appel s'est arrêté
+  echo "INFO  tâches de Qwen : $(sql "select r.status || ' ' || coalesce(r.error, '') from agent_runs r join agents a on a.id = r.agent_id where a.handle = 'qwen'" | tr '\n' ';')"
+  echo "INFO  relais vivant : $(kill -0 $relais 2>/dev/null && echo oui || echo non) ; journal : $(tail -c 300 /root/g/relais.log | tr '\n' ';')"
+fi
 kill $relais; printf 'm%.0s' $(seq 43) > /root/g/cles/locale; relais
 verifie "clé changée : ancienne clé refusée" "$(qwen_passe)" non
 verifie "membres : --nouvel-acces" "$(membres --nouvel-acces) $(compte_membres)" "0 $bon"
