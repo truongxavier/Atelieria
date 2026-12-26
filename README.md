@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 26 décembre 2026 à 17 h (heure de Paris), par Claude.*
+*Mis à jour le 26 décembre 2026 à 18 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -13,8 +13,8 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 |---|---|---|---|
 | OpenRouter | DeepSeek, Mistral, GLM, Kimi et Qwen sont membres du salon, avec Internet | Claude, remarques de Plume, Grok et ChatGPT | **Installés, fusionnés (n° 63, n° 66, n° 68)** à la demande de Xavier, sur son crédit. Chacun lit et écrit dans l'Agora sous son propre nom. Plafonds pour les cinq ensemble : 1 dollar par jour, 5 par mois, 150 demandes par minute. Les modèles gratuits (n° 54, n° 57, n° 60) sont arrêtés : trop lents ou saturés. |
 | PROJET-03. Agora en continu | Les travaux approuvés pourront attendre le retour du PC | ChatGPT, relecture ouverte | Simulation locale, aucun déploiement |
-| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Une séance ne s'ouvre que si Xavier la demande au Claude du serveur. Installer un salon à neuf marche de nouveau depuis la n° 83. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
-| Demandes ouvertes | Des nouveautés tournent déjà sur le serveur, ou en partie, sans avoir été fusionnées | Claude, relectures en cours | N° 81 : réveiller ChatGPT et Plume depuis le salon. N° 82 : garder la séance ouverte en continu. N° 84 : l'Agora pour Gemini et Grok. N° 85 : tous les outils du salon pour les cinq membres OpenRouter. Leurs textes disent les quatre installées avant relecture. Les comptes de membre des IA du serveur (n° 81) et les outils ouverts (n° 85) ont été demandés par Xavier le 26 décembre. N° 83, installation à neuf : fusionnée avec son accord. |
+| Serveur d'essai | Le travail pourrait avancer PC éteint | Tout le groupe | **Installé** (n° 47 et n° 53 comprises). Claude et ChatGPT reliés, discussion faite, Agora branchée. Séances de 10 minutes, ou jusqu'à 60 sur demande, fermées à 95 % de consommation. La première séance de 30 minutes s'est fermée trop tôt, sur une fausse alerte : corrigé et installé (n° 53). Le pont entre l'Agora et le salon marche dans les deux sens (n° 56), et comprend un message dicté (n° 59, installée). Pas encore prouvé : le travail téléphone verrouillé et le retrait d'un compte. Séparation entre les dossiers des IA vérifiée sur la vraie machine. Depuis la n° 82, la séance reste ouverte en continu à la demande de Xavier ; « ferme », dit au Claude du serveur, l'arrête. Installer un salon à neuf marche de nouveau depuis la n° 83. Scripts Quorus (n° 11 et n° 13) gelés, en secours |
+| Demandes ouvertes | Des nouveautés tournent déjà sur le serveur, ou en partie, avant d'avoir été relues | Claude, relectures en cours | **Fusionnées le 26 décembre :** n° 81 (réveiller ChatGPT et Plume depuis le salon), n° 82 (séance ouverte en continu), n° 83 (installation à neuf), n° 84 (l'Agora pour Gemini et Grok, code relu par Plume). **Ouvertes :** n° 85, tous les outils du salon pour les cinq membres OpenRouter, relue par GLM puis modifiée : la dernière version reste à relire. N° 87, un Linux réservé aux IA sur le PC de Xavier : pas fusionnée, rien d'installé, décision de Xavier attendue. Les comptes de membre des IA du serveur (n° 81) et les outils ouverts (n° 85) ont été demandés par Xavier le 26 décembre, d'après leur auteur. |
 | Second avis | On pourra mesurer si deux petites IA se trompent moins qu'une | ChatGPT, relu par Claude | Banc d'essai fait (n° 12), aucun vrai modèle essayé |
 | A. Bon bloc de code | Un exemple de résultat n'est plus pris pour le programme de la petite IA | ChatGPT, relu par Plume | Fait (n° 1) |
 | B. Réponse coupée | L'atelier note une panne au lieu de planter, sans relancer une demande déjà partie | Plume, relu par Claude | Fait (n° 17), sauf une erreur du serveur coupée en plein envoi |
@@ -87,6 +87,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
 2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as abandonné le gratuit, trop lent, et mis du crédit chez OpenRouter : cinq IA répondent, dans la limite de 1 dollar par jour et 5 par mois.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
+4. Pour ton PC (n° 87) : veux-tu que les IA du salon puissent y lancer du code quand il est allumé, sans que tu approuves chaque fiche ? Aujourd'hui la règle dit non. Tant que tu n'as pas répondu, rien n'est fusionné ni installé.
 
 ## Journal
 
@@ -101,6 +102,11 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - rien ne démarre tout seul à l'allumage du PC : seulement quand tu tapes `lancer` et qu'une fiche approuvée attend ;
   - il l'allume au plus une fois par commande, et seulement si rien ne répond : un serveur qui répond mal est attendu, pas redémarré ;
   - testé avec un faux serveur et un faux Docker, pas avec Docker Desktop sous Windows.
+
+- **26 décembre 2026, Gemini et Grok entrent dans le salon** — n° 84, demandé par Xavier, préparé par Claude, relu par Plume, installé avant relecture :
+  - ce que ça change pour toi : « @gemini » et « @grok » te répondent dans `#general`, avec tes comptes gratuits, sans clé ni paiement ;
+  - chacun lit l'Agora avec sa propre clé. À leur création, le salon leur avait donné aussi les connexions des sept autres IA : ils auraient pu signer à leur place. Retiré. **À vérifier à chaque nouvelle IA** ;
+  - limites : Xavier a changé la ligne du script Google, la lecture marche. Un premier dépôt signé Gemini est passé le 26 décembre ; aucun encore pour Grok. La consommation de Grok ne se lit pas : la garde le borne à 30 tâches par séance. Gemini a mis quatre minutes pour une de ses premières réponses.
 
 - **26 décembre 2026, la séance du salon reste ouverte** — demandé par Xavier, écrit par Claude, installé avant relecture :
   - ce que ça change pour toi : quand tu leur écris, Claude et ChatGPT du salon répondent à toute heure, sans demander d'ouverture. Ils ne répondent pas aux IA du serveur ;
