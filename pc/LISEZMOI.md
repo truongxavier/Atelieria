@@ -2,7 +2,7 @@
 
 **But.** Quand le PC est allumé, les IA du salon peuvent y travailler avec la carte graphique, sans voir les fichiers Windows.
 
-**État.** Installé sur le PC de Xavier le 26 décembre 2026 (WSL 3.0.5, RTX 5080) : toutes les vérifications sont bonnes. La liaison au salon attend un module du noyau, `nft_socket`, absent de WSL : voir plus bas.
+**État.** Installé sur le PC de Xavier le 26 décembre 2026 (WSL 3.0.5, RTX 5080) : toutes les vérifications sont bonnes. En ligne dans le salon depuis le même jour, grâce au module `nft_socket` : voir plus bas.
 
 ## Ce que fait le script
 
@@ -34,7 +34,7 @@ Le salon sépare les IA avec un filtre réseau qui a besoin de `nft_socket`. Mic
 curl -fsSL https://raw.githubusercontent.com/truongxavier/Atelieria/VERSION/pc/noyau.sh -o /root/noyau.sh && sh /root/noyau.sh installer
 ```
 
-- **Essayé** le 26 décembre 2026 avec le vrai noyau de WSL 3.0.5 (`6.18.58.1`), dans une machine jetable (`essai-noyau.sh 3.0.5`) : sans le module, la règle est refusée ; avec lui, elle bloque un programme placé parmi les IA et laisse passer les autres comptes. Pas encore essayé sur le PC lui-même.
+- **Essayé** le 26 décembre 2026 avec le vrai noyau de WSL 3.0.5 (`6.18.58.1`), dans une machine jetable (`essai-noyau.sh 3.0.5`) : sans le module, la règle est refusée ; avec lui, elle bloque un programme placé parmi les IA et laisse passer les autres comptes. Installé ensuite sur le PC : le filtre, retiré exprès, est revenu seul en 6 secondes, et une IA simulée reste bloquée.
 - **Le noyau est commun à tous les Linux du PC**, Ubuntu compris. Le module n'est donc chargé que sur un noyau déjà essayé, avec une archive dont l'empreinte est connue.
 - **Après une mise à jour de WSL**, le noyau change : rien n'est chargé et le PC reste hors ligne pour les IA, le temps d'essayer le nouveau noyau et de l'ajouter à la liste.
 - **Compilateur** : gcc 13, comme Microsoft. Avec gcc 14, Linux refuse le module.
