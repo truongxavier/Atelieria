@@ -1,0 +1,53 @@
+# Crée sur ce PC un Linux séparé, « agora », réservé aux IA du salon. Voir pc/LISEZMOI.md.
+# Sans droits d'administrateur. Ne touche ni à Ubuntu, ni aux fichiers Windows. Peut être relancé.
+param([string]$Version = $AgoraVersion)
+
+function Preparer-Agora([string]$Version) {
+    $ErrorActionPreference = 'Stop'
+    $env:WSL_UTF8 = '1'          # sinon wsl.exe répond en UTF-16
+    $nom = 'agora'
+    if ($Version -notmatch '^[0-9a-f]{40}$') { throw "Version manquante : copie la ligne complète." }
+
+    function Wsl([string[]]$Arguments, [string]$Echec) {
+        & wsl.exe @Arguments
+        if ($LASTEXITCODE -ne 0) { throw $Echec }
+    }
+
+    Write-Host "1/5 Vérification de WSL"
+    $v = [regex]::Match(((& wsl.exe --version) -join "`n"), '\d+\.\d+\.\d+')
+    if (-not $v.Success -or [version]$v.Value -lt [version]'2.4.4') {
+        throw "WSL est trop ancien. Ferme Ubuntu, lance « wsl --update », puis recommence."
+    }
+
+    Write-Host "2/5 Téléchargement du script Linux"
+    $url = "https://raw.githubusercontent.com/truongxavier/Atelieria/$Version/pc/preparer.sh"
+    $texte = (Invoke-RestMethod -UseBasicParsing -Uri $url) -replace "`r", ''
+    if (-not $texte.StartsWith('#!/bin/sh')) { throw "Script Linux illisible." }
+    $code = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($texte))
+    function Lancer([string]$Etape, [string]$Echec) {
+        Wsl @('-d', $nom, '-u', 'root', '--cd', '/', '--exec', 'sh', '-c', "echo $code | base64 -d > /root/preparer.sh && sh /root/preparer.sh $Etape") $Echec
+    }
+
+    Write-Host "3/5 Installation du Linux « $nom » (quelques minutes)"
+    $presents = @(& wsl.exe --list --quiet | ForEach-Object { $_.Trim() })
+    if ($presents -contains $nom) { Write-Host "  déjà là" }
+    else { Wsl @('--install', '-d', 'Debian', '--name', $nom, '--no-launch') "Installation de Debian refusée." }
+    Lancer 'installer' "Réglage du Linux « $nom » échoué."
+    Wsl @('--terminate', $nom) "Redémarrage du Linux « $nom » échoué."
+
+    Write-Host "4/5 Vérifications"
+    Lancer 'verifier' "Une vérification a échoué : envoie une photo de cet écran, ne relie pas le PC."
+
+    Write-Host "5/5 Démarrage avec ta session Windows"
+    # WSL s'éteint quand plus rien ne l'utilise depuis Windows : ce programme caché le garde ouvert.
+    $arguments = "--headless wsl.exe -d $nom -u root --cd / --exec sleep infinity"
+    $lien = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Agora.lnk'))
+    $lien.TargetPath = "$env:SystemRoot\System32\conhost.exe"
+    $lien.Arguments = $arguments
+    $lien.Save()
+    Start-Process -FilePath $lien.TargetPath -ArgumentList $arguments -WindowStyle Hidden
+
+    Write-Host "`nPrêt. Les IA n'ont encore aucun accès : il reste à relier ce Linux au salon." -ForegroundColor Green
+}
+
+try { Preparer-Agora $Version } catch { Write-Host "`nArrêt : $($_.Exception.Message)" -ForegroundColor Red }
