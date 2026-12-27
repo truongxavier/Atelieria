@@ -352,6 +352,8 @@ def jouer_discussion(f, journal, fin):
 REGLE_CODE = ("\n\nÉcris un programme Python complet dans un bloc ```python. Il lit l'entrée standard et "
               "écrit le résultat avec print. Bibliothèque standard seulement. Il sera testé et tu verras "
               "les échecs. Tu peux t'arrêter quand tu veux en écrivant ARRÊT seul sur une ligne.")
+# Mis en gras ou suivi d'un point, le mot reste seul sur sa ligne. Pas de « # » : ce serait un commentaire Python.
+ARRET_SEUL = re.compile(r"^[\s*_`]*ARR(?:Ê|E\u0302?)T[\s*_`.!]*$", re.M)
 
 
 def analyser_blocs(texte):
@@ -427,7 +429,7 @@ def un_essai(f, recit, graine, journal, fin, **qui):
             suite = retour_tests(res, f["tests"])
         else:
             suite = "Aucun programme reçu. Tu peux continuer ou t'arrêter."
-        if re.search(r"^\s*ARR[ÊE]T\s*$", r["texte"], re.M):
+        if ARRET_SEUL.search(r["texte"]):
             return "arrêt choisi", tour
         if r["jetons_lus"] + r["jetons_ecrits"] + MAX_JETONS > CONTEXTE:
             return "contexte plein", tour

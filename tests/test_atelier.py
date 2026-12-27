@@ -259,6 +259,19 @@ class Lancement(Cas):
         atelier.cmd_lancer()
         self.assertIn("arrêt choisi", self.resultat())
 
+    def test_arret_mis_en_forme(self):
+        """Gras, point final, accent décomposé : c'est un arrêt. Dans une phrase ou un commentaire : non."""
+        cas = {"ARRÊT": True, "ARRET": True, "**ARRÊT**": True, "`ARRÊT`": True, "ARRÊT.": True,
+               "**ARRÊT**.": True, "ARRE\u0302T": True, "Fini.\n\n__ARRÊT__\n": True,
+               "Pas d'ARRÊT.": False, "ARRÊT ? Non.": False, "# ARRÊT": False, "ARRÊTER": False, "Arrêt": False}
+        for texte, attendu in cas.items():
+            with self.subTest(texte):
+                rep = {"texte": texte, "jetons_lus": 1, "jetons_ecrits": 1}
+                self.remplacer(atelier, "demander", mock.Mock(return_value=rep))
+                f = exemple("fiche-02-code.json") | {"tours": 2}
+                issue = atelier.un_essai(f, None, 1, mock.Mock(), time.monotonic() + 60)
+                self.assertEqual(issue, ("arrêt choisi", 1) if attendu else ("non résolu", 2))
+
     def jouer_avec_panne(self, demander, evaluer):
         """Un seul essai ; rend le tableau, et la ligne « issue » du journal."""
         self.remplacer(atelier, "demander", demander)
