@@ -2,6 +2,7 @@
 import contextlib, http.client, importlib.util, io, json, sys, tempfile, threading, time, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 DOSSIER = Path(__file__).resolve().parents[1] / "serveur" / "openrouter"
 sys.path.insert(0, str(DOSSIER))
@@ -158,9 +159,16 @@ class Membres(unittest.TestCase):
         self.appelle()
         self.assertGreater(self.livre()[0], 0.002)
 
-    def test_plafond_du_mois_sans_plafond_du_jour(self):
+    def test_sans_plafond_la_depense_est_seulement_notee(self):
+        self.assertIsNone(membres.PAR_MOIS)     # choix de Xavier
+        self.faux.cout = b"4"
+        self.assertEqual([self.appelle()[0] for _ in range(3)], [200] * 3)
+        self.assertEqual(self.livre(), [4, 4, 4])
+
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
+    def test_plafond_du_mois_si_on_en_remet_un(self):
         self.faux.cout = b"0.95"
-        for _ in range(5):      # le même jour : Xavier a retiré le plafond par jour
+        for _ in range(5):
             self.assertEqual(self.appelle()[0], 200)
         self.faux.cout = b"0.2"
         self.appelle()          # 4,95 dollars : la réserve de la suivante dépasserait 5
@@ -172,6 +180,7 @@ class Membres(unittest.TestCase):
         self.heure += 31 * 86400
         self.assertEqual(self.appelle()[0], 200)
 
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
     def test_couts_inconnus_restent_comptes_tout_le_mois(self):
         """Réponses coupées, sans coût annoncé : leur réserve reste comptée, et le lendemain ne rouvre pas le mois."""
         self.faux.flux = FLUX[:2]       # coupé avant la ligne du coût
@@ -335,6 +344,7 @@ class Membres(unittest.TestCase):
         self.relais.reserve(self.relais.requete({"model": DEEPSEEK, "messages": [{"role": "user", "content": "q"}]} | corps))
         return self.livre()[-1]
 
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
     def test_reserve_compte_tout_ce_qui_part(self):
         def schema(n):
             return {"max_tokens": 10, "response_format": {"type": "json_schema", "json_schema": {"schema": {"description": "x" * n}}}}
@@ -349,7 +359,7 @@ class Membres(unittest.TestCase):
             self.reservee(schema(30_010))
         self.reservee(schema(10))
 
-    def test_cinq_membres_ensemble_tiennent_sous_le_plafond(self):
+    def test_cinq_membres_ensemble_reservent_peu(self):
         for modele in membres.MODELES:
             self.reservee({"model": modele, "tools": OUTILS, "messages": [{"role": "user", "content": "q" * 16000}]
                            + self.aller_retour(1, "x" * 30000)})
