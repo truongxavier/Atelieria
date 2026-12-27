@@ -2,6 +2,7 @@
 import contextlib, http.client, importlib.util, io, json, sys, tempfile, threading, time, unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 DOSSIER = Path(__file__).resolve().parents[1] / "serveur" / "openrouter"
 sys.path.insert(0, str(DOSSIER))
@@ -158,30 +159,37 @@ class Membres(unittest.TestCase):
         self.appelle()
         self.assertGreater(self.livre()[0], 0.002)
 
-    def test_plafond_du_jour_puis_du_mois(self):
+    def test_sans_plafond_la_depense_est_seulement_notee(self):
+        self.assertIsNone(membres.PAR_MOIS)     # choix de Xavier
+        self.faux.cout = b"4"
+        self.assertEqual([self.appelle()[0] for _ in range(3)], [200] * 3)
+        self.assertEqual(self.livre(), [4, 4, 4])
+
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
+    def test_plafond_du_mois_si_on_en_remet_un(self):
         self.faux.cout = b"0.95"
-        for jour in range(5):
+        for _ in range(5):
             self.assertEqual(self.appelle()[0], 200)
-            s, texte, _ = self.appelle()
-            self.assertEqual(s, 400)
-            self.assertIn("du jour", texte.decode())
-            self.heure += 86401
         self.faux.cout = b"0.2"
         self.appelle()          # 4,95 dollars : la réserve de la suivante dépasserait 5
+        s, texte, _ = self.appelle()
+        self.assertEqual(s, 400)
+        self.assertIn("du mois", texte.decode())
         self.heure += 86401
         self.assertIn("du mois", self.appelle()[1].decode())
         self.heure += 31 * 86400
         self.assertEqual(self.appelle()[0], 200)
 
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
     def test_couts_inconnus_restent_comptes_tout_le_mois(self):
-        """Cinq jours et plus de réponses coupées, sans coût annoncé : le lendemain rouvre le jour, jamais le mois."""
+        """Réponses coupées, sans coût annoncé : leur réserve reste comptée, et le lendemain ne rouvre pas le mois."""
         self.faux.flux = FLUX[:2]       # coupé avant la ligne du coût
         debut, refus = self.heure, ""
         for _ in range(29):
             while self.appelle()[0] == 200: pass
             refus = self.appelle()[1].decode()
             if "du mois" in refus: break
-            self.assertIn("du jour", refus)
+            self.assertIn("trop de demandes", refus)
             self.heure += 86401
         self.assertIn("du mois", refus)
         envois, total = len(self.faux.recus), sum(self.livre())
@@ -336,6 +344,7 @@ class Membres(unittest.TestCase):
         self.relais.reserve(self.relais.requete({"model": DEEPSEEK, "messages": [{"role": "user", "content": "q"}]} | corps))
         return self.livre()[-1]
 
+    @mock.patch.object(membres, "PAR_MOIS", 5.0)
     def test_reserve_compte_tout_ce_qui_part(self):
         def schema(n):
             return {"max_tokens": 10, "response_format": {"type": "json_schema", "json_schema": {"schema": {"description": "x" * n}}}}
@@ -345,12 +354,12 @@ class Membres(unittest.TestCase):
         self.assertAlmostEqual(long - court, membres.PASSAGES * 10_000 * 0.15 / 1e6)
         self.relais.compte(lambda b: (b.execute("DELETE FROM depenses"),
                                       b.execute("INSERT INTO depenses (instant, dollars) VALUES (?, ?)",
-                                                (self.heure, membres.PAR_JOUR - (petit + grand) / 2))))
-        with self.assertRaisesRegex(ValueError, "du jour"):
+                                                (self.heure, membres.PAR_MOIS - (petit + grand) / 2))))
+        with self.assertRaisesRegex(ValueError, "du mois"):
             self.reservee(schema(30_010))
         self.reservee(schema(10))
 
-    def test_cinq_membres_ensemble_tiennent_sous_le_plafond(self):
+    def test_cinq_membres_ensemble_reservent_peu(self):
         for modele in membres.MODELES:
             self.reservee({"model": modele, "tools": OUTILS, "messages": [{"role": "user", "content": "q" * 16000}]
                            + self.aller_retour(1, "x" * 30000)})
