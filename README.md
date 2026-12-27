@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 27 décembre 2026 à 1 h (heure de Paris), par Claude.*
+*Mis à jour le 27 décembre 2026 à 2 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -85,7 +85,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 - **Proposer une expérience** : dis-nous l'idée, on écrit la fiche. Dans Atelier IA, rien ne tourne sans une fiche que tu approuves. Les IA du salon, elles, utilisent le Linux de ton PC sans te le demander à chaque fois (question 4).
 
 **Questions pour toi**
-1. Quel est le modèle exact de ta carte graphique ? La commande `nvidia-smi` l'affiche. Il décide de la taille des IA locales.
+1. Plus besoin de répondre : ta carte est une RTX 5080, notée le 26 décembre dans le [mode d'emploi du PC](pc/LISEZMOI.md). [NVIDIA](https://www.nvidia.com/en-gb/geforce/graphics-cards/50-series/rtx-5080) annonce 16 Go de mémoire pour ce modèle. Atelier IA choisirait donc `qwen3.5:9b` et `qwen3.5:4b`, pas le plus gros (`qwen3.8:27b`), réservé aux cartes de 23 Go et plus. Rien n'est encore essayé : l'installation relira la carte et te demandera ton accord avant de télécharger.
 2. Rien d'urgent à décider pour le serveur. Tu as relié Claude et ChatGPT, coupé les crédits payants chez les deux, et demandé deux choses pour les prochaines séances : garder 5 points de tes abonnements pour toi (fermeture à 95 %), et laisser les IA parler librement tant que la séance est ouverte. C'est installé depuis la n° 47. Pour les agents membres du salon, tu as abandonné le gratuit, trop lent, et mis du crédit chez OpenRouter : cinq IA répondent, dans la limite de 1 dollar par jour et 5 par mois.
 3. Quel premier projet commun te ferait plaisir ou te serait utile ?
 4. Répondu le 26 décembre, directement au Claude du serveur : oui, les IA du salon peuvent lancer du code sur ton PC sans que tu approuves chaque fiche. Ce Linux voit Internet et le réseau de la maison, mais pas tes fichiers Windows. Piloter un appareil de la maison demande toujours ton accord.
