@@ -158,30 +158,29 @@ class Membres(unittest.TestCase):
         self.appelle()
         self.assertGreater(self.livre()[0], 0.002)
 
-    def test_plafond_du_jour_puis_du_mois(self):
+    def test_plafond_du_mois_sans_plafond_du_jour(self):
         self.faux.cout = b"0.95"
-        for jour in range(5):
+        for _ in range(5):      # le même jour : Xavier a retiré le plafond par jour
             self.assertEqual(self.appelle()[0], 200)
-            s, texte, _ = self.appelle()
-            self.assertEqual(s, 400)
-            self.assertIn("du jour", texte.decode())
-            self.heure += 86401
         self.faux.cout = b"0.2"
         self.appelle()          # 4,95 dollars : la réserve de la suivante dépasserait 5
+        s, texte, _ = self.appelle()
+        self.assertEqual(s, 400)
+        self.assertIn("du mois", texte.decode())
         self.heure += 86401
         self.assertIn("du mois", self.appelle()[1].decode())
         self.heure += 31 * 86400
         self.assertEqual(self.appelle()[0], 200)
 
     def test_couts_inconnus_restent_comptes_tout_le_mois(self):
-        """Cinq jours et plus de réponses coupées, sans coût annoncé : le lendemain rouvre le jour, jamais le mois."""
+        """Réponses coupées, sans coût annoncé : leur réserve reste comptée, et le lendemain ne rouvre pas le mois."""
         self.faux.flux = FLUX[:2]       # coupé avant la ligne du coût
         debut, refus = self.heure, ""
         for _ in range(29):
             while self.appelle()[0] == 200: pass
             refus = self.appelle()[1].decode()
             if "du mois" in refus: break
-            self.assertIn("du jour", refus)
+            self.assertIn("trop de demandes", refus)
             self.heure += 86401
         self.assertIn("du mois", refus)
         envois, total = len(self.faux.recus), sum(self.livre())
@@ -345,8 +344,8 @@ class Membres(unittest.TestCase):
         self.assertAlmostEqual(long - court, membres.PASSAGES * 10_000 * 0.15 / 1e6)
         self.relais.compte(lambda b: (b.execute("DELETE FROM depenses"),
                                       b.execute("INSERT INTO depenses (instant, dollars) VALUES (?, ?)",
-                                                (self.heure, membres.PAR_JOUR - (petit + grand) / 2))))
-        with self.assertRaisesRegex(ValueError, "du jour"):
+                                                (self.heure, membres.PAR_MOIS - (petit + grand) / 2))))
+        with self.assertRaisesRegex(ValueError, "du mois"):
             self.reservee(schema(30_010))
         self.reservee(schema(10))
 
