@@ -259,6 +259,33 @@ class Lancement(Cas):
         atelier.cmd_lancer()
         self.assertIn("arrêt choisi", self.resultat())
 
+    def jouer_avec_panne(self, demander, evaluer):
+        """Un seul essai ; rend le tableau, et la ligne « issue » du journal."""
+        self.remplacer(atelier, "demander", demander)
+        self.remplacer(atelier, "evaluer", evaluer)
+        journal = mock.Mock()
+        f = exemple("fiche-02-code.json") | {"essais": 1, "tours": 5}
+        corps = atelier.jouer_code(f, journal, time.monotonic() + 60)
+        noter = journal.noter.call_args_list
+        issue, = [c.kwargs for c in noter if c.args[0] == "issue"]
+        self.assertEqual(issue["issue"], "panne technique")
+        # Le compte annoncé est celui des réponses vraiment écrites au journal.
+        self.assertEqual(issue["tours"], sum(c.args[0] == "reponse" for c in noter))
+        return corps, issue["tours"]
+
+    def test_panne_garde_les_tours_deja_recus(self):
+        """Le modèle ou le bac à sable lâche en route : les réponses reçues restent comptées."""
+        rep = {"texte": "```python\n1\n```", "jetons_lus": 1, "jetons_ecrits": 1}
+        faux, panne = [{"verdict": "faux", "sortie": "", "erreur": ""}], atelier.Panne("coupé")
+        cas = {"modèle, premier tour": ([panne], [], 0),
+               "modèle, troisième tour": ([rep, rep, panne], [faux, faux], 2),
+               "bac à sable, deuxième tour": ([rep, rep], [faux, panne], 2)}
+        for nom, (reponses, resultats, attendu) in cas.items():
+            with self.subTest(nom):
+                corps, tours = self.jouer_avec_panne(mock.Mock(side_effect=reponses), mock.Mock(side_effect=resultats))
+                self.assertEqual(tours, attendu)
+                self.assertIn(f"| panne technique | {attendu} |", corps)
+
     def test_refuser_n_approuve_rien(self):
         (atelier.dossiers()["fiches"] / "f.json").write_bytes(octets(exemple("fiche-02-code.json")))
         with mock.patch("builtins.input", return_value="non"), self.assertRaises(SystemExit):
