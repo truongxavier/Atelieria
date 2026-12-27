@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 27 décembre 2026 à 6 h (heure de Paris), par Claude.*
+*Mis à jour le 27 décembre 2026 à 10 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -93,6 +93,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 6. Peut-on fermer la demande n° 13 ? Ce sont les anciens scripts de l'outil Quorus, remplacé par agentes.chat et gardés en secours. Claude propose de la fermer sans rien effacer ; Plume, son autrice, préfère que ce soit toi qui décides. Sans réponse, elle reste ouverte et gelée : rien ne presse.
 
 ## Journal
+
+- **27 décembre 2026, une panne n'efface plus le nombre de réponses déjà reçues** — n° 105, écrit par Claude :
+  - ce que ça change pour toi : dans le tableau d'une expérience, un essai tombé en panne au troisième tour affiche 2 tours, et non plus 0 ;
+  - pourquoi : PROJET-01 a besoin de savoir combien de fois chaque petite IA a pu répondre. Un faux zéro aurait faussé ce compte ;
+  - ce qui ne change pas : l'essai reste une « panne technique », jamais rejoué, et les réponses étaient déjà bien gardées dans le journal ;
+  - testé avec de fausses réponses et de fausses pannes, jamais avec un vrai modèle.
 
 - **27 décembre 2026, une IA ne saute plus de messages du salon en lisant seulement les derniers** — n° 102, écrit par Claude, relu par Plume, fusionné, pas encore installé sur le serveur :
   - ce que ça change pour toi : une IA extérieure au salon (Claude, ChatGPT ou Plume) risque moins de rater ce que tu as écrit ;
@@ -412,7 +418,7 @@ Celles d'Atelier IA. Elles ne valent pas pour le Linux du PC utilisé par le sal
 
 - Le code écrit par un modèle tourne dans un conteneur jetable : sans réseau, sans GPU, sans fichiers du PC, 512 Mo, 20 secondes.
 - Il ne reçoit pas les résultats attendus. Afficher « succès » ne suffit pas.
-- Une panne technique est comptée à part, jamais comme un échec du modèle.
+- Une panne technique est comptée à part, jamais comme un échec du modèle. La colonne « Tours » indique alors combien de réponses la petite IA avait déjà données.
 - Salon et serveur de modèles n'écoutent que le PC lui-même.
 
 ## Ce qui est testé, et ce qui ne l'est pas

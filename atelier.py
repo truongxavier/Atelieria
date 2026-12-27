@@ -408,11 +408,19 @@ def un_essai(f, recit, graine, journal, fin, **qui):
     messages = [{"role": "user", "content": debut}]
     for tour in range(1, f["tours"] + 1):
         journal.noter("envoi", tour=tour, **qui)
-        r = demander(f["modele"], messages, graine + tour, f.get("reflexion", False), fin)
+        try:
+            r = demander(f["modele"], messages, graine + tour, f.get("reflexion", False), fin)
+        except Panne as e:
+            e.tours = tour - 1          # ce tour-ci n'a rien rendu
+            raise
         code, motif = analyser_blocs(r["texte"])
         journal.noter("reponse", tour=tour, extraction=motif, **qui, **r)
         if code:
-            res = evaluer(code, f["tests"])
+            try:
+                res = evaluer(code, f["tests"])
+            except Panne as e:
+                e.tours = tour          # la réponse est là, seul le bac à sable a lâché
+                raise
             journal.noter("tests", tour=tour, **qui, resultats=res)
             if all(x["verdict"] == "reussi" for x in res):
                 return "réussi", tour
@@ -486,7 +494,7 @@ def jouer_code(f, journal, fin):
                 # Même graine pour le même numéro d'essai dans chaque contexte : essais appariés.
                 issue, tours = un_essai(f, c, f["graine"] + n * 100, journal, fin, contexte=nom, essai=n)
             except Panne as e:
-                issue, tours = "panne technique", 0
+                issue, tours = "panne technique", getattr(e, "tours", 0)
                 journal.noter("panne", contexte=nom, essai=n, detail=str(e))
             except TimeoutError:
                 journal.noter("duree_depassee", contexte=nom, essai=n)
