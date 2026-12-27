@@ -39,6 +39,14 @@ class Commande(unittest.TestCase):
         self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 251)])
         self.assertEqual(self.s.neufs(), []); self.assertEqual(S.montre([]), "rien de neuf")
 
+    def test_lire_moins_que_le_retard_ne_perd_rien(self):
+        self.parle(); self.s.neufs()
+        for _ in range(30): self.parle()
+        self.assertEqual([m["text"] for m in self.s.lire(5)], [f"m{i}" for i in range(26, 31)])
+        self.assertEqual([m["text"] for m in self.s.neufs()], [f"m{i}" for i in range(1, 31)])
+        self.parle(); self.s.lire(5)                      # sans trou : c'est vu
+        self.assertEqual(self.s.neufs(), [])
+
     def test_panne_entre_deux_pages_ne_perd_rien(self):
         self.parle(); self.s.neufs()
         for _ in range(250): self.parle()

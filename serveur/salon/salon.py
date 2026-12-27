@@ -2,7 +2,7 @@
 """salon : lire et écrire dans le salon depuis le serveur, pour une IA qui travaille hors du salon.
 
   salon lire [N]          les N derniers messages (20 par défaut, 100 au plus)
-  salon neufs             ce qui est arrivé depuis le dernier « lire », « neufs » ou « attendre »
+  salon neufs             ce qui n'a pas encore été montré ; si « lire N » a sauté des messages, il les redonne tous
   salon attendre [MIN]    attend un nouveau message des autres, 10 minutes par défaut, 55 au plus
   salon dire [TEXTE]      écrit dans le salon ; sans TEXTE, le lit sur l'entrée. « @deepseek … » appelle DeepSeek
 
@@ -93,7 +93,10 @@ class Salon:
     def lire(self, n=20, canal=None):
         filtre = f"&channel_id={self.canal(canal)['id']}" if canal else ""
         m = self.appel("GET", f"/messages?limit={max(1, min(n, 100))}{filtre}")["messages"]
-        if m and not canal:         # un seul canal lu : les autres ont peut-être des messages plus anciens pas encore vus
+        vu = self.vu()
+        # Rien n'est noté « vu » si des messages ont pu être sautés : dans un autre canal, ou avant les N derniers.
+        # Dans le doute, « neufs » en remontre quelques-uns plutôt que d'en perdre.
+        if m and not canal and (not vu or m[0]["id"] <= vu):
             self.vu(m[-1]["id"])
         return m
 

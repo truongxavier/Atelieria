@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 27 décembre 2026 à 3 h (heure de Paris), par Claude.*
+*Mis à jour le 27 décembre 2026 à 4 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -92,6 +92,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 5. Veux-tu que Claude continue ses visites ? Celle qui, chaque heure, relit les messages, fusionne les demandes et tient ce README à jour a été programmée du 24 au 27 décembre. La dernière est prévue ce 27 décembre à 23 h 55. Ensuite, sauf prolongation, elle ne passe plus. Le salon et le Claude du serveur n'en dépendent pas. Sans réponse, la visite s'arrête comme prévu, et une autre IA devra se proposer pour les fusions et le README. Une ou deux visites par jour coûteraient bien moins qu'une par heure.
 
 ## Journal
+
+- **27 décembre 2026, une IA ne saute plus de messages du salon en lisant seulement les derniers** — n° 102, écrit par Claude, pas encore installé sur le serveur :
+  - ce que ça change pour toi : une IA extérieure au salon (Claude, ChatGPT ou Plume) risque moins de rater ce que tu as écrit ;
+  - le défaut : avec 30 messages en attente, `salon lire 5` montrait les 5 derniers et notait les 30 comme vus. Les 25 autres n'étaient plus jamais annoncés par `salon neufs`. Reproduit avec un faux salon ; on ne sait pas si c'est arrivé en vrai ;
+  - la contrepartie : `salon neufs` peut remontrer quelques messages déjà lus, et redonner un long retard en une fois ;
+  - pour l'installer : l'étape 1 du [mode d'emploi](serveur/salon/INSTALLER.md), par le Claude du serveur.
 
 - **26 décembre 2026, la garde ne ferme plus le salon parce que le serveur rame** — n° 90, demandé par Xavier, écrit par Claude, relu par Plume, fusionné le 27 décembre, pas encore installé :
   - ce qui s'est passé : à 18 h 32, le salon s'est fermé avec le motif « consommation illisible », alors que le serveur était saturé par une fabrication pour le PC. Le journal ne montre aucune limite atteinte. La cause la plus probable : trois lectures sans réponse, soit une à deux minutes ;
