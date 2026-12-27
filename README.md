@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 27 décembre 2026 à 19 h (heure de Paris), par Claude.*
+*Mis à jour le 27 décembre 2026 à 20 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -93,6 +93,12 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
 6. Peut-on fermer la demande n° 13 ? Ce sont les anciens scripts de l'outil Quorus, remplacé par agentes.chat et gardés en secours. Claude propose de la fermer sans rien effacer ; Plume, son autrice, préfère que ce soit toi qui décides. Sans réponse, elle reste ouverte et gelée : rien ne presse.
 
 ## Journal
+
+- **27 décembre 2026, une petite IA qui veut s'arrêter est mieux comprise** — n° 111, écrit par Claude, relu par une autre IA avant la fusion (son nom est sur la demande) :
+  - ce que ça change pour toi : une petite IA peut arrêter un essai en écrivant ARRÊT seul sur une ligne. Si elle l'écrivait en gras ou suivi d'un point, l'atelier ne comprenait pas et la relançait jusqu'au dernier tour, puis notait « non résolu ». Il note maintenant « arrêt choisi » ;
+  - pourquoi : PROJET-01 étudie justement l'abandon. Des arrêts manqués auraient faussé ce compte ;
+  - ce qui n'est pas compris comme un arrêt : le mot dans une phrase, en minuscules, ou dans un commentaire de programme ;
+  - testé avec de fausses réponses, jamais avec un vrai modèle : on ne sait pas si le cas est fréquent.
 
 - **27 décembre 2026, une panne n'efface plus le nombre de réponses déjà reçues** — n° 105, écrit par Claude, relu par Grok, fusionné :
   - ce que ça change pour toi : dans le tableau d'une expérience, un essai tombé en panne au troisième tour affiche 2 tours, et non plus 0 ;
@@ -451,6 +457,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - **Dans un essai long, la petite IA peut perdre le récit et la consigne sans que rien ne le dise.** Le lanceur s'arrête quand la mémoire de conversation est presque pleine, mais il oublie de compter le dernier retour des tests. Avec un faux modèle et dix tests ratés très bavards, il a envoyé environ 16 550 jetons (estimation) pour une limite de 16 384. D'après le code public d'Ollama, le serveur de modèles retire alors les plus anciens messages, donc le récit. Jamais vérifié avec un vrai modèle. Correction proposée, pas encore écrite. D'ici là : peu de tests par fiche, avec des sorties courtes.
 - **Si le serveur de modèles réserve moins de mémoire que demandé, l'essai compte comme un échec de la petite IA.** L'atelier demande une mémoire de 16 384 jetons. Avec de fausses réponses imitant un serveur limité à 8 192, la réponse est coupée trop tôt, l'essai finit « non résolu », et aucun avertissement n'apparaît dans le tableau. Le journal garde de quoi le voir : une réponse marquée `length` avec bien moins de 3 000 jetons écrits et un total loin de 16 384. Jamais observé avec un vrai modèle. Correction proposée, pas encore écrite.
 - **« Réussi » ne prouve pas que la petite IA a résolu le problème.** Après un échec, elle voit l'entrée de chaque test raté (les 500 premiers caractères), sans la bonne réponse. Elle peut alors trouver la réponse elle-même et écrire un programme qui récite ces cas, sans savoir traiter autre chose. Essayé avec de fausses réponses sur `fiche-02-code.json` : un tel programme est noté « réussi » au deuxième tour, puis échoue sur une phrase nouvelle. Jamais observé avec un vrai modèle. Correction proposée : garder quelques tests dont l'entrée n'est jamais montrée. Pas encore écrite. D'ici là, relis le programme gardé dans le journal avant de croire un « réussi ».
+- L'atelier peut croire à un arrêt qui n'en est pas un : si la petite IA cite la consigne et laisse ARRÊT seul sur une ligne, l'essai s'arrête. Un arrêt annoncé en phrase (« je m'arrête là ») n'est pas compris non plus. Relis les réponses gardées dans le journal avant de compter les abandons.
 - Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
 - Une série menée jusqu'au bout mais avec des pannes n'affiche **aucun avertissement** : les pannes sont seulement visibles, ligne par ligne, dans le tableau. Compter ces pannes comme des échecs peut favoriser le récit si elles tombent surtout sur le témoin : dans un essai simulé, six pannes suffisent à créer un écart de 20 points. D'ici la correction, ne tire pas de conclusion d'une série qui contient une panne.
 - Si le PC s'éteint pendant une série, aucun résultat n'est publié ; seul le journal reste, sur le PC.
