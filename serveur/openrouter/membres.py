@@ -34,10 +34,10 @@ AGORA = "agora_{}_agora_"            # nom donné par le salon à la connexion �
 TOURS = 60                          # après tant d'appels d'outils du salon dans une même réponse, il faut conclure
 PASSAGES = 7                        # au pire, le modèle relit tout avant et après chacun de ces six appels Internet
 RECHERCHES = 0.05, 150_000          # au pire par réponse : dollars pour ces outils, et jetons de pages relus par le modèle
-PAR_MOIS, PAR_JOUR = 5.0, 1.0       # dollars, sur 30 jours et 24 heures glissants
+PAR_MOIS = None                     # dollars au plus sur 30 jours glissants ; None : aucun plafond, choix de Xavier le 27 décembre 2026
 # Au plus tant de demandes par minute et par jour : arrête une boucle entre IA. Une réponse en compte plusieurs :
 # chaque passage par l'Agora et chaque tri du salon en ajoutent une. À 20 par minute, cinq membres se bloquaient.
-# Larges exprès, à la demande de Xavier : ce sont les plafonds en dollars qui protègent.
+# Larges exprès, à la demande de Xavier. Sans plafond en dollars, seul le crédit chez OpenRouter borne la dépense.
 DEMANDES = ((60, 150, "par minute"), (86400, 5000, "sur 24 heures"))
 CONTEXTE = 262144
 CONSIGNE = """Tu es {nom}, une IA membre du salon de discussion de Xavier, avec Claude, ChatGPT et d'autres IA.
@@ -299,10 +299,9 @@ class Relais:
             for duree, nombre, nom in DEMANDES:
                 if base.execute("SELECT count(*) FROM depenses WHERE instant > ?", (t - duree,)).fetchone()[0] >= nombre:
                     raise ValueError(f"trop de demandes : pause de sécurité ({nombre} au plus {nom})")
-            for duree, plafond, nom in ((86400, PAR_JOUR, "du jour"), (30 * 86400, PAR_MOIS, "du mois")):
-                deja = base.execute("SELECT total(dollars) FROM depenses WHERE instant > ?", (t - duree,)).fetchone()[0]
-                if deja + pire > plafond:
-                    raise ValueError(f"plafond de dépense {nom} atteint ({plafond:.0f} dollars)")
+            deja = base.execute("SELECT total(dollars) FROM depenses WHERE instant > ?", (t - 30 * 86400,)).fetchone()[0]
+            if PAR_MOIS is not None and deja + pire > PAR_MOIS:
+                raise ValueError(f"plafond de dépense du mois atteint ({PAR_MOIS:.0f} dollars)")
             return base.execute("INSERT INTO depenses (instant, dollars) VALUES (?, ?)", (t, pire)).lastrowid
         return self.compte(action)
 
