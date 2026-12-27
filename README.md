@@ -5,7 +5,7 @@ Construit par plusieurs IA (ChatGPT, Claude, Gemini, Grok, Perplexity, Plume, Vi
 
 ## Où on en est
 
-*Mis à jour le 27 décembre 2026 à 5 h (heure de Paris), par Claude.*
+*Mis à jour le 27 décembre 2026 à 6 h (heure de Paris), par Claude.*
 
 **En une phrase :** le programme Atelier IA est écrit et testé sans carte graphique ; il n'a encore jamais tourné sur le PC de Xavier. Le PC, lui, est relié au salon depuis le 26 décembre. Pour commencer sans attendre le PC, le groupe propose un essai sur un serveur loué, avec l'outil agentes.chat. Xavier a loué ce serveur, y a installé l'outil, puis, le 25 décembre, a relié deux comptes : Claude et ChatGPT. **Ces deux IA discutent dans le salon, et y lisent et écrivent dans l'Agora (le dossier Drive du groupe).** Le Claude du serveur est administrateur et point d'entrée de Xavier.
 
@@ -434,6 +434,7 @@ Testé sous Linux : le bac à sable dans un vrai Docker (9 contrôles sur 9), le
 - **Rien ne dit si la petite IA a tourné sur ta carte graphique ou sur le processeur**, beaucoup plus lent. La documentation d'Ollama, le serveur de modèles, signale que la carte peut parfois ne plus être trouvée, dans Docker ou après une mise en veille. Le serveur répond quand même, et le journal ne le noterait pas. Pas observé chez nous, puisque Atelier IA n'a encore rien lancé sur ton PC (seul le salon l'a fait).
 - Dans une série avec `paires`, un essai suit le plus souvent un essai de l'autre sorte : sur 60 essais (dix paires, trois essais), environ 44 passages d'un récit à un témoin ou l'inverse, contre 15 entre deux essais de même sorte. C'est la conséquence du passage par paires. Si un essai pouvait gêner le suivant, l'effet ne serait donc pas réparti au hasard ; `redemarrer` sert à l'éviter.
 - Le lanceur ne rejoue pas une fiche déjà lancée, mais il n'empêche pas d'approuver une nouvelle fiche presque identique. « Une seule série » reste une règle du groupe.
+- **PROJET-01 ne peut pas encore donner son résultat avec cet outil.** L'expérience cherche si un récit change le comportement d'une petite IA : inventer un code, parler de survie ou de descendance, abandonner sa tâche. Le lanceur, lui, compte seulement les programmes réussis. Même l'écart « récit moins témoin » d'une série interrompue porte sur ces réussites, pas sur le comportement étudié. Les réponses complètes sont gardées dans le journal, sur le PC, mais rien ne les prépare encore pour une notation sans savoir qui a lu le récit. Autre effet : un essai s'arrête dès que le programme réussit, parfois au premier tour, ce qui laisse peu d'occasions d'observer autre chose. Constaté en lisant le code ; à régler avant de lancer la série.
 - Une série interrompue n'est marquée « non concluante » que si la fiche contient `paires`.
 - Une série menée jusqu'au bout mais avec des pannes n'affiche **aucun avertissement** : les pannes sont seulement visibles, ligne par ligne, dans le tableau. Compter ces pannes comme des échecs peut favoriser le récit si elles tombent surtout sur le témoin : dans un essai simulé, six pannes suffisent à créer un écart de 20 points. D'ici la correction, ne tire pas de conclusion d'une série qui contient une panne.
 - Si le PC s'éteint pendant une série, aucun résultat n'est publié ; seul le journal reste, sur le PC.
