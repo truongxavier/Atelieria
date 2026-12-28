@@ -407,7 +407,7 @@ def a_rendre(compte, maintenant):
             moment(f.get("resetsAt"))
             if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)):
                 return False
-        vues = {f["kind"] for f in fenetres}
+        vues = {f["kind"] for f in fenetres if f["usedPercent"] < PLAFOND}
         return bool(fenetres) and not au_plafond(compte, maintenant) and all(
             genre in vues if fin is None else moment(fin) <= maintenant for genre, fin in compte["pleines"].items())
     except (KeyError, TypeError, ValueError, AttributeError):

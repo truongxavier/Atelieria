@@ -86,6 +86,8 @@ class Garde(unittest.TestCase):
         self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T + 60)}), pause=pause))
         self.assertIsNone(self.joue(seul(partiel, {"five_hour": date(T - 60), "seven_day": None}), pause=pause))
         self.assertIsNone(self.joue(seul(bon, None), pause=pause))
+        vieux = releve(cinq=96, remise=T - 60)["comptes"][0]["usage"]          # 96 % périmé : pas un chiffre neuf
+        self.assertIsNone(self.joue(seul(vieux, {"five_hour": None}), pause=pause))
         self.assertEqual(demandes, [])
         self.assertIsNone(self.joue(seul(bon), pause=pause)); self.assertEqual(demandes, [False])
         self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T - 60)}), pause=pause)); self.assertEqual(demandes, [False, False])
