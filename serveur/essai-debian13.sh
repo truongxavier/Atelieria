@@ -263,9 +263,20 @@ if [ "$(sql 'select count(*) from agent_runs')" -ge 1 ]; then
   maison armer; maison ouvrir 5; usage 40; verifie "compte factice en place" "$(sql "select usage->'windows'->0->>'usedPercent' from machine_accounts where id = '$F'")" 40
   usage 90; verifie "hausse de 50 points : séance gardée" "$(actif)" active
   usage 91; sleep 5; verifie "hausse de 51 points : séance fermée" "$(actif) $(ia)" "inactive 0"
-  usage 95 1; maison armer; maison ouvrir 5 > /root/g/plein; verifie "compte à 95 % : ouverture refusée" "$? $(grep -c '95 % atteints' /root/g/plein) $(actif) $([ -e /run/maison-armee ] && echo armée)" "4 1 inactive armée"
-  usage 94 1; maison ouvrir 5; usage 94; verifie "94 % : séance gardée" "$(actif)" active
-  usage 95; sleep 5; verifie "95 % en séance : fermée" "$(actif) $(ia)" "inactive 0"
+  # À 95 %, ce forfait seul est mis en pause : la séance s'ouvre et continue. Le compte factice est reposé jusqu'à ce que la garde l'ait vu.
+  par() { sql "select coalesce(provider_hold->>'par', 'libre') from machine_accounts where id = '$F'"; }
+  tenu() { for _ in $(seq 20); do [ "$(par)" = garde ] && { echo garde; return; }; usage 95 1; done; echo non; }
+  usage 95 1; maison armer; maison ouvrir 5 > /root/g/plein; verifie "compte à 95 % : en pause, séance ouverte" "$? $(tenu) $(actif)" "0 garde active"
+  maison fermer; sql "update machine_accounts set provider_hold = null where id = '$F'" >/dev/null
+  usage 94 1; maison armer; maison ouvrir 5; usage 94; verifie "94 % : séance gardée, forfait libre" "$(actif) $(par)" "active libre"
+  verifie "95 % en séance : forfait en pause, séance gardée" "$(tenu) $(actif)" "garde active"
+  verifie "la pause au journal" "$(journalctl -t maison -o cat | grep -q 'garde : forfait en pause' && echo oui)" oui
+  sql "update machine_accounts set provider_hold = jsonb_set(provider_hold, '{pleines}', '{\"five_hour\": \"2020-01-01T00:00:00Z\"}') where id = '$F'" >/dev/null
+  usage 50; verifie "forfait remis à zéro : rendu" "$(actif) $(par)" "active libre"
+  # Si la base refuse la pause, tout ferme, comme avant.
+  sql "alter table machine_accounts add constraint essai_sans_pause check (provider_hold is null) not valid" >/dev/null
+  usage 95; sleep 5; verifie "pause impossible : séance fermée" "$(actif) $(ia)" "inactive 0"
+  sql "alter table machine_accounts drop constraint essai_sans_pause" >/dev/null
   sql "update machine_accounts set usage = null where id = '$F'" >/dev/null; maison armer; maison ouvrir 5
   # Une tâche en file depuis la veille, démarrée et échouée pendant la séance, sans qu'aucune consommation n'apparaisse.
   sql "update agent_runs set status = 'failed', brain = 'codex', created_at = now() - interval '1 day', started_at = now(), finished_at = now() where id = (select id from agent_runs limit 1)" >/dev/null
