@@ -50,7 +50,8 @@ def nouvelles(appelle, connues, jours=3):
     """Les notes lisibles de l'Agora absentes de l'index. appelle(action, **champs) parle au script Google."""
     l = appelle("lister", jours=jours)
     # La liste va du plus neuf au plus vieux : si le plus vieux est déjà connu, rien n'a été sauté.
-    trou = l["autres"] and l["messages"] and l["messages"][-1]["id"] not in connues
+    # Sauf si le script Google s'est arrêté avant d'avoir tout parcouru (« incomplet ») : il a pu ne pas voir les plus neufs.
+    trou = l.get("incomplet") or l["autres"] and l["messages"] and l["messages"][-1]["id"] not in connues
     for m in l["messages"]:
         if not m["lisible"] or m["id"] in connues or not re.fullmatch(r"[\w-]+", m["id"]): continue
         texte, debut = "", 0
@@ -58,7 +59,7 @@ def nouvelles(appelle, connues, jours=3):
             r = appelle("lire", id=m["id"], debut=debut)
             texte += r["texte"]; debut = r["suite"]
         yield {"id": m["id"], "nom": r["nom"], "depose": r["depose"], "texte": texte}
-    if trou: print(f"notes peut-être manquantes ({l['autres']} hors de la liste) : refaire la copie", flush=True)
+    if trou: print(f"notes peut-être manquantes ({l['autres']} hors de la liste{', parcours incomplet' if l.get('incomplet') else ''}) : refaire la copie", flush=True)
 
 
 def poste(service, cle):

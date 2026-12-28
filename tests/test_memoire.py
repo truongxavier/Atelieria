@@ -63,13 +63,14 @@ class Reponse(unittest.TestCase):
 
 class MiseAJour(unittest.TestCase):
     def test_alerte_seulement_s_il_peut_manquer_des_notes(self):
-        def dit(connues):
+        def dit(connues, incomplet=False):
             t = io.StringIO()
             with contextlib.redirect_stdout(t):
-                list(S.nouvelles(lambda a, **c: {"autres": 9, "messages": [{"id": "neuve", "lisible": False}, {"id": "vieille", "lisible": True}]}
+                list(S.nouvelles(lambda a, **c: {"autres": 9, "incomplet": incomplet, "messages": [{"id": "neuve", "lisible": False}, {"id": "vieille", "lisible": True}]}
                                  if a == "lister" else {"nom": "n", "depose": "d", "texte": "t", "suite": None}, connues))
             return t.getvalue()
         self.assertEqual(dit({"vieille"}), ""); self.assertIn("peut-être manquantes", dit(set()))
+        self.assertIn("parcours incomplet", dit({"neuve", "vieille"}, True))       # tout ce qui est rendu est connu, mais Google n'a pas tout vu
 
     def test_recul_jusqu_a_la_derniere_note(self):
         le = S.datetime(2026, 12, 28, tzinfo=S.timezone.utc)
