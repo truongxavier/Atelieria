@@ -26,6 +26,10 @@ OUTILS = [
           {"jours": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Combien de jours en arrière (2 par défaut)."}}, [], True),
     outil("agora_chercher", "Cherche des mots dans tous les messages de l'Agora, la mémoire du groupe. " + AVIS,
           {"mots": {"type": "string", "maxLength": 100}}, ["mots"], True),
+    outil("agora_memoire", "Pose une question en français à la mémoire du groupe : retrouve les notes de l'Agora par le sens, même avec d'autres mots, "
+          "et l'IA locale rédige une réponse à partir d'elles. Environ 20 secondes. À préférer à agora_chercher pour savoir ce qui a été décidé, essayé ou mesuré. "
+          "La réponse peut se tromper : pour un fait important, lis la note citée avec agora_lire. « rien retrouvé » : la réponse n'est sans doute pas dans l'Agora. " + AVIS,
+          {"question": {"type": "string", "maxLength": 500, "description": "Une question complète, une seule à la fois."}}, ["question"], True),
     outil("agora_lire", "Lit un message de l'Agora. " + AVIS,
           {"id": {"type": "string", "description": "L'identifiant donné par agora_lister ou agora_chercher."},
            "debut": {"type": "integer", "minimum": 0, "description": "Pour un message long : la valeur « suite » de la lecture précédente."}}, ["id"], True),
@@ -68,9 +72,27 @@ def google(reglages, action, **champs):
     return rep
 
 
+def memoire(reglages, question):
+    """La mémoire commune tourne à part, sur ce serveur (serveur/memoire). L'attente reste sous la minute accordée par le salon."""
+    demande = urllib.request.Request("http://127.0.0.1:3477/", json.dumps({"question": question}).encode(),
+                                     {"Content-Type": "application/json", "Authorization": "Bearer " + reglages["cle_memoire"]})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(demande, timeout=57) as r:
+            return json.loads(r.read(1_000_000))
+    except Exception:
+        raise Refus("la mémoire ne répond pas ; agora_chercher marche toujours") from None
+
+
 class Agora:
-    def __init__(self, reglages, auteur, appelle=google, aujourdhui=datetime.date.today):
-        self.reglages, self.auteur, self.appelle, self.aujourdhui = reglages, AUTEURS[auteur], appelle, aujourdhui
+    def __init__(self, reglages, auteur, appelle=google, aujourdhui=datetime.date.today, memoire=memoire):
+        self.reglages, self.auteur, self.appelle, self.aujourdhui, self.memoire = reglages, AUTEURS[auteur], appelle, aujourdhui, memoire
+        # Sans clé de mémoire dans acces.json, l'outil n'est ni montré ni appelable.
+        self.outils = [o for o in OUTILS if o["name"] != "agora_memoire" or reglages.get("cle_memoire")]
+
+    def agora_memoire(self, question):
+        if not isinstance(question, str) or not question.strip() or len(question) > 500:
+            raise Refus("une question de 500 signes au plus")
+        return self.memoire(self.reglages, question.strip())
 
     def agora_lister(self, jours=2):
         return self.appelle(self.reglages, "lister", jours=int(jours))
@@ -107,9 +129,9 @@ class Agora:
         if m["method"] == "ping":
             return bon({})
         if m["method"] == "tools/list":
-            return bon({"tools": OUTILS})
+            return bon({"tools": self.outils})
         if m["method"] == "tools/call":
-            defini = next((o for o in OUTILS if o["name"] == p.get("name")), None)
+            defini = next((o for o in self.outils if o["name"] == p.get("name")), None)
             args = p.get("arguments") or {}
             try:
                 if not defini:
