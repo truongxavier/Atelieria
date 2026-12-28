@@ -107,6 +107,15 @@ class Garde(unittest.TestCase):
         apres = tenu({"five_hour": date(T - 60)} | semaine, cinq=2); del apres["comptes"][0]["usage"]["windows"][1]
         self.assertIsNone(self.joue(apres, pause=pause)); self.assertEqual(len(vus), 1)
 
+    def test_autre_limite_refusee_par_la_base(self):
+        """Trouvé par Plume : la base refuse de retenir la seconde limite ; l'oublier rendrait le forfait trop tôt."""
+        vus = []
+        def pause(compte, oui, pleines=None): vus.append((oui, pleines)); return not oui
+        r = releve(cinq=2, semaine=96); w = r["comptes"][0]["usage"]["windows"]; w[1]["resetsAt"] = None
+        r["comptes"][0] |= {"suspendu": True, "pause": True, "pleines": {"five_hour": date(T - 60)}, "depuis": date(T - 300)}
+        self.assertIn("95 % atteints (codex, seven_day)", self.joue(r, pause=pause)[0])
+        self.assertEqual(vus, [(True, {"five_hour": date(T - 60), "seven_day": None})])
+
     def test_ordre_des_fenetres(self):
         """Trouvé par ChatGPT : plafond sur une fenêtre et hausse sur l'autre, même décision dans les deux ordres."""
         for sens in (1, -1):
