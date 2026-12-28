@@ -1,5 +1,5 @@
 """La mémoire commune : forme des réponses, notes cachées, mise à jour, clé. Sans modèle ni réseau extérieur."""
-import http.client, importlib.util, json, os, sqlite3, sys, tempfile, threading, types, unittest
+import contextlib, http.client, importlib.util, io, json, os, sqlite3, sys, tempfile, threading, types, unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -58,9 +58,19 @@ class Reponse(unittest.TestCase):
         def citees(r): return [n["id"] for n in S.Service(FausseMemoire(), FausseIA(r), None).repond("q")["notes"] if n["citee"]]
         self.assertEqual(citees({"reponse": "oui", "notes": [2, 9, "x"]}), ["b"])
         self.assertEqual(citees({"reponse": "rien retrouvé", "notes": [1]}), []); self.assertEqual(citees({"reponse": "oui", "notes": 3}), [])
+        self.assertEqual(citees({"reponse": "", "notes": [1]}), [])
 
 
 class MiseAJour(unittest.TestCase):
+    def test_alerte_seulement_s_il_peut_manquer_des_notes(self):
+        def dit(connues):
+            t = io.StringIO()
+            with contextlib.redirect_stdout(t):
+                list(S.nouvelles(lambda a, **c: {"autres": 9, "messages": [{"id": "neuve", "lisible": False}, {"id": "vieille", "lisible": True}]}
+                                 if a == "lister" else {"nom": "n", "depose": "d", "texte": "t", "suite": None}, connues))
+            return t.getvalue()
+        self.assertEqual(dit({"vieille"}), ""); self.assertIn("peut-être manquantes", dit(set()))
+
     def test_recul_jusqu_a_la_derniere_note(self):
         le = S.datetime(2026, 12, 28, tzinfo=S.timezone.utc)
         self.assertEqual([S.recul(d, le) for d in ("2026-12-27T10:00:00.000Z", "2026-12-08T00:00:00.000Z", "2026-01-01T00:00:00Z")], [3, 23, 60])

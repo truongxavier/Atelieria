@@ -7,7 +7,7 @@ User=memoire
 Group=memoire
 StateDirectory=memoire-commune
 StateDirectoryMode=0700
-Environment=MEMOIRE_DONNEES=/var/lib/memoire-commune IA_LOCALE_CLE=%d/ia-locale PYTHONDONTWRITEBYTECODE=1
+Environment=MEMOIRE_DONNEES=/var/lib/memoire-commune IA_LOCALE_CLE=%d/ia-locale PYTHONDONTWRITEBYTECODE=1 ORT_DISABLE_TELEMETRY=1
 LoadCredential=reglages.json:/etc/memoire-commune/reglages.json
 LoadCredential=ia-locale:/etc/memoire-commune/ia-locale
 Restart=on-failure
