@@ -355,18 +355,20 @@ MUETTE = "salon sans réponse"                # début de la raison dite alors ;
 # un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
   'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
-  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage, 'suspendu', a.provider_hold is not null, 'pause', coalesce(a.provider_hold->>'par', '') = 'garde', 'jusqua', a.provider_hold->>'jusqua',
+  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage, 'suspendu', a.provider_hold is not null, 'pause', coalesce(a.provider_hold->>'par', '') = 'garde', 'pleines', a.provider_hold->'pleines',
     'taches', (select count(*) from agent_runs r where r.brain = a.kind and (r.created_at >= to_timestamp({debut}) or r.started_at >= to_timestamp({debut}))),
     'faite', (select extract(epoch from max(greatest(r.started_at, r.finished_at))) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
               and r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
 
 
-def pause(compte, oui, jusqua=None):
+def pause(compte, oui, pleines=None):
     """Suspend un seul forfait, ou le rend. Le salon ne lance plus rien avec un compte suspendu ; les autres continuent.
-    Rend vrai si la base l'a confirmé. Une suspension posée par le fournisseur n'est jamais touchée."""
-    if not re.fullmatch(r"[0-9a-f-]{36}", str(compte)) or not re.fullmatch(r"[0-9T:.+Z-]{10,40}", jusqua or "2026-01-01"):
+    Rend vrai si la base l'a confirmé. Une suspension posée par le fournisseur n'est jamais touchée.
+    « pleines » : chaque fenêtre au plafond et son échéance, ou None si elle n'est pas connue."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", str(compte)) or not all(
+            re.fullmatch(r"\w{1,40}", str(g)) and re.fullmatch(r"[0-9T:.+Z-]{10,40}", d or "2026-01-01") for g, d in (pleines or {}).items()):
         return False
-    sql = (f"update machine_accounts set provider_hold = jsonb_build_object('at', now(), 'par', 'garde', 'jusqua', {repr(jusqua) if jusqua else 'null'}::text) where id = '{compte}' and provider_hold is null returning 'fait'"
+    sql = (f"update machine_accounts set provider_hold = jsonb_build_object('at', now(), 'par', 'garde', 'pleines', '{json.dumps(pleines or {})}'::jsonb) where id = '{compte}' and provider_hold is null returning 'fait'"
            if oui else f"update machine_accounts set provider_hold = null where id = '{compte}' and provider_hold->>'par' = 'garde' returning 'fait'")
     try:
         r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc", sql],
@@ -397,21 +399,22 @@ def au_plafond(compte, maintenant):
 
 
 def a_rendre(compte, maintenant):
-    """Vrai seulement si la remise à zéro est certaine : échéance de la pause passée, chiffres présents et lisibles,
-    aucune fenêtre au plafond. Dans le doute, la pause reste, sans gêner les autres forfaits."""
+    """Vrai seulement si la remise à zéro est certaine : chiffres présents et lisibles, aucune fenêtre au plafond, et
+    pour chaque fenêtre qui a causé la pause, échéance passée ou, sans échéance connue, un chiffre neuf sous le plafond. Dans le doute, la pause reste, sans gêner les autres forfaits."""
     try:
         fenetres = compte["usage"]["windows"]
         for f in fenetres:
             moment(f.get("resetsAt"))
             if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)):
                 return False
-        jusqua = moment(compte.get("jusqua"))
-        return bool(fenetres) and not au_plafond(compte, maintenant) and (jusqua is None or jusqua <= maintenant)
+        vues = {f["kind"] for f in fenetres}
+        return bool(fenetres) and not au_plafond(compte, maintenant) and all(
+            genre in vues if fin is None else moment(fin) <= maintenant for genre, fin in compte["pleines"].items())
     except (KeyError, TypeError, ValueError, AttributeError):
         return False
 
 
-def juge(releve, planchers, pause=lambda compte, oui, jusqua=None: False):
+def juge(releve, planchers, pause=lambda compte, oui, pleines=None: False):
     """La raison de fermer, ou None. Retient dans planchers la plus basse valeur et l'échéance vues de chaque fenêtre.
     Un forfait au plafond est mis en pause seul ; la séance ne ferme que si cette pause échoue."""
     if releve["taches"] > TACHES:
@@ -427,8 +430,7 @@ def juge(releve, planchers, pause=lambda compte, oui, jusqua=None: False):
         fenetres = (c["usage"] or {}).get("windows") or []
         # D'abord la pause, puis toutes les autres limites : l'ordre des fenêtres ne change rien.
         if pleines := au_plafond(c, releve["maintenant"]):
-            fins = [f.get("resetsAt") for f in pleines]
-            if not pause(c["id"], True, None if None in fins else max(fins, key=moment)):
+            if not pause(c["id"], True, {f["kind"]: f.get("resetsAt") for f in pleines}):
                 return f"{PLAFOND} % atteints ({c['genre']}, {pleines[0]['kind']})"
         if c["genre"] in SANS_JAUGE and c["taches"] > TACHES_SANS_JAUGE:
             return f"plus de {TACHES_SANS_JAUGE} tâches ({c['genre']})"
@@ -479,7 +481,7 @@ def lis(debut):
     return json.loads(r.stdout)
 
 
-def avant(lis, pause=lambda compte, oui, jusqua=None: False):
+def avant(lis, pause=lambda compte, oui, pleines=None: False):
     """Un seul relevé avant d'ouvrir : la raison de refuser, ou None."""
     try:
         return juge(lis(), {}, pause)
@@ -487,7 +489,7 @@ def avant(lis, pause=lambda compte, oui, jusqua=None: False):
         return "consommation illisible"
 
 
-def garde(lis, dors, dis, heure=time.monotonic, pause=lambda compte, oui, jusqua=None: False):
+def garde(lis, dors, dis, heure=time.monotonic, pause=lambda compte, oui, pleines=None: False):
     """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
     planchers, rates, muets, lu = {}, 0, 0, heure()
     while True:

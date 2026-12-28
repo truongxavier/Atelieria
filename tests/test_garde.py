@@ -19,7 +19,7 @@ def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 
 
 
 class Garde(unittest.TestCase):
-    def joue(self, *releves, pause=lambda compte, oui, jusqua=None: False):
+    def joue(self, *releves, pause=lambda compte, oui, pleines=None: False):
         """Raison dite et nombre de relevés lus avant de fermer ; None si la séance a tenu."""
         suite, dits, lus, horloge = iter(releves), [], [], [0]
 
@@ -48,7 +48,7 @@ class Garde(unittest.TestCase):
     def test_un_forfait_en_pause(self):
         """Constaté le 28 décembre : Gemini à 96 % fermait aussi Claude et ChatGPT, à 27 et 5 %."""
         demandes = []
-        def pause(compte, oui, jusqua=None): demandes.append((compte, oui)); return True
+        def pause(compte, oui, pleines=None): demandes.append((compte, oui)); return True
         def deux(semaine, **k):
             r = releve(); r["comptes"].append(releve(semaine=semaine)["comptes"][0] | {"id": "y"} | k); return r
         tenu = {"suspendu": True, "pause": True}
@@ -63,9 +63,9 @@ class Garde(unittest.TestCase):
 
     def test_forfait_rendu(self):
         demandes = []
-        def pause(compte, oui, jusqua=None): demandes.append((compte, oui)); return True
+        def pause(compte, oui, pleines=None): demandes.append((compte, oui)); return True
         def seul(remise, **k):
-            r = releve(cinq=96, remise=remise); r["comptes"][0] |= {"suspendu": True, "pause": True} | k; return r
+            r = releve(cinq=96, remise=remise); r["comptes"][0] |= {"suspendu": True, "pause": True, "pleines": {"five_hour": date(remise)}} | k; return r
         self.assertIsNone(self.joue(seul(T + 60), pause=pause)); self.assertEqual(demandes, [])
         self.assertIsNone(self.joue(seul(T - 60), pause=pause)); self.assertEqual(demandes, [("x", False)])
         self.assertIsNone(self.joue(seul(T - 60, pause=False), pause=pause)); self.assertEqual(len(demandes), 1)   # celle du fournisseur
@@ -73,26 +73,32 @@ class Garde(unittest.TestCase):
     def test_pause_gardee_dans_le_doute(self):
         """Trouvé par ChatGPT : sans chiffres, ou avant l'échéance retenue, rien ne prouve la remise à zéro."""
         demandes = []
-        def pause(compte, oui, jusqua=None): demandes.append(oui); return True
-        def seul(usage, jusqua=T - 60):
-            r = releve(); r["comptes"][0] |= {"suspendu": True, "pause": True, "usage": usage, "jusqua": date(jusqua)}; return r
+        def pause(compte, oui, pleines=None): demandes.append(oui); return True
+        def seul(usage, pleines={"five_hour": date(T - 60)}):
+            r = releve(); r["comptes"][0] |= {"suspendu": True, "pause": True, "usage": usage, "pleines": pleines}; return r
         bon = releve()["comptes"][0]["usage"]
         for usage in (None, {}, {"windows": []}, {"windows": None}, {"windows": [{"kind": "seven_day", "usedPercent": "?"}]},
                       {"windows": [{"kind": "seven_day", "usedPercent": 5, "resetsAt": "?"}]}):
             self.assertIsNone(self.joue(*[seul(usage)] * 5, pause=pause))
-        self.assertIsNone(self.joue(seul(bon, T + 60), pause=pause))        # la fenêtre pleine a disparu du relevé
+        self.assertIsNone(self.joue(seul(bon, {"five_hour": date(T + 60)}), pause=pause))        # la fenêtre pleine a disparu du relevé
+        # Deux fenêtres pleines, une seule avec échéance ; ou une fenêtre sans échéance absente du relevé ; ou pause mal notée.
+        partiel = {"windows": [bon["windows"][0]]}
+        self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T + 60)}), pause=pause))
+        self.assertIsNone(self.joue(seul(partiel, {"five_hour": date(T - 60), "seven_day": None}), pause=pause))
+        self.assertIsNone(self.joue(seul(bon, None), pause=pause))
         self.assertEqual(demandes, [])
         self.assertIsNone(self.joue(seul(bon), pause=pause)); self.assertEqual(demandes, [False])
+        self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T - 60)}), pause=pause)); self.assertEqual(demandes, [False, False])
 
     def test_ordre_des_fenetres(self):
         """Trouvé par ChatGPT : plafond sur une fenêtre et hausse sur l'autre, même décision dans les deux ordres."""
         for sens in (1, -1):
             vus = []
-            def pause(compte, oui, jusqua=None): vus.append(jusqua); return True
+            def pause(compte, oui, pleines=None): vus.append(pleines); return True
             un, deux = releve(cinq=60, semaine=50), releve(cinq=96, semaine=62)
             for r in (un, deux): r["comptes"][0]["usage"]["windows"] = r["comptes"][0]["usage"]["windows"][::sens]
             self.assertIn("trop rapide (codex, seven_day)", self.joue(un, deux, pause=pause)[0])
-            self.assertEqual(vus, [date(T + 3600)])
+            self.assertEqual(vus, [{"five_hour": date(T + 3600)}])
 
     def test_pause_en_base(self):
         vus = []
@@ -103,8 +109,9 @@ class Garde(unittest.TestCase):
         with unittest.mock.patch.object(G.subprocess, "run", faux(b"fait\nUPDATE 1\n")):
             self.assertTrue(G.pause(ident, True)); self.assertIn("provider_hold is null", vus[0][-1])
             self.assertTrue(G.pause(ident, False)); self.assertIn("'par' = 'garde'", vus[2][-1])
-            self.assertFalse(G.pause("x'; drop", True)); self.assertFalse(G.pause(ident, True, "2026'; drop"))
-            self.assertTrue(G.pause(ident, True, "2027-01-02T14:43:24.000Z")); self.assertIn("'2027-01-02T14:43:24.000Z'::text", vus[-2][-1])
+            self.assertFalse(G.pause("x'; drop", True)); self.assertFalse(G.pause(ident, True, {"seven_day": "2026'; drop"})); self.assertFalse(G.pause(ident, True, {"x'": None}))
+            self.assertTrue(G.pause(ident, True, {"seven_day": "2027-01-02T14:43:24.000Z", "autre": None}))
+            self.assertIn('{"seven_day": "2027-01-02T14:43:24.000Z", "autre": null}', vus[-2][-1])
         with unittest.mock.patch.object(G.subprocess, "run", faux(b"UPDATE 0\n")):
             self.assertFalse(G.pause(ident, True))
 
