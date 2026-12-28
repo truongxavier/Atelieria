@@ -75,19 +75,22 @@ class Garde(unittest.TestCase):
         demandes = []
         def pause(compte, oui, pleines=None): demandes.append(oui); return True
         def seul(usage, pleines={"five_hour": date(T - 60)}):
-            r = releve(); r["comptes"][0] |= {"suspendu": True, "pause": True, "usage": usage, "pleines": pleines}; return r
-        bon = releve()["comptes"][0]["usage"]
+            r = releve(); r["comptes"][0] |= {"suspendu": True, "pause": True, "usage": usage, "pleines": pleines, "depuis": date(T - 300)}; return r
+        bon = releve()["comptes"][0]["usage"] | {"at": date(T - 30)}
         for usage in (None, {}, {"windows": []}, {"windows": None}, {"windows": [{"kind": "seven_day", "usedPercent": "?"}]},
                       {"windows": [{"kind": "seven_day", "usedPercent": 5, "resetsAt": "?"}]}):
             self.assertIsNone(self.joue(*[seul(usage)] * 5, pause=pause))
         self.assertIsNone(self.joue(seul(bon, {"five_hour": date(T + 60)}), pause=pause))        # la fenêtre pleine a disparu du relevé
         # Deux fenêtres pleines, une seule avec échéance ; ou une fenêtre sans échéance absente du relevé ; ou pause mal notée.
-        partiel = {"windows": [bon["windows"][0]]}
+        partiel = bon | {"windows": [bon["windows"][0]]}
         self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T + 60)}), pause=pause))
         self.assertIsNone(self.joue(seul(partiel, {"five_hour": date(T - 60), "seven_day": None}), pause=pause))
         self.assertIsNone(self.joue(seul(bon, None), pause=pause))
-        vieux = releve(cinq=96, remise=T - 60)["comptes"][0]["usage"]          # 96 % périmé : pas un chiffre neuf
-        self.assertIsNone(self.joue(seul(vieux, {"five_hour": None}), pause=pause))
+        # Sans échéance connue, ni fenêtre expirée (96 ou 94 %), ni relevé d'avant la pause ou sans date.
+        for cinq in (96, 94):
+            self.assertIsNone(self.joue(seul(bon | releve(cinq=cinq, remise=T - 60)["comptes"][0]["usage"], {"five_hour": None}), pause=pause))
+        for quand in (date(T - 400), None, "?"):
+            self.assertIsNone(self.joue(seul(bon | {"at": quand}, {"five_hour": None}), pause=pause))
         self.assertEqual(demandes, [])
         self.assertIsNone(self.joue(seul(bon), pause=pause)); self.assertEqual(demandes, [False])
         self.assertIsNone(self.joue(seul(bon, {"five_hour": None, "seven_day": date(T - 60)}), pause=pause)); self.assertEqual(demandes, [False, False])

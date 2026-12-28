@@ -355,7 +355,7 @@ MUETTE = "salon sans réponse"                # début de la raison dite alors ;
 # un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
   'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
-  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage, 'suspendu', a.provider_hold is not null, 'pause', coalesce(a.provider_hold->>'par', '') = 'garde', 'pleines', a.provider_hold->'pleines',
+  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage, 'suspendu', a.provider_hold is not null, 'pause', coalesce(a.provider_hold->>'par', '') = 'garde', 'pleines', a.provider_hold->'pleines', 'depuis', a.provider_hold->>'at',
     'taches', (select count(*) from agent_runs r where r.brain = a.kind and (r.created_at >= to_timestamp({debut}) or r.started_at >= to_timestamp({debut}))),
     'faite', (select extract(epoch from max(greatest(r.started_at, r.finished_at))) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
               and r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
@@ -407,7 +407,10 @@ def a_rendre(compte, maintenant):
             moment(f.get("resetsAt"))
             if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)):
                 return False
-        vues = {f["kind"] for f in fenetres if f["usedPercent"] < PLAFOND}
+        # Sans échéance connue : un relevé pris après la pause, d'une fenêtre encore en cours, sous le plafond.
+        neuf = None in compte["pleines"].values() and moment(compte["usage"]["at"]) > moment(compte["depuis"])
+        vues = {f["kind"] for f in fenetres if neuf and f["usedPercent"] < PLAFOND
+                and (f.get("resetsAt") is None or moment(f["resetsAt"]) > maintenant)}
         return bool(fenetres) and not au_plafond(compte, maintenant) and all(
             genre in vues if fin is None else moment(fin) <= maintenant for genre, fin in compte["pleines"].items())
     except (KeyError, TypeError, ValueError, AttributeError):
