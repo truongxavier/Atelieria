@@ -1,6 +1,7 @@
 """La mémoire commune en service : répond à une question à partir des notes de l'Agora, et ajoute les nouvelles notes toute seule.
 Écoute sur 127.0.0.1 seulement ; seul l'outil Agora du salon a la clé. L'Agora reste la source : rien n'y est écrit d'ici."""
 import hmac, json, os, re, sys, threading, time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -26,16 +27,23 @@ class Service:
         aide = self.tour.acquire(timeout=ATTENTE)      # une question à la fois pour l'IA locale ; au-delà, recherche seule
         try:
             self.ia.ICI.fin = fin
-            cachees = self.exclues()
-            notes = [n for n in m.cherche(question, 5 + len(cachees), aide) if n["id"] not in cachees][:5]
+            notes = m.cherche(question, 5, aide, self.exclues())
             texte = f"QUESTION : {question}\n\n" + "\n\n".join(
                 f"### {k} — {n['nom']} — déposée le {n['depose'][:10]} — {n['etat']}\n{n['extrait']}" for k, n in enumerate(notes, 1))
             x = self.ia.demande(REDIGE, texte, 500) if aide and notes else None
         finally:
             if aide: self.tour.release()
         r = forme(x.get("reponse")) if isinstance(x, dict) else None
+        citees = x.get("notes") if isinstance(x, dict) and isinstance(x.get("notes"), list) and r != "rien retrouvé" else []
         return {"reponse": r or "pas de réponse rédigée (IA locale absente ou occupée) : lis les notes ci-dessous",
-                "notes": [{"id": n["id"], "nom": n["nom"], "depose": n["depose"][:10], "etat": n["etat"], "extrait": n["extrait"][:700]} for n in notes]}
+                "notes": [{"id": n["id"], "nom": n["nom"], "depose": n["depose"][:10], "etat": n["etat"], "citee": k in citees, "extrait": n["extrait"][:700]}
+                          for k, n in enumerate(notes, 1)]}
+
+
+def recul(derniere, maintenant=None):
+    """Jours à redemander : depuis la dernière note connue, deux de marge ; le script Google en accepte 60."""
+    d = datetime.fromisoformat(derniere.replace("Z", "+00:00"))
+    return min(60, max(3, ((maintenant or datetime.now(timezone.utc)) - d).days + 3))
 
 
 def nouvelles(appelle, connues, jours=3):
@@ -79,7 +87,7 @@ def main():
     import ialocale, memoire
     sys.dont_write_bytecode = True
     agora = SourceFileLoader("agora", "/usr/local/lib/agora/agora.py").load_module()
-    reglages = json.loads((Path(os.environ["CREDENTIALS_DIRECTORY"]) / "acces.json").read_text())
+    reglages = json.loads((Path(os.environ["CREDENTIALS_DIRECTORY"]) / "reglages.json").read_text())
     if len(reglages["cle_memoire"]) < 43: sys.exit("clé de mémoire trop courte")
     def exclues():
         f = memoire.D / "exclues.json"
@@ -91,7 +99,7 @@ def main():
         while True:
             try:
                 connues, n = set(service.m.notes) | exclues(), 0
-                for note in nouvelles(lambda a, **c: agora.google(reglages, a, **c), connues):
+                for note in nouvelles(lambda a, **c: agora.google(reglages, a, **c), connues, recul(max(d for _, d in service.m.notes.values()))):
                     memoire.ajoute(sens, [note]); n += 1
                 if n: service.m = service.neuve(); print(f"{n} notes ajoutées, {len(service.m.notes)} en tout", flush=True)
             except Exception as e: print("mise à jour ratée :", type(e).__name__, flush=True)     # sans détail : il peut contenir l'adresse du script

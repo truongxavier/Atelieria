@@ -103,7 +103,7 @@ class Memoire:
         s = self.v @ self.sens([f"query: {q}"])[0]
         return parmots, np.argsort(-s)[:60].tolist(), s
 
-    def cherche(self, q, n=5, aide=True):
+    def cherche(self, q, n=5, aide=True, exclues=()):
         """Fusion des classements, au niveau de la note. Avec l'IA locale : reformulations, puis tri qui préfère la note qui répond,
         et entre deux qui répondent la plus récente. Sans elle, la fusion seule."""
         autres = (ialocale.demande(REFORMULE, q, 300, delai=40) if aide else None) or []
@@ -115,6 +115,7 @@ class Memoire:
                 vus = set()
                 for i in liste:
                     note = self.bouts[i][0]
+                    if note in exclues: continue          # cachée : ni triée, ni montrée à l'IA locale
                     meilleur.setdefault(note, set()).add(i)
                     if note not in vus:
                         vus.add(note); score[note] = score.get(note, 0) + (1 if k == 0 else 0.5) / (30 + len(vus))

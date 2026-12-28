@@ -18,7 +18,7 @@ def note(i, **c): return {"id": i, "nom": f"2026-12-28-{i}.md", "depose": "2026-
 
 class FausseMemoire:
     def __init__(self): self.vus, self.notes = [], {}
-    def cherche(self, q, n, aide): self.vus.append((q, n, aide)); return [note(x) for x in "abcdefgh"][:n]
+    def cherche(self, q, n, aide, exclues): self.vus.append((q, n, aide)); return [note(x) for x in "abcdefgh" if x not in exclues][:n]
 
 
 class FausseIA:
@@ -54,7 +54,17 @@ class Reponse(unittest.TestCase):
         finally: del IA.ICI.fin
 
 
+    def test_notes_citees_marquees(self):
+        def citees(r): return [n["id"] for n in S.Service(FausseMemoire(), FausseIA(r), None).repond("q")["notes"] if n["citee"]]
+        self.assertEqual(citees({"reponse": "oui", "notes": [2, 9, "x"]}), ["b"])
+        self.assertEqual(citees({"reponse": "rien retrouvé", "notes": [1]}), []); self.assertEqual(citees({"reponse": "oui", "notes": 3}), [])
+
+
 class MiseAJour(unittest.TestCase):
+    def test_recul_jusqu_a_la_derniere_note(self):
+        le = S.datetime(2026, 12, 28, tzinfo=S.timezone.utc)
+        self.assertEqual([S.recul(d, le) for d in ("2026-12-27T10:00:00.000Z", "2026-12-08T00:00:00.000Z", "2026-01-01T00:00:00Z")], [3, 23, 60])
+
     def test_seulement_les_neuves_lues_en_entier(self):
         appels = []
         def appelle(action, **c):
@@ -79,6 +89,10 @@ class MiseAJour(unittest.TestCase):
             m = M.Memoire(sens)
             self.assertEqual(set(m.notes), {"un", "deux"}); self.assertEqual(sum(x == "un" for x, _ in m.bouts), 1); self.assertGreater(len(m.bouts), 2)
             self.assertEqual(m.cherche("chaudron", 1, False)[0]["id"], "un")
+            vus = []
+            M.ialocale.demande = lambda s, t, *a, **k: vus.append(t)       # l'IA locale ne voit jamais la note cachée
+            self.assertEqual([x["id"] for x in m.cherche("chaudron lampe", 5, True, {"un"})], ["deux"])
+            self.assertTrue(any("lampe" in t for t in vus[1:])); self.assertFalse(any("le chaudron vert" in t for t in vus))
             m.b.close()
 
 

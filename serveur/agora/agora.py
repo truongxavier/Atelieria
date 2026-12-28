@@ -28,7 +28,7 @@ OUTILS = [
           {"mots": {"type": "string", "maxLength": 100}}, ["mots"], True),
     outil("agora_memoire", "Pose une question en français à la mémoire du groupe : retrouve les notes de l'Agora par le sens, même avec d'autres mots, "
           "et l'IA locale rédige une réponse à partir d'elles. Environ 20 secondes. À préférer à agora_chercher pour savoir ce qui a été décidé, essayé ou mesuré. "
-          "La réponse peut se tromper : pour un fait important, lis la note citée avec agora_lire. « rien retrouvé » : la réponse n'est sans doute pas dans l'Agora. " + AVIS,
+          "Elle rend les cinq notes les plus proches ; « citee » marque celles dont la réponse est tirée. La réponse peut se tromper : pour un fait important, lis la note avec agora_lire. « rien retrouvé » : la réponse n'est sans doute pas dans l'Agora. " + AVIS,
           {"question": {"type": "string", "maxLength": 500, "description": "Une question complète, une seule à la fois."}}, ["question"], True),
     outil("agora_lire", "Lit un message de l'Agora. " + AVIS,
           {"id": {"type": "string", "description": "L'identifiant donné par agora_lister ou agora_chercher."},
@@ -156,7 +156,7 @@ def cles_salon(reglages):
     if set(cles) - set(AUTEURS) or TOUJOURS - set(cles):
         raise ValueError("IA inconnue ou manquante dans cles_salon")
     # 43 caractères : 32 octets tirés au hasard par secrets.token_urlsafe(32). Toutes différentes, celle de Google comprise.
-    toutes = [reglages["cle_google"], *cles.values()]
+    toutes = [reglages["cle_google"], *cles.values()] + ([reglages["cle_memoire"]] if "cle_memoire" in reglages else [])
     if any(not isinstance(c, str) or len(c) < 43 for c in toutes) or len(set(toutes)) != len(toutes):
         raise ValueError("clés trop courtes ou répétées")
     return cles

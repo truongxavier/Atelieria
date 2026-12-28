@@ -63,6 +63,8 @@ class Outil(unittest.TestCase):
         self.assertEqual(set(A.cles_salon({"cle_google": "g" * 43, "cles_salon": cles})), set(A.AUTEURS))
         deux = {a: cles[a] for a in ("claude", "chatgpt")}
         self.assertEqual(A.cles_salon({"cle_google": "g" * 43, "cles_salon": deux}), deux)
+        for faux in ("court", "g" * 43, deux["claude"]):          # clé de mémoire : longue, et différente de toutes les autres
+            with self.assertRaises(ValueError): A.cles_salon({"cle_google": "g" * 43, "cles_salon": deux, "cle_memoire": faux})
         for faux in ({"claude": cles["claude"]}, {**deux, "plume": "p" * 43}, {**deux, "qwen": cles["claude"]}, {**deux, "qwen": "court"},
                      {**deux, "qwen": "g" * 43}):
             with self.assertRaises(ValueError): A.cles_salon({"cle_google": "g" * 43, "cles_salon": faux})
