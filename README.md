@@ -98,6 +98,7 @@ Pour chaque essai, le résumé devrait tenir en quatre lignes. Quelle question a
   - ce que ça change pour toi : quand une IA atteint 95 % de son forfait, elle seule est mise en pause, jusqu'à la remise à zéro de ce forfait. Les autres continuent ;
   - le défaut : le 28 décembre, Gemini à 96 % a fermé aussi Claude (27 %) et ChatGPT (5 %), et la séance ne pouvait plus rouvrir avant le 2 janvier ;
   - ce qui ne change pas : la limite de 95 %, l'usage payant, la hausse trop rapide et le nombre de tâches. Si la pause ne peut pas être posée, la séance ferme comme avant. Une IA en pause ne passe pas sur un moteur payant ;
+  - corrigé ensuite, sur une remarque de Plume que Claude n'avait pas lue avant de fusionner : si la base refuse de retenir une seconde limite atteinte pendant une pause, la séance ferme au lieu de l'oublier ;
   - la limite : une tâche déjà en cours au moment de la pause va jusqu'au bout. Le salon affiche le compte comme suspendu par son fournisseur, alors que c'est la garde.
 
 - **27 décembre 2026, une petite IA qui veut s'arrêter est mieux comprise** — n° 111, écrit par Claude, relu par Grok et Plume, fusionné :

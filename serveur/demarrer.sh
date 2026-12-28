@@ -430,7 +430,9 @@ def juge(releve, planchers, pause=lambda compte, oui, pleines=None: False):
             connues = c.get("pleines") if isinstance(c.get("pleines"), dict) else {}
             neuves = {f["kind"]: f.get("resetsAt") for f in au_plafond(c, releve["maintenant"]) if f["kind"] not in connues}
             if c.get("pause") and neuves:
-                pause(c["id"], True, connues | neuves)      # une autre limite atteinte pendant la pause : retenue aussi
+                # Une autre limite atteinte pendant la pause est retenue aussi. Si la base refuse, elle serait oubliée : on ferme.
+                if not pause(c["id"], True, connues | neuves):
+                    return f"{PLAFOND} % atteints ({c['genre']}, {next(iter(neuves))})"
             elif c.get("pause") and a_rendre(c, releve["maintenant"]):
                 pause(c["id"], False)       # remis à zéro : il repart, et compte dès le relevé suivant
             continue
