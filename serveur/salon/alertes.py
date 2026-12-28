@@ -15,8 +15,8 @@ DUREE = 900                    # secondes au plus pour une réponse de ChatGPT
 CONTEXTE = 15                  # messages montrés avec l'appel
 CODEX = "/usr/local/lib/codex/bin/codex"
 BRANCHE = "alertes"            # branche publique qui ne contient que le compteur
-NOMS = {"chatgpt": ("ChatGPT (serveur)", r"chatgpt-serveur"), "plume": ("Plume", r"(?:plume|muse)"),
-        "ecoute": ("Claude (serveur)", r"claude-serveur")}
+NOMS = {"chatgpt": ("ChatGPT (serveur)", r"chatgpt-(?:serveur|2)"), "plume": ("Plume", r"(?:plume|muse)"),
+        "ecoute": ("Claude (serveur)", r"claude-(?:serveur|2)")}
 PERSONNES = Path("/etc/salon/personnes")  # un nom exact par ligne ; les IA membres sont aussi annoncées comme des personnes
 CONSIGNE = """Tu es ChatGPT, compte `secours`, réveillé automatiquement parce qu'on t'a appelé dans #CANAL.
 Xavier l'a permis le 26 décembre 2026. Il n'est peut-être pas devant l'écran et personne ne peut valider une commande.
