@@ -45,6 +45,15 @@ class Alertes(unittest.TestCase):
                          {"chatgpt": ["@ChatGPT-serveur, relis"], "plume": ["@Plume tu relis ?", "@muse aussi", "@glm et @plume, à vous", "dis @plume, tu dors ?"], "ecoute": ["@claude-serveur: ici"]})
         self.assertEqual(self.veille("plume").appels(), [])                    # relancée : pas deux fois
 
+    def test_nom_court_du_salon(self):
+        """Le salon propose @chatgpt-2 et @claude-2 : le 28 décembre, Xavier a écrit @chatgpt-2 et personne ne s'est réveillé."""
+        v = {q: self.veille(q) for q in A.NOMS}
+        self.s.parle("ancien"); [x.appels() for x in v.values()]
+        for t in ("@chatgpt-2 @chatgpt de retour ?", "@claude-2 regarde", "@chatgpt-20", "@claude-2b", "@chatgpt seul"):
+            self.s.parle(t)
+        self.assertEqual({q: [m["text"] for m in x.appels()] for q, x in v.items()},
+                         {"chatgpt": ["@chatgpt-2 @chatgpt de retour ?"], "plume": [], "ecoute": ["@claude-2 regarde"]})
+
     def test_boucle_mise_en_pause_mais_pas_xavier(self):
         self.s.parle("début"); v = self.veille("plume"); v.appels()
         for i in range(8):
