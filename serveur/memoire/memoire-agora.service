@@ -8,7 +8,7 @@ Group=memoire
 StateDirectory=memoire-commune
 StateDirectoryMode=0700
 Environment=MEMOIRE_DONNEES=/var/lib/memoire-commune IA_LOCALE_CLE=%d/ia-locale PYTHONDONTWRITEBYTECODE=1
-LoadCredential=acces.json:/etc/agora-salon/acces.json
+LoadCredential=reglages.json:/etc/memoire-commune/reglages.json
 LoadCredential=ia-locale:/etc/memoire-commune/ia-locale
 Restart=on-failure
 RestartSec=30

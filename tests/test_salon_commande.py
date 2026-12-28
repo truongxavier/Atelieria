@@ -1,5 +1,5 @@
 """La commande « salon » : jeton propre à chaque compte, lecture sans trou, attente bornée. Faux salon, sans réseau."""
-import importlib.util, os, tempfile, unittest
+import contextlib, importlib.util, io, os, tempfile, unittest
 from pathlib import Path
 
 CHEMIN = Path(__file__).resolve().parent.parent / "serveur/salon/salon.py"
@@ -32,6 +32,15 @@ class Commande(unittest.TestCase):
         self.temps += s
         if self.temps == 30: self.parle("Plume", "app")
         if self.temps == 60 and self.reponse: self.parle("DeepSeek", "agent")
+
+    def test_demander_l_aide_n_ecrit_rien(self):
+        avant, S.Salon, dit = S.Salon, lambda d: self.s, io.StringIO()
+        try:
+            with contextlib.redirect_stdout(dit): self.assertEqual([S.main(["dire", x]) for x in ("--help", "-h")], [2, 2])
+            self.assertEqual(self.postes, []); self.assertIn("salon dire", dit.getvalue())
+            with contextlib.redirect_stdout(dit): S.main(["dire", "--help", "ne marche pas"])
+            self.assertEqual(self.postes[0]["text"], "--help ne marche pas")
+        finally: S.Salon = avant
 
     def test_neufs_sans_trou_ni_doublon(self):
         self.parle(); self.assertEqual(len(self.s.neufs()), 1)

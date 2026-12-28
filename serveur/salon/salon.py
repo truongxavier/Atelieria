@@ -191,7 +191,7 @@ def main(args):
             print(montre(s.attendre(*map(int, reste)), s.noms()))
         elif ordre == "neufs" and not reste:
             print(montre(s.neufs(), s.noms()))
-        elif ordre == "dire":
+        elif ordre == "dire" and reste not in (["--help"], ["-h"]):      # demander l'aide n'écrit rien dans le salon
             print(s.dire(" ".join(reste) if reste else sys.stdin.read(), canal))
         else:
             print(__doc__)
