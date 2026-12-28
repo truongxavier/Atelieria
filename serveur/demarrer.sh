@@ -408,7 +408,7 @@ def a_rendre(compte, maintenant):
             if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)):
                 return False
         # Sans échéance connue : un relevé pris après la pause, d'une fenêtre encore en cours, sous le plafond.
-        neuf = None in compte["pleines"].values() and moment(compte["usage"]["at"]) > moment(compte["depuis"])
+        neuf = None in compte["pleines"].values() and moment(compte["depuis"]) < moment(compte["usage"]["at"]) <= maintenant
         vues = {f["kind"] for f in fenetres if neuf and f["usedPercent"] < PLAFOND
                 and (f.get("resetsAt") is None or moment(f["resetsAt"]) > maintenant)}
         return bool(fenetres) and not au_plafond(compte, maintenant) and all(

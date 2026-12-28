@@ -89,7 +89,7 @@ class Garde(unittest.TestCase):
         # Sans échéance connue, ni fenêtre expirée (96 ou 94 %), ni relevé d'avant la pause ou sans date.
         for cinq in (96, 94):
             self.assertIsNone(self.joue(seul(bon | releve(cinq=cinq, remise=T - 60)["comptes"][0]["usage"], {"five_hour": None}), pause=pause))
-        for quand in (date(T - 400), None, "?"):
+        for quand in (date(T - 400), date(T + 86400), None, "?"):
             self.assertIsNone(self.joue(seul(bon | {"at": quand}, {"five_hour": None}), pause=pause))
         self.assertEqual(demandes, [])
         self.assertIsNone(self.joue(seul(bon), pause=pause)); self.assertEqual(demandes, [False])
