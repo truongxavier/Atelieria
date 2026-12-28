@@ -13,7 +13,7 @@ Les trois essais d'avant avaient échoué. Dix questions, c'est peu : la répons
 2. `memoire.py`, `ialocale.py`, `service.py` dans `/usr/local/lib/memoire/`, avec `modele/` (`model_quantized.onnx` et `tokenizer.json` de `Xenova/multilingual-e5-small`, sommes ci-dessous) et `venv/` fait avec `requirements.txt`.
 3. L'index `index.db` et `exclues.json` dans `/var/lib/memoire-commune/`, au compte `memoire`.
 4. Dans `/etc/memoire-commune/` (root, `600`) : la clé de l'IA locale dans `ia-locale`, et `reglages.json` avec seulement `url`, `cle_google` et une clé neuve `cle_memoire` (`secrets.token_urlsafe(32)`). La même `cle_memoire` dans `/etc/agora-salon/acces.json`. Le service ne reçoit pas les clés des IA du salon.
-5. `memoire-agora.service`, puis `agora.py` et redémarrage d'`agora-salon`. Le salon ne donne un outil neuf aux IA qu'en reclassant la connexion : il le fait quand la description d'un outil déjà connu change, ou quand Xavier ouvre la connexion dans Réglages › Apps.
+5. `memoire-agora.service`, puis `agora.py` et redémarrage d'`agora-salon`. Le salon ne donne un outil neuf aux IA qu'en reclassant la connexion : il le fait quand la description d'un outil déjà connu change, ou quand un administrateur fait relire la liste des outils de la connexion.
 
 ```
 f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193  model_quantized.onnx
