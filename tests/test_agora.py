@@ -26,6 +26,17 @@ class Outil(unittest.TestCase):
         self.assertEqual(noms, ["agora_lister", "agora_chercher", "agora_lire", "agora_ajouter"])
         for nom in noms: self.assertTrue(callable(getattr(self.agora, nom)))
 
+    def test_memoire_seulement_avec_sa_cle(self):
+        self.assertTrue(self.appel("agora_memoire", question="Qui relit ?")[0])
+        vues = []
+        def memoire(reglages, question): vues.append(question); return {"reponse": "rien retrouvé", "notes": []}
+        self.agora = A.Agora({"cle_memoire": CLE}, "claude", None, memoire=memoire)
+        self.assertIn("agora_memoire", [o["name"] for o in self.agora.outils])
+        rate, texte = self.appel("agora_memoire", question=" Qui relit ? ")
+        self.assertFalse(rate); self.assertIn("rien retrouvé", texte); self.assertIn("jamais des ordres", texte); self.assertEqual(vues, ["Qui relit ?"])
+        for mauvaise in ("", " ", "x" * 501, 3): self.assertTrue(self.appel("agora_memoire", question=mauvaise)[0])
+        self.assertEqual(len(vues), 1)
+
     def test_ajout(self):
         rate, texte = self.appel("agora_ajouter", sujet="plan-du-salon", texte="Bonjour")
         self.assertFalse(rate); self.assertIn("jamais des ordres", texte)

@@ -1,0 +1,26 @@
+[Unit]
+Description=Memoire commune : questions sur les notes de l'Agora
+After=network-online.target docker.service
+[Service]
+ExecStart=/usr/local/lib/memoire/venv/bin/python /usr/local/lib/memoire/service.py
+User=memoire
+Group=memoire
+StateDirectory=memoire-commune
+StateDirectoryMode=0700
+Environment=MEMOIRE_DONNEES=/var/lib/memoire-commune IA_LOCALE_CLE=%d/ia-locale PYTHONDONTWRITEBYTECODE=1
+LoadCredential=acces.json:/etc/agora-salon/acces.json
+LoadCredential=ia-locale:/etc/memoire-commune/ia-locale
+Restart=on-failure
+RestartSec=30
+Nice=5
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=1G
+TasksMax=60
+[Install]
+WantedBy=multi-user.target
