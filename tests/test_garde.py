@@ -19,7 +19,7 @@ def releve(cinq=40, semaine=50, taches=1, payant=False, faite=T - 5, remise=T + 
 
 
 class Garde(unittest.TestCase):
-    def joue(self, *releves):
+    def joue(self, *releves, pause=lambda compte, oui: False):
         """Raison dite et nombre de relevés lus avant de fermer ; None si la séance a tenu."""
         suite, dits, lus, horloge = iter(releves), [], [], [0]
 
@@ -33,7 +33,7 @@ class Garde(unittest.TestCase):
             return r
         def dors(s): horloge[0] += s
         try:
-            self.assertEqual(G.garde(lis, dors, dits.append, lambda: horloge[0]), 1)
+            self.assertEqual(G.garde(lis, dors, dits.append, lambda: horloge[0], pause), 1)
         except Fin:
             return None
         return dits[0], len(lus)
@@ -44,6 +44,44 @@ class Garde(unittest.TestCase):
         self.assertIsNone(G.avant(lambda: releve(semaine=94.9)))
         self.assertIn("95 %", G.avant(lambda: releve(cinq=95)))
         self.assertIn("illisible", G.avant(lambda: 1 / 0))
+
+    def test_un_forfait_en_pause(self):
+        """Constaté le 28 décembre : Gemini à 96 % fermait aussi Claude et ChatGPT, à 27 et 5 %."""
+        demandes = []
+        def pause(compte, oui): demandes.append((compte, oui)); return True
+        def deux(semaine, **k):
+            r = releve(); r["comptes"].append(releve(semaine=semaine)["comptes"][0] | {"id": "y"} | k); return r
+        tenu = {"suspendu": True, "pause": True}
+        self.assertIsNone(self.joue(deux(96), deux(96, **tenu), deux(99, **tenu), pause=pause))
+        self.assertEqual(demandes, [("y", True)])
+        self.assertIsNone(G.avant(lambda: deux(96), pause))
+        self.assertIn("95 %", self.joue(deux(96))[0])                       # pause refusée : on ferme, comme avant
+        # Les autres forfaits restent jugés, et l'usage payant ferme même pour un forfait en pause.
+        emballe = deux(96, **tenu); emballe["comptes"][0]["usage"]["windows"][0]["usedPercent"] = 91
+        self.assertIn("five_hour", self.joue(deux(96, **tenu), emballe, pause=pause)[0])
+        self.assertIn("payant", self.joue(deux(96, payant=True, **tenu), pause=pause)[0])
+
+    def test_forfait_rendu(self):
+        demandes = []
+        def pause(compte, oui): demandes.append((compte, oui)); return True
+        def seul(remise, **k):
+            r = releve(cinq=96, remise=remise); r["comptes"][0] |= {"suspendu": True, "pause": True} | k; return r
+        self.assertIsNone(self.joue(seul(T + 60), pause=pause)); self.assertEqual(demandes, [])
+        self.assertIsNone(self.joue(seul(T - 60), pause=pause)); self.assertEqual(demandes, [("x", False)])
+        self.assertIsNone(self.joue(seul(T - 60, pause=False), pause=pause)); self.assertEqual(len(demandes), 1)   # celle du fournisseur
+
+    def test_pause_en_base(self):
+        vus = []
+        def faux(sortie):
+            def run(c, **k): vus.append(c); return types.SimpleNamespace(returncode=0, stdout=sortie, stderr=b"")
+            return run
+        ident = "01a2bc13-b67d-7134-a02c-6d95ac8c49be"
+        with unittest.mock.patch.object(G.subprocess, "run", faux(b"fait\nUPDATE 1\n")):
+            self.assertTrue(G.pause(ident, True)); self.assertIn("provider_hold is null", vus[0][-1])
+            self.assertTrue(G.pause(ident, False)); self.assertIn("'par' = 'garde'", vus[2][-1])
+            self.assertFalse(G.pause("x'; drop", True))
+        with unittest.mock.patch.object(G.subprocess, "run", faux(b"UPDATE 0\n")):
+            self.assertFalse(G.pause(ident, True))
 
     def test_chiffre_perime(self):
         """Arrêté à 96 %, puis remis à zéro : la première tâche peut tourner, mais doit rapporter un chiffre neuf."""

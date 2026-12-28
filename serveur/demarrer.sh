@@ -340,7 +340,7 @@ U
 # consommé hors du salon n'y paraît pas. Si cette garde tombe, la séance se ferme aussi (OnFailure).
 cat > /usr/local/sbin/maison-garde <<'P'
 #!/usr/bin/python3 -I
-import datetime, json, subprocess, sys, time
+import datetime, json, re, subprocess, sys, time
 PAS = 20                                     # secondes entre deux relevés
 PLAFOND = 95                                 # décidé par Xavier : 5 points lui restent sur chaque fenêtre
 HAUSSE = {"five_hour": 50, "seven_day": 10}  # points au plus par séance, sur chaque fenêtre du fournisseur
@@ -355,20 +355,52 @@ MUETTE = "salon sans réponse"                # début de la raison dite alors ;
 # un début d'avant la séance : c'est sa fin qui compte. Une tâche annulée sans avoir démarré ne compte pas.
 SQL = """select json_build_object('debut', {debut}, 'maintenant', extract(epoch from now()),
   'taches', (select count(*) from agent_runs where created_at >= to_timestamp({debut}) or started_at >= to_timestamp({debut})),
-  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage,
+  'comptes', (select coalesce(json_agg(json_build_object('id', a.id, 'genre', a.kind, 'payant', a.credits_on, 'usage', a.usage, 'suspendu', a.provider_hold is not null, 'pause', coalesce(a.provider_hold->>'par', '') = 'garde',
     'taches', (select count(*) from agent_runs r where r.brain = a.kind and (r.created_at >= to_timestamp({debut}) or r.started_at >= to_timestamp({debut}))),
     'faite', (select extract(epoch from max(greatest(r.started_at, r.finished_at))) from agent_runs r where r.brain = a.kind and r.status::text in ('done', 'failed', 'canceled')
               and r.started_at is not null and greatest(r.started_at, r.finished_at) >= to_timestamp({debut})))), '[]') from machine_accounts a where a.status::text <> 'removing'))"""
 
 
-def juge(releve, planchers):
-    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur et l'échéance vues de chaque fenêtre."""
+def pause(compte, oui):
+    """Suspend un seul forfait, ou le rend. Le salon ne lance plus rien avec un compte suspendu ; les autres continuent.
+    Rend vrai si la base l'a confirmé. Une suspension posée par le fournisseur n'est jamais touchée."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", str(compte)):
+        return False
+    sql = (f"update machine_accounts set provider_hold = jsonb_build_object('at', now(), 'par', 'garde') where id = '{compte}' and provider_hold is null returning 'fait'"
+           if oui else f"update machine_accounts set provider_hold = null where id = '{compte}' and provider_hold->>'par' = 'garde' returning 'fait'")
+    try:
+        r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc", sql],
+                           capture_output=True, timeout=15, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    fait = r.returncode == 0 and r.stdout.split()[:1] == [b"fait"]
+    if fait:
+        subprocess.run(["logger", "-t", "maison", f"garde : forfait {'en pause' if oui else 'rendu'} ({compte})"], timeout=15)
+    return fait
+
+
+def au_plafond(compte, maintenant):
+    """Vrai si une fenêtre encore en cours est au plafond. Un chiffre illisible lève une erreur."""
+    for f in (compte["usage"] or {}).get("windows") or []:
+        fin = f.get("resetsAt")
+        if f["usedPercent"] >= PLAFOND and (fin is None or datetime.datetime.fromisoformat(fin).timestamp() > maintenant):
+            return True
+    return False
+
+
+def juge(releve, planchers, pause=lambda compte, oui: False):
+    """La raison de fermer, ou None. Retient dans planchers la plus basse valeur et l'échéance vues de chaque fenêtre.
+    Un forfait au plafond est mis en pause seul ; la séance ne ferme que si cette pause échoue."""
     if releve["taches"] > TACHES:
         return f"plus de {TACHES} tâches"
     date_illisible = False
     for c in releve["comptes"]:
         if c["payant"] is not False:
             return f"usage payant activé ({c['genre']})"
+        if c.get("suspendu"):
+            if c.get("pause") and not au_plafond(c, releve["maintenant"]):
+                pause(c["id"], False)       # remis à zéro : il repart, et compte dès le relevé suivant
+            continue
         fenetres = (c["usage"] or {}).get("windows") or []
         if c["genre"] in SANS_JAUGE and c["taches"] > TACHES_SANS_JAUGE:
             return f"plus de {TACHES_SANS_JAUGE} tâches ({c['genre']})"
@@ -399,6 +431,8 @@ def juge(releve, planchers):
                     raise ValueError("chiffre périmé")
                 continue
             if vu >= PLAFOND:
+                if pause(c["id"], True):
+                    break
                 return f"{PLAFOND} % atteints ({c['genre']}, {nom})"
             if ancien: continue
             planchers[cle] = min(vu, planchers.get(cle, vu))
@@ -420,15 +454,15 @@ def lis(debut):
     return json.loads(r.stdout)
 
 
-def avant(lis):
+def avant(lis, pause=lambda compte, oui: False):
     """Un seul relevé avant d'ouvrir : la raison de refuser, ou None."""
     try:
-        return juge(lis(), {})
+        return juge(lis(), {}, pause)
     except Exception:
         return "consommation illisible"
 
 
-def garde(lis, dors, dis, heure=time.monotonic):
+def garde(lis, dors, dis, heure=time.monotonic, pause=lambda compte, oui: False):
     """Ne rend la main que pour fermer la séance : sinon, c'est l'arrêt du service des IA qui l'arrête."""
     planchers, rates, muets, lu = {}, 0, 0, heure()
     while True:
@@ -448,7 +482,7 @@ def garde(lis, dors, dis, heure=time.monotonic):
         else:
             muets, lu = 0, heure()
             try:
-                raison, rates = juge(releve, planchers), 0
+                raison, rates = juge(releve, planchers, pause), 0
             except Exception:
                 rates += 1
                 raison = "consommation illisible" if rates >= ILLISIBLES else None
@@ -460,12 +494,12 @@ def garde(lis, dors, dis, heure=time.monotonic):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["avant"]:
-        raison = avant(lambda: lis(time.time()))
+        raison = avant(lambda: lis(time.time()), pause)
         if raison: print(f"Séance refusée : {raison}.")
         sys.exit(1 if raison else 0)
     # Écrit par « maison ouvrir » avant le démarrage des IA : aucune première tâche n'échappe au compte.
     with open("/run/maison-debut") as h: debut = int(h.read())
-    sys.exit(garde(lambda: lis(debut), time.sleep, lambda t: subprocess.run(["logger", "-t", "maison", t])))
+    sys.exit(garde(lambda: lis(debut), time.sleep, lambda t: subprocess.run(["logger", "-t", "maison", t]), pause=pause))
 P
 chmod 755 /usr/local/sbin/maison-garde
 cat > /etc/systemd/system/maison-garde.service <<'U'
