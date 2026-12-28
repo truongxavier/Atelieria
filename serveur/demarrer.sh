@@ -368,7 +368,7 @@ def pause(compte, oui, pleines=None):
     if not re.fullmatch(r"[0-9a-f-]{36}", str(compte)) or not all(
             re.fullmatch(r"\w{1,40}", str(g)) and re.fullmatch(r"[0-9T:.+Z-]{10,40}", d or "2026-01-01") for g, d in (pleines or {}).items()):
         return False
-    sql = (f"update machine_accounts set provider_hold = jsonb_build_object('at', now(), 'par', 'garde', 'pleines', '{json.dumps(pleines or {})}'::jsonb) where id = '{compte}' and provider_hold is null returning 'fait'"
+    sql = (f"update machine_accounts set provider_hold = jsonb_build_object('at', now(), 'par', 'garde', 'pleines', '{json.dumps(pleines or {})}'::jsonb) where id = '{compte}' and (provider_hold is null or provider_hold->>'par' = 'garde') returning 'fait'"
            if oui else f"update machine_accounts set provider_hold = null where id = '{compte}' and provider_hold->>'par' = 'garde' returning 'fait'")
     try:
         r = subprocess.run(["docker", "exec", "agentes-postgres-1", "psql", "-U", "agentes", "-d", "agentes", "-tAc", sql],
@@ -405,7 +405,7 @@ def a_rendre(compte, maintenant):
         fenetres = compte["usage"]["windows"]
         for f in fenetres:
             moment(f.get("resetsAt"))
-            if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)):
+            if isinstance(f["usedPercent"], bool) or not isinstance(f["usedPercent"], (int, float)) or f["usedPercent"] < 0:
                 return False
         # Sans échéance connue : un relevé pris après la pause, d'une fenêtre encore en cours, sous le plafond.
         neuf = None in compte["pleines"].values() and moment(compte["depuis"]) < moment(compte["usage"]["at"]) <= maintenant
@@ -427,7 +427,11 @@ def juge(releve, planchers, pause=lambda compte, oui, pleines=None: False):
         if c["payant"] is not False:
             return f"usage payant activé ({c['genre']})"
         if c.get("suspendu"):
-            if c.get("pause") and a_rendre(c, releve["maintenant"]):
+            connues = c.get("pleines") if isinstance(c.get("pleines"), dict) else {}
+            neuves = {f["kind"]: f.get("resetsAt") for f in au_plafond(c, releve["maintenant"]) if f["kind"] not in connues}
+            if c.get("pause") and neuves:
+                pause(c["id"], True, connues | neuves)      # une autre limite atteinte pendant la pause : retenue aussi
+            elif c.get("pause") and a_rendre(c, releve["maintenant"]):
                 pause(c["id"], False)       # remis à zéro : il repart, et compte dès le relevé suivant
             continue
         fenetres = (c["usage"] or {}).get("windows") or []
