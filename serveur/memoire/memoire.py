@@ -2,6 +2,7 @@
 cet index se jette et se refait.   memoire.py construit   |   memoire.py cherche "question" [n]"""
 import json, os, re, sqlite3, sys, time
 from pathlib import Path
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")      # avant l'import : onnxruntime envoie sinon des statistiques à Microsoft
 import numpy as np, onnxruntime as ort
 from tokenizers import Tokenizer
 sys.path.insert(0, str(Path(__file__).resolve().parent))

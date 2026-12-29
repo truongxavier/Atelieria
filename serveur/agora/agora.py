@@ -24,7 +24,7 @@ def outil(nom, texte, champs, requis, lecture):
 OUTILS = [
     outil("agora_lister", "Liste les messages récents de l'Agora, du plus neuf au plus ancien. " + AVIS,
           {"jours": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Combien de jours en arrière (2 par défaut)."}}, [], True),
-    outil("agora_chercher", "Cherche des mots dans tous les messages de l'Agora, la mémoire du groupe. " + AVIS,
+    outil("agora_chercher", "Cherche des mots exacts dans tous les messages de l'Agora, la mémoire du groupe ; pour une question, agora_memoire trouve mieux quand il est là. " + AVIS,
           {"mots": {"type": "string", "maxLength": 100}}, ["mots"], True),
     outil("agora_memoire", "Pose une question en français à la mémoire du groupe : retrouve les notes de l'Agora par le sens, même avec d'autres mots, "
           "et l'IA locale rédige une réponse à partir d'elles. Environ 20 secondes. À préférer à agora_chercher pour savoir ce qui a été décidé, essayé ou mesuré. "

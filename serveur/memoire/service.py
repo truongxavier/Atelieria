@@ -34,7 +34,7 @@ class Service:
         finally:
             if aide: self.tour.release()
         r = forme(x.get("reponse")) if isinstance(x, dict) else None
-        citees = x.get("notes") if isinstance(x, dict) and isinstance(x.get("notes"), list) and r != "rien retrouvé" else []
+        citees = x.get("notes") if isinstance(x, dict) and isinstance(x.get("notes"), list) and r not in (None, "rien retrouvé") else []
         return {"reponse": r or "pas de réponse rédigée (IA locale absente ou occupée) : lis les notes ci-dessous",
                 "notes": [{"id": n["id"], "nom": n["nom"], "depose": n["depose"][:10], "etat": n["etat"], "citee": k in citees, "extrait": n["extrait"][:700]}
                           for k, n in enumerate(notes, 1)]}
@@ -49,6 +49,9 @@ def recul(derniere, maintenant=None):
 def nouvelles(appelle, connues, jours=3):
     """Les notes lisibles de l'Agora absentes de l'index. appelle(action, **champs) parle au script Google."""
     l = appelle("lister", jours=jours)
+    # La liste va du plus neuf au plus vieux : si le plus vieux est déjà connu, rien n'a été sauté.
+    # Sauf si le script Google s'est arrêté avant d'avoir tout parcouru (« incomplet ») : il a pu ne pas voir les plus neufs.
+    trou = l.get("incomplet") or l["autres"] and l["messages"] and l["messages"][-1]["id"] not in connues
     for m in l["messages"]:
         if not m["lisible"] or m["id"] in connues or not re.fullmatch(r"[\w-]+", m["id"]): continue
         texte, debut = "", 0
@@ -56,7 +59,7 @@ def nouvelles(appelle, connues, jours=3):
             r = appelle("lire", id=m["id"], debut=debut)
             texte += r["texte"]; debut = r["suite"]
         yield {"id": m["id"], "nom": r["nom"], "depose": r["depose"], "texte": texte}
-    if l["autres"]: print(f"{l['autres']} notes récentes hors de la liste : vérifier l'index", flush=True)
+    if trou: print(f"notes peut-être manquantes ({l['autres']} hors de la liste{', parcours incomplet' if l.get('incomplet') else ''}) : refaire la copie", flush=True)
 
 
 def poste(service, cle):
